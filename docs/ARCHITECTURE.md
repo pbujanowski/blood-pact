@@ -17,11 +17,12 @@ BloodPact.sln
 - **World Management:** `GameplayWorld` owns and disposes an Arch world; the ECS UI will use a separate world when introduced.
 - **Initial Spatial Components:** `PositionComponent` and `VelocityComponent` store `System.Numerics.Vector2` data only. Systems such as `MovementSystem` contain the update logic.
 - **Core Component Categories:**
-  - *Spatial:* `PositionComponent` (World coordinates), `VelocityComponent`, `ColliderComponent` (2D AABB or Circle in world space).
+  - *Spatial:* `PositionComponent` (world coordinates), `VelocityComponent`, `AabbColliderComponent` (half-extents), and `CircleColliderComponent` (radius).
   - *Visual:* `SpriteComponent` (TextureKey, SourceRect, Origin, LayerOffset), `AnimationComponent` (CurrentState, FrameIndex, Timer).
   - *Stats & RPG:* `AttributesComponent` (Strength, Dexterity, Vitality, BloodPotency, Occultism), `HealthComponent`, `BloodPoolComponent` (Current, Max, DecayRate), `ExperienceComponent`.
   - *Combat & AI:* `CombatStatsComponent`, `AttackCooldownComponent`, `AiStateComponent` (Idle, Patrol, Chase, Attack, Staggered, Flee), `FactionComponent`.
   - *World & Quests:* `ChunkMemberComponent`, `InteractableComponent`, `QuestLogComponent`.
+- **Collision:** `CollisionSystem` snapshots AABB obstacles and resolves moving circle colliders axis by axis, preventing penetration while allowing sliding along surfaces.
 
 ## 3. 2D Isometric Projection & Rendering (`BloodPact.Client`)
 

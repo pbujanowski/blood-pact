@@ -15,10 +15,10 @@
 
 - [x] Define and test `ChunkData` JSON serialization for fixed-size `32x32` chunks.
 - [x] Implement and test `ChunkStreamingSystem` with a `3x3` active grid and async loading/unloading through `IChunkStore`.
-- [ ] Implement 2D Cartesian collision detection (Circle vs. AABB sliding collisions).
+- [x] Implement 2D Cartesian collision detection (Circle vs. AABB sliding collisions).
 - [ ] Add multi-directional character animation system (8-directional movement).
 - [x] **Tests:** Cover chunk boundary transitions, negative coordinates, and load/save failure behavior.
-- [ ] **Tests:** Cover collision resolution.
+- [x] **Tests:** Cover collision resolution.
 
 ### Phase 3: Real-Time Combat & Vampire Mechanics (Weeks 5–7)
 
