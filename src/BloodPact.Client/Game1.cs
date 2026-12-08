@@ -36,6 +36,8 @@ public sealed class Game1 : Game
     private readonly FeedSystem _feedSystem = new();
     private readonly DamageSystem _damageSystem = new();
     private readonly StaggerSystem _staggerSystem = new();
+    private readonly ExperienceSystem _experienceSystem = new();
+    private readonly ProgressionSystem _progressionSystem = new();
     private readonly UiLayoutSystem _uiLayoutSystem = new();
     private readonly UiNavigationSystem _uiNavigationSystem = new();
     private readonly HudSyncSystem _hudSyncSystem = new();
@@ -132,6 +134,8 @@ public sealed class Game1 : Game
         _feedSystem.Update(world, elapsedSeconds);
         _damageSystem.Update(world);
         _staggerSystem.Update(world, elapsedSeconds);
+        _experienceSystem.Update(world, MoonCycleSystem.GetActiveModifiers(world).XpGainMultiplier);
+        _progressionSystem.Update(world);
 
         _hudSyncSystem.Update(_uiWorld.Entities, world, _player);
         _uiLayoutSystem.Update(
@@ -157,7 +161,15 @@ public sealed class Game1 : Game
 
     private void UpdatePlayerInput(World world, InputFrame input)
     {
-        world.Set(_player, new VelocityComponent { Value = input.Movement * PlayerSpeed });
+        var moveSpeed = world.Has<CombatStatsComponent>(_player)
+            ? world.Get<CombatStatsComponent>(_player).EffectiveMoveSpeed
+            : PlayerSpeed;
+        if (moveSpeed <= 0f)
+        {
+            moveSpeed = PlayerSpeed;
+        }
+
+        world.Set(_player, new VelocityComponent { Value = input.Movement * moveSpeed });
 
         var dash = world.Get<DashComponent>(_player);
         var dashIsActive = dash.RemainingSeconds > 0f;
@@ -197,6 +209,36 @@ public sealed class Game1 : Game
             feedRequest.IsRequested = true;
             world.Set(_player, feedRequest);
         }
+
+        // Temporary Phase 4 progression controls (will be replaced by character sheet / power tree UI).
+        if ((input.PressedActions & GameAction.ToggleCharacterSheet) != 0)
+        {
+            var request = world.Get<AttributeAllocationRequestComponent>(_player);
+            request.HasRequest = true;
+            request.Attribute = AttributeKind.Strength;
+            world.Set(_player, request);
+        }
+
+        if ((input.PressedActions & GameAction.TogglePowerTree) != 0)
+        {
+            var request = world.Get<PowerUnlockRequestComponent>(_player);
+            request.HasRequest = true;
+            request.Power = PickNextPower(world.Get<VampiricPowersComponent>(_player).UnlockedPowers);
+            world.Set(_player, request);
+        }
+    }
+
+    private static VampiricPowerFlags PickNextPower(VampiricPowerFlags unlocked)
+    {
+        foreach (var definition in ProgressionSystem.GetPowerDefinitions())
+        {
+            if ((unlocked & definition.Flag) == 0)
+            {
+                return definition.Flag;
+            }
+        }
+
+        return VampiricPowerFlags.BloodLance;
     }
 
     private Entity CreatePlayer(NumericsVector2 position)
@@ -211,6 +253,31 @@ public sealed class Game1 : Game
                 IdleFrameCount = CharacterSpriteAtlas.IdleFrameCount,
                 WalkFrameCount = CharacterSpriteAtlas.WalkFrameCount,
                 FrameDuration = 0.14f
+            },
+            new AttributesComponent
+            {
+                Strength = 5,
+                Dexterity = 4,
+                Vitality = 5,
+                BloodPotency = 4,
+                Occultism = 3,
+                UnspentPoints = 0
+            },
+            new CombatStatsComponent
+            {
+                BaseMaxHealth = 100f,
+                BaseMaxBlood = 100f,
+                BaseMeleeDamage = 20f,
+                BaseMoveSpeed = PlayerSpeed,
+                BaseDashCooldownSeconds = 0.8f,
+                BaseFeedBloodRestored = 35f
+            },
+            new ExperienceComponent
+            {
+                Level = 1,
+                CurrentXp = 0f,
+                XpToNextLevel = ExperienceSystem.CalculateXpToNextLevel(1),
+                PendingXp = 0f
             },
             new HealthComponent { Current = 100f, Max = 100f },
             new BloodPoolComponent { Current = 80f, Max = 100f, DecayRate = 0.75f },
@@ -250,7 +317,19 @@ public sealed class Game1 : Game
                 InvulnerabilitySeconds = 0.4f,
                 RecoverySeconds = 0.35f
             },
-            new FeedRequestComponent());
+            new FeedRequestComponent(),
+            new VampiricPowersComponent
+            {
+                AvailableSkillPoints = 0,
+                UnlockedPowers = VampiricPowerFlags.None,
+                ActivePowerCooldownSeconds = 8f,
+                ActivePowerCooldownRemaining = 0f,
+                ActivePowerBloodCost = 20f,
+                ActivePowerRadius = 2.5f,
+                ActivePowerDamage = 30f
+            },
+            new AttributeAllocationRequestComponent(),
+            new PowerUnlockRequestComponent());
     }
 
     private void CreateEnemy(NumericsVector2 homePosition, NumericsVector2 patrolOffset)
@@ -285,6 +364,7 @@ public sealed class Game1 : Game
                 HealthThresholdFraction = 0.2f,
                 DurationSeconds = 5f
             },
+            new XpRewardComponent { Amount = 60f },
             new AiStateComponent
             {
                 State = AiState.Patrol,
