@@ -4,8 +4,8 @@
 
 - **Aesthetic:** Dark Gothic Fantasy inspired by *Castlevania*, *Blasphemous*, and *Diablo II*. High contrast, deep shadows, desaturated cold stone/slate blues, accented by vibrant crimson reds, pale moonlight, and toxic greens.
 - **Resolution & Scale:**
-  - Base Isometric Tile: `64x32` pixels (2:1 isometric ratio).
-  - Standard Humanoid Character Sprite: `48x48` or `64x64` pixels canvas, character height ~`36-42` pixels.
+  - Base orthographic tile: `16x16` pixels, rendered with point sampling and no interpolation.
+  - Standard Humanoid Character Sprite: `16x20` or `16x24` pixels per frame, with consistent top-down proportions.
   - Pixel Density: Consistent `1x1` pixel grid. **Strictly NO mixels** (no rotated or scaled sprites with mismatched pixel sizes).
 - **Lighting & Outlines:**
   - Selective dark outlines (`#141018` deep purple-black, never pure `#000000`).
@@ -14,8 +14,8 @@
 ## 2. AI Sprite & Tile Generation Workflow
 
 1. **Prompting Standard for AI Image Generators (Midjourney / Flux / ComfyUI):**
-   - *Tiles:* `"isometric game tile, 2:1 ratio, dark gothic cobblestone floor, cracked stone, moss, pixel art, 16-bit style, crisp pixels, dark fantasy, top-left lighting, isolated on solid magenta #FF00FF background --no anti-aliasing, blur, 3d render"`
-   - *Characters:* `"game sprite sheet, dark gothic vampire warrior, pixel art, 8-directional isometric view, idle and attack frames, crisp pixel edges, limited color palette, solid #FF00FF background"`
+   - *Tiles:* `"orthographic top-down 16x16 game tile, dark gothic cobblestone and moss, pixel art, crisp pixels, dark fantasy, limited palette, isolated on solid magenta #FF00FF background --no anti-aliasing, blur, 3d render"`
+   - *Characters:* `"orthographic top-down game sprite sheet, dark gothic vampire warrior, pixel art, four/eight-directional movement, idle and attack frames, crisp pixel edges, consistent 16x20 frame grid, limited color palette, solid #FF00FF background"`
 2. **Post-Processing Pipeline (Mandatory):**
    - Downscale/quantize AI outputs using **Aseprite** or automated Python scripts (`Pillow`) to enforce exact palette limits (max 32–48 colors per biome) and crisp nearest-neighbor pixel edges.
    - Pack sprites into Texture Atlases (`.png` + `.json` metadata) to minimize `SpriteBatch` texture swaps.

@@ -1,11 +1,11 @@
 using System.Numerics;
-using BloodPact.Core.Isometric;
+using BloodPact.Core.TopDown;
 
-namespace BloodPact.Core.Tests.Isometric;
+namespace BloodPact.Core.Tests.TopDown;
 
-public sealed class IsoMathTests
+public sealed class TopDownMathTests
 {
-    private static readonly Vector2 TileSize = new(64f, 32f);
+    private static readonly Vector2 TileSize = new(32f, 32f);
 
     [Theory]
     [InlineData(0f, 0f)]
@@ -16,33 +16,33 @@ public sealed class IsoMathTests
     {
         var worldPosition = new Vector2(x, y);
 
-        var result = IsoMath.ScreenToWorld(IsoMath.WorldToScreen(worldPosition, TileSize), TileSize);
+        var result = TopDownMath.ScreenToWorld(TopDownMath.WorldToScreen(worldPosition, TileSize), TileSize);
 
         Assert.Equal(worldPosition.X, result.X, precision: 5);
         Assert.Equal(worldPosition.Y, result.Y, precision: 5);
     }
 
     [Fact]
-    public void WorldToScreen_WhenPositionIsOnXAxis_UsesHalfTileDimensions()
+    public void WorldToScreen_WhenPositionIsOnXAxis_ScalesByFullTileDimensions()
     {
-        var result = IsoMath.WorldToScreen(new Vector2(1f, 0f), TileSize);
+        var result = TopDownMath.WorldToScreen(new Vector2(1f, 0f), TileSize);
 
-        Assert.Equal(new Vector2(32f, 16f), result);
+        Assert.Equal(new Vector2(32f, 0f), result);
     }
 
     [Fact]
     public void GetDepth_WhenLayerOffsetIsProvided_AddsItToWorldDepth()
     {
-        var result = IsoMath.GetDepth(new Vector2(3f, 5f), layerOffset: 0.25f);
+        var result = TopDownMath.GetDepth(new Vector2(3f, 5f), layerOffset: 0.25f);
 
-        Assert.Equal(8.25f, result);
+        Assert.Equal(5.25f, result);
     }
 
     [Fact]
     public void GetDepth_WhenPositionsAreOrdered_ReturnsIncreasingDepth()
     {
-        var nearDepth = IsoMath.GetDepth(new Vector2(1f, 2f));
-        var farDepth = IsoMath.GetDepth(new Vector2(2f, 3f));
+        var nearDepth = TopDownMath.GetDepth(new Vector2(1f, 2f));
+        var farDepth = TopDownMath.GetDepth(new Vector2(1f, 3f));
 
         Assert.True(nearDepth < farDepth);
     }
@@ -55,15 +55,15 @@ public sealed class IsoMathTests
     public void WorldToScreen_WhenTileSizeIsNotPositive_ThrowsArgumentOutOfRangeException(float width, float height)
     {
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => IsoMath.WorldToScreen(Vector2.Zero, new Vector2(width, height)));
+            () => TopDownMath.WorldToScreen(Vector2.Zero, new Vector2(width, height)));
     }
 
     [Fact]
     public void WorldToScreen_WhenTileSizeIsNotFinite_ThrowsArgumentOutOfRangeException()
     {
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => IsoMath.WorldToScreen(Vector2.Zero, new Vector2(float.NaN, 32f)));
+            () => TopDownMath.WorldToScreen(Vector2.Zero, new Vector2(float.NaN, 32f)));
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => IsoMath.WorldToScreen(Vector2.Zero, new Vector2(64f, float.PositiveInfinity)));
+            () => TopDownMath.WorldToScreen(Vector2.Zero, new Vector2(32f, float.PositiveInfinity)));
     }
 }

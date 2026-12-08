@@ -1,31 +1,24 @@
 using System.Numerics;
 
-namespace BloodPact.Core.Isometric;
+namespace BloodPact.Core.TopDown;
 
-public static class IsoMath
+public static class TopDownMath
 {
     public static Vector2 WorldToScreen(Vector2 worldPosition, Vector2 tileSize)
     {
         ValidateTileSize(tileSize);
-
-        return new Vector2(
-            (worldPosition.X - worldPosition.Y) * (tileSize.X * 0.5f),
-            (worldPosition.X + worldPosition.Y) * (tileSize.Y * 0.5f));
+        return worldPosition * tileSize;
     }
 
     public static Vector2 ScreenToWorld(Vector2 screenPosition, Vector2 tileSize)
     {
         ValidateTileSize(tileSize);
-
-        var scaledX = screenPosition.X / tileSize.X;
-        var scaledY = screenPosition.Y / tileSize.Y;
-
-        return new Vector2(scaledX + scaledY, scaledY - scaledX);
+        return screenPosition / tileSize;
     }
 
     public static float GetDepth(Vector2 worldPosition, float layerOffset = 0f)
     {
-        return worldPosition.X + worldPosition.Y + layerOffset;
+        return worldPosition.Y + layerOffset;
     }
 
     private static void ValidateTileSize(Vector2 tileSize)

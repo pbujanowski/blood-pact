@@ -3,15 +3,15 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace BloodPact.Client.Rendering;
 
-public sealed class IsoCamera
+public sealed class FollowCamera
 {
     private const float MinimumZoom = 0.35f;
     private const float MaximumZoom = 1.5f;
     private const float FollowSharpness = 8f;
     private const float ZoomSharpness = 10f;
 
-    private float _zoom = 0.65f;
-    private float _targetZoom = 0.65f;
+    private float _zoom = 1f;
+    private float _targetZoom = 1f;
 
     public Vector2 Position { get; private set; }
 
@@ -36,7 +36,8 @@ public sealed class IsoCamera
 
     public Matrix CreateTransform(Viewport viewport)
     {
-        return Matrix.CreateTranslation(-Position.X, -Position.Y, 0f) *
+        var pixelAlignedPosition = new Vector2(MathF.Round(Position.X), MathF.Round(Position.Y));
+        return Matrix.CreateTranslation(-pixelAlignedPosition.X, -pixelAlignedPosition.Y, 0f) *
                Matrix.CreateScale(_zoom, _zoom, 1f) *
                Matrix.CreateTranslation(viewport.Width * 0.5f, viewport.Height * 0.5f, 0f);
     }

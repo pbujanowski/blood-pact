@@ -2,14 +2,14 @@
 
 ## 1. Phased Implementation Plan (For AI Task Execution)
 
-### Phase 1: Core Foundation & Isometric Engine (Weeks 1–2)
+### Phase 1: Core Foundation & Top-Down Engine (Weeks 1–2)
 
 - [x] Set up the `.NET 10` solution (`BloodPact.Core`, `BloodPact.Client`, `BloodPact.Data`, `BloodPact.Core.Tests`) with MonoGame DesktopGL.
 - [x] Integrate ECS (`Arch`) and establish the first spatial components and movement system.
-- [x] Implement and test `IsoMath` (Cartesian <-> Isometric conversion + depth calculation).
+- [x] Implement and test `TopDownMath` (Cartesian world/screen conversion + row depth calculation).
 - [x] Build `IInputService` supporting unified Keyboard/Mouse and Gamepad actions.
-- [x] Render a `32x32` isometric test map with camera follow and smooth zoom.
-- [x] **Tests:** Unit tests for `IsoMath` coordinate round-tripping and depth sorting order.
+- [x] Render a `32x32` orthographic pixel-art test map with camera follow and smooth zoom.
+- [x] **Tests:** Unit tests for `TopDownMath` coordinate round-tripping and row-depth ordering.
 
 ### Phase 2: Chunk Streaming & Collision (Weeks 3–4)
 

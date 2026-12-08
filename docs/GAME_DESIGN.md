@@ -2,12 +2,12 @@
 
 ## 1. High Concept
 
-**Blood Pact** is a dark gothic 2D isometric Action-RPG where you play as a vampire bound by an ancient blood covenant, navigating a cursed, decadent world. Survival requires balancing your insatiable thirst for blood with the growing threat of witch hunters and nocturnal monstrosities.
+**Blood Pact** is a dark gothic, orthographic top-down 2D Action-RPG in pixel art. Play as a vampire bound by an ancient blood covenant, navigating a cursed, decadent world. Survival requires balancing your insatiable thirst for blood with the growing threat of witch hunters and nocturnal monstrosities.
 
 ## 2. Core Gameplay Loop
 
-1. **Explore** interconnected dark gothic regions (ruined cathedrals, fog-shrouded villages, cursed forests) via seamless chunk streaming.
-2. **Hunt & Combat** enemies in fast-paced real-time isometric combat using melee weapons, vampiric dashes, and blood magic.
+1. **Explore** interconnected dark gothic regions (ruined cathedrals, fog-shrouded villages, cursed forests) from an orthographic top-down view via seamless chunk streaming.
+2. **Hunt & Combat** enemies in fast-paced real-time top-down combat using melee weapons, vampiric dashes, and blood magic.
 3. **Feed** on weakened enemies or unsuspecting NPCs to replenish your Blood Pool and temporarily boost attributes.
 4. **Progress** by completing story/side quests, gaining XP, leveling up core attributes, and unlocking nodes in the Vampiric Power Tree.
 

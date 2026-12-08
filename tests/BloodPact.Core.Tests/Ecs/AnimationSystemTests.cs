@@ -9,14 +9,14 @@ namespace BloodPact.Core.Tests.Ecs;
 public sealed class AnimationSystemTests
 {
     [Theory]
-    [InlineData(1f, -1f, Direction8.East)]
-    [InlineData(1f, 0f, Direction8.SouthEast)]
-    [InlineData(1f, 1f, Direction8.South)]
-    [InlineData(0f, 1f, Direction8.SouthWest)]
-    [InlineData(-1f, 1f, Direction8.West)]
-    [InlineData(-1f, 0f, Direction8.NorthWest)]
-    [InlineData(-1f, -1f, Direction8.North)]
-    [InlineData(0f, -1f, Direction8.NorthEast)]
+    [InlineData(1f, 0f, Direction8.East)]
+    [InlineData(1f, 1f, Direction8.SouthEast)]
+    [InlineData(0f, 1f, Direction8.South)]
+    [InlineData(-1f, 1f, Direction8.SouthWest)]
+    [InlineData(-1f, 0f, Direction8.West)]
+    [InlineData(-1f, -1f, Direction8.NorthWest)]
+    [InlineData(0f, -1f, Direction8.North)]
+    [InlineData(1f, -1f, Direction8.NorthEast)]
     public void Update_WhenVelocityPointsInOneOfEightDirections_SelectsMatchingScreenFacing(
         float velocityX,
         float velocityY,
@@ -87,7 +87,7 @@ public sealed class AnimationSystemTests
         new AnimationSystem().Update(world.Entities, elapsedSeconds: 0f);
 
         var animation = world.Entities.Get<AnimationComponent>(entity);
-        Assert.Equal(Direction8.SouthEast, animation.Direction);
+        Assert.Equal(Direction8.East, animation.Direction);
         Assert.Equal(0, animation.FrameIndex);
         Assert.Equal(0f, animation.FrameTimer);
     }

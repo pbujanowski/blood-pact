@@ -4,7 +4,7 @@ using BloodPact.Client.Rendering;
 using BloodPact.Core.Ecs;
 using BloodPact.Core.Ecs.Components;
 using BloodPact.Core.Ecs.Systems;
-using BloodPact.Core.Isometric;
+using BloodPact.Core.TopDown;
 using Arch.Core;
 using NumericsVector2 = System.Numerics.Vector2;
 
@@ -12,16 +12,16 @@ namespace BloodPact.Client;
 
 public sealed class Game1 : Game
 {
-    private static readonly NumericsVector2 TileSize = new(64f, 32f);
+    private static readonly NumericsVector2 TileSize = new(32f, 32f);
     private const float PlayerSpeed = 4f;
 
     private readonly GraphicsDeviceManager _graphics;
     private readonly MonoGameInputService _inputService = new();
-    private readonly IsoCamera _camera = new();
+    private readonly FollowCamera _camera = new();
     private readonly GameplayWorld _gameplayWorld = new();
     private readonly MovementSystem _movementSystem = new();
     private Entity _player;
-    private IsometricMapRenderer? _mapRenderer;
+    private TopDownMapRenderer? _mapRenderer;
 
     public Game1()
     {
@@ -42,14 +42,14 @@ public sealed class Game1 : Game
             new PositionComponent { Value = new NumericsVector2(16f, 16f) },
             new VelocityComponent());
         var playerPosition = _gameplayWorld.Entities.Get<PositionComponent>(_player).Value;
-        var initialScreenPosition = IsoMath.WorldToScreen(playerPosition, TileSize);
+        var initialScreenPosition = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
         _camera.SnapTo(new Vector2(initialScreenPosition.X, initialScreenPosition.Y));
         base.Initialize();
     }
 
     protected override void LoadContent()
     {
-        _mapRenderer = new IsometricMapRenderer(GraphicsDevice);
+        _mapRenderer = new TopDownMapRenderer(GraphicsDevice);
         base.LoadContent();
     }
 
@@ -73,7 +73,7 @@ public sealed class Game1 : Game
         _camera.AdjustZoom(
             input.ZoomAxis * elapsedSeconds * 0.8f +
             input.ZoomSteps * 0.12f);
-        var cameraTarget = IsoMath.WorldToScreen(playerPosition, TileSize);
+        var cameraTarget = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
         _camera.Update(new Vector2(cameraTarget.X, cameraTarget.Y), elapsedSeconds);
 
         base.Update(gameTime);

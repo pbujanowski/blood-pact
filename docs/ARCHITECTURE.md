@@ -23,18 +23,17 @@ BloodPact.sln
   - *Combat & AI:* `CombatStatsComponent`, `AttackCooldownComponent`, `AiStateComponent` (Idle, Patrol, Chase, Attack, Staggered, Flee), `FactionComponent`.
   - *World & Quests:* `ChunkMemberComponent`, `InteractableComponent`, `QuestLogComponent`.
 - **Collision:** `CollisionSystem` snapshots AABB obstacles and resolves moving circle colliders axis by axis, preventing penetration while allowing sliding along surfaces.
-- **Animation:** `AnimationSystem` maps world velocity through the isometric projection to one of eight screen-facing directions, preserves facing while idle, resets frames on state/direction changes, and advances looping idle/walk clips.
+- **Animation:** `AnimationSystem` maps top-down world velocity directly to one of eight screen-facing directions, preserves facing while idle, resets frames on state/direction changes, and advances looping idle/walk clips.
 
-## 3. 2D Isometric Projection & Rendering (`BloodPact.Client`)
+## 3. Orthographic Top-Down Rendering (`BloodPact.Client`)
 
-- **Projection Type:** Classic Flat 2D Isometric (2:1 ratio, e.g., `64x32` base tile size). No Z-axis height physics.
+- **Projection Type:** Orthographic top-down 2D; world X/Y map directly to screen right/down. No isometric projection or Z-axis height physics.
+- **Pixel Art:** Source tiles use a consistent `16x16` pixel grid and are rendered with point sampling at integer scale. Character sprites follow the same pixel density.
 - **Coordinate Spaces:**
   - **World Space (Cartesian 2D):** All physics, movement, distances, and hitboxes operate in standard 2D top-down Cartesian coordinates (`X, Y`). This keeps collision detection and AI pathfinding fast and simple.
-  - **Screen Space (Isometric):** Converted only during rendering and mouse picking via `IsoMath`:
-    - `ScreenX = (WorldX - WorldY) * (TileWidth / 2)`
-    - `ScreenY = (WorldX + WorldY) * (TileHeight / 2)`
+  - **Screen Space:** `TopDownMath` scales world tile coordinates by the square tile dimensions: `ScreenX = WorldX * TileWidth`, `ScreenY = WorldY * TileHeight`.
 - **Depth Sorting (Painter's Algorithm):**
-  - Entities and map objects are sorted every frame before drawing based on their isometric depth: `Depth = WorldX + WorldY + LayerOffset`.
+  - Overlapping entities and props are sorted by their screen-row position: `Depth = WorldY + LayerOffset`.
   - Rendered using `SpriteBatch` with `SpriteSortMode.Deferred` after sorting a lightweight render-proxy list (zero allocations per frame via reusable buffers).
 
 ## 4. Seamless World Streaming (Chunk System)

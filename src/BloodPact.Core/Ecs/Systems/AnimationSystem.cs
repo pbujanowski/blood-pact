@@ -2,14 +2,12 @@ using System.Numerics;
 using System.Threading;
 using Arch.Core;
 using BloodPact.Core.Ecs.Components;
-using BloodPact.Core.Isometric;
 using ArchWorld = Arch.Core.World;
 
 namespace BloodPact.Core.Ecs.Systems;
 
 public sealed class AnimationSystem
 {
-    private static readonly Vector2 TileSize = new(64f, 32f);
     private const float MovementThresholdSquared = 0.0001f;
     private const float SectorRadians = MathF.PI / 4f;
     private const float HalfSectorRadians = SectorRadians / 2f;
@@ -111,13 +109,7 @@ public sealed class AnimationSystem
 
     private static Direction8 GetDirection(Vector2 worldVelocity)
     {
-        var screenDirection = IsoMath.WorldToScreen(worldVelocity, TileSize);
-        if (!IsFinite(screenDirection))
-        {
-            throw new InvalidDataException("Animation direction projection must be finite.");
-        }
-
-        var angle = MathF.Atan2(screenDirection.Y, screenDirection.X);
+        var angle = MathF.Atan2(worldVelocity.Y, worldVelocity.X);
         var sector = (int)MathF.Floor((angle + HalfSectorRadians) / SectorRadians);
         return (Direction8)((sector % 8 + 8) % 8);
     }
