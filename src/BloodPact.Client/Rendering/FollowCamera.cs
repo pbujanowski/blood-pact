@@ -5,13 +5,13 @@ namespace BloodPact.Client.Rendering;
 
 public sealed class FollowCamera
 {
-    private const float MinimumZoom = 0.35f;
-    private const float MaximumZoom = 1.5f;
+    private const float MinimumZoom = 0.5f;
+    private const float MaximumZoom = 3f;
     private const float FollowSharpness = 8f;
     private const float ZoomSharpness = 10f;
 
-    private float _zoom = 1f;
-    private float _targetZoom = 1f;
+    private float _zoom = 1.5f;
+    private float _targetZoom = 1.5f;
 
     public Vector2 Position { get; private set; }
 

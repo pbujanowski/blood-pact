@@ -11,6 +11,7 @@ public sealed class TopDownMapRenderer : IDisposable
     private const int TilePixels = 32;
     private const int PlayerSpriteWidth = 16;
     private const int PlayerSpriteHeight = 20;
+    private const float PlayerSpriteScale = 2f;
     private static readonly NumericsVector2 TileSize = new(TilePixels, TilePixels);
     private static readonly Color[] GrassPalette =
     [
@@ -112,7 +113,7 @@ public sealed class TopDownMapRenderer : IDisposable
             Color.White,
             0f,
             new Vector2(PlayerSpriteWidth * 0.5f, PlayerSpriteHeight - 1f),
-            1f,
+            PlayerSpriteScale,
             SpriteEffects.None,
             0f);
 
