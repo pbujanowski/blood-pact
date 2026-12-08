@@ -5,10 +5,10 @@
 ### Phase 1: Core Foundation & Isometric Engine (Weeks 1–2)
 
 - [x] Set up the `.NET 10` solution (`BloodPact.Core`, `BloodPact.Client`, `BloodPact.Data`, `BloodPact.Core.Tests`) with MonoGame DesktopGL.
-- [ ] Integrate ECS (`Arch`).
+- [x] Integrate ECS (`Arch`) and establish the first spatial components and movement system.
 - [x] Implement and test `IsoMath` (Cartesian <-> Isometric conversion + depth calculation).
 - [x] Build `IInputService` supporting unified Keyboard/Mouse and Gamepad actions.
-- [ ] Render a static `32x32` isometric test map with camera follow and smooth zoom.
+- [x] Render a `32x32` isometric test map with camera follow and smooth zoom.
 - [x] **Tests:** Unit tests for `IsoMath` coordinate round-tripping and depth sorting order.
 
 ### Phase 2: Chunk Streaming & Collision (Weeks 3–4)

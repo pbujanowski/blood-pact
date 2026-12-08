@@ -14,7 +14,8 @@ BloodPact.sln
 
 ## 2. ECS Architecture (`BloodPact.Core`)
 
-- **World Management:** Managed via isolated `EcsWorld` instances (`GameplayWorld`, `UiWorld`).
+- **World Management:** `GameplayWorld` owns and disposes an Arch world; the ECS UI will use a separate world when introduced.
+- **Initial Spatial Components:** `PositionComponent` and `VelocityComponent` store `System.Numerics.Vector2` data only. Systems such as `MovementSystem` contain the update logic.
 - **Core Component Categories:**
   - *Spatial:* `PositionComponent` (World coordinates), `VelocityComponent`, `ColliderComponent` (2D AABB or Circle in world space).
   - *Visual:* `SpriteComponent` (TextureKey, SourceRect, Origin, LayerOffset), `AnimationComponent` (CurrentState, FrameIndex, Timer).

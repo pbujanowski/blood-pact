@@ -9,6 +9,8 @@ namespace BloodPact.Client.Input;
 public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.One) : IInputService
 {
     private GameAction _previousActions;
+    private int _previousScrollWheelValue;
+    private bool _hasReadMouseWheel;
 
     public InputFrame Current { get; private set; }
 
@@ -37,14 +39,24 @@ public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.O
         var aimDirection = gamePad.IsConnected
             ? ToScreenDirection(gamePad.ThumbSticks.Right)
             : NumericsVector2.Zero;
+        var zoomAxis =
+            (keyboard.IsKeyDown(Keys.OemPlus) || keyboard.IsKeyDown(Keys.Add) ? 1f : 0f) -
+            (keyboard.IsKeyDown(Keys.OemMinus) || keyboard.IsKeyDown(Keys.Subtract) ? 1f : 0f);
+        var zoomSteps = _hasReadMouseWheel
+            ? (mouse.ScrollWheelValue - _previousScrollWheelValue) / 120f
+            : 0f;
 
         Current = new InputFrame(
             movement,
             aimDirection,
             new NumericsVector2(mouse.X, mouse.Y),
+            zoomAxis,
+            zoomSteps,
             heldActions,
             pressedActions);
         _previousActions = heldActions;
+        _previousScrollWheelValue = mouse.ScrollWheelValue;
+        _hasReadMouseWheel = true;
     }
 
     private static GameAction GetHeldActions(KeyboardState keyboard, MouseState mouse, GamePadState gamePad)
