@@ -57,7 +57,7 @@ public sealed class Game1 : Game
         };
 
         Content.RootDirectory = "Content";
-        IsMouseVisible = false;
+        IsMouseVisible = true;
     }
 
     protected override void Initialize()

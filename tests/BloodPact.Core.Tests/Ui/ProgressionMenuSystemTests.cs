@@ -102,6 +102,29 @@ public sealed class ProgressionMenuSystemTests
         Assert.False(uiWorld.Entities.Get<UiButtonComponent>(crimsonNova.Button).IsEnabled);
         Assert.Equal("COST 1", uiWorld.Entities.Get<UiTextComponent>(bloodLance.Status).Text);
         Assert.Equal("LOCKED", uiWorld.Entities.Get<UiTextComponent>(crimsonNova.Status).Text);
+        // Keyboard/gamepad navigation needs an initial focus.
+        Assert.True(uiWorld.Entities.Get<UiFocusableComponent>(bloodLance.Button).IsFocused);
+    }
+
+    [Fact]
+    public void Update_WhenNoAffordableNodes_FocusesFirstNodeForKeyboardNavigation()
+    {
+        using var uiWorld = new UiWorld();
+        using var gameplayWorld = new GameplayWorld();
+        var player = CreatePlayer(gameplayWorld);
+        ref var powers = ref gameplayWorld.Entities.Get<VampiricPowersComponent>(player);
+        powers.AvailableSkillPoints = 0;
+        powers.UnlockedPowers = VampiricPowerFlags.None;
+
+        var sheet = ProgressionMenuBuilder.CreateCharacterSheet(uiWorld);
+        var tree = ProgressionMenuBuilder.CreatePowerTree(uiWorld);
+        var system = new ProgressionMenuSystem(sheet, tree);
+
+        system.Update(uiWorld.Entities, gameplayWorld.Entities, player, CreateInput(GameAction.TogglePowerTree));
+
+        var bloodLance = FindNode(tree, VampiricPowerFlags.BloodLance);
+        Assert.True(uiWorld.Entities.Get<UiFocusableComponent>(bloodLance.Button).IsFocused);
+        Assert.False(uiWorld.Entities.Get<UiButtonComponent>(bloodLance.Button).IsEnabled);
     }
 
     [Fact]

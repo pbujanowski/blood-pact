@@ -267,7 +267,9 @@ public sealed class UiNavigationSystem
             return false;
         }
 
-        return !world.Has<UiButtonComponent>(entity) || world.Get<UiButtonComponent>(entity).IsEnabled;
+        // Disabled buttons remain focusable for keyboard/gamepad navigation,
+        // but click/confirm actions are ignored by callers.
+        return true;
     }
 
     private ArchWorld GetActiveWorld()

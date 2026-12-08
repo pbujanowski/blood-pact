@@ -134,35 +134,37 @@ public sealed class ProgressionMenuSystem
         }
 
         var hasFocus = false;
+        var hasEnabledFocus = false;
+        Entity focused = Entity.Null;
         uiWorld.Query(in _focusQuery, (Entity entity, ref UiTransformComponent t, ref UiFocusableComponent f, ref UiScreenTagComponent tag) =>
         {
             if (tag.Screen == _visibleScreen && t.IsVisible && f.IsFocused)
             {
                 hasFocus = true;
+                focused = entity;
+                hasEnabledFocus = !uiWorld.Has<UiButtonComponent>(entity) || uiWorld.Get<UiButtonComponent>(entity).IsEnabled;
             }
         });
-        if (hasFocus)
+        if (hasFocus && hasEnabledFocus)
         {
             return;
+        }
+
+        if (focused != Entity.Null && uiWorld.IsAlive(focused) && uiWorld.Has<UiFocusableComponent>(focused))
+        {
+            uiWorld.Get<UiFocusableComponent>(focused).IsFocused = false;
         }
 
         Entity first = Entity.Null;
         if (_visibleScreen == UiScreen.CharacterSheet)
         {
-            foreach (var row in _sheet.Rows)
-            {
-                if (uiWorld.IsAlive(row.Button) && uiWorld.Get<UiButtonComponent>(row.Button).IsEnabled)
-                {
-                    first = row.Button;
-                    break;
-                }
-            }
+            first = FindFirstEnabledButton(uiWorld, _sheet.Rows[0].Button, _sheet.Rows[1].Button, _sheet.Rows[2].Button, _sheet.Rows[3].Button, _sheet.Rows[4].Button);
         }
         else if (_visibleScreen == UiScreen.PowerTree)
         {
             foreach (var node in _tree.Nodes)
             {
-                if (uiWorld.IsAlive(node.Button) && uiWorld.Get<UiButtonComponent>(node.Button).IsEnabled)
+                if (IsEnabledButton(uiWorld, node.Button))
                 {
                     first = node.Button;
                     break;
@@ -174,6 +176,37 @@ public sealed class ProgressionMenuSystem
         {
             uiWorld.Get<UiFocusableComponent>(first).IsFocused = true;
         }
+    }
+
+    private static Entity FindFirstEnabledButton(ArchWorld uiWorld, params Entity[] buttons)
+    {
+        foreach (var button in buttons)
+        {
+            if (IsEnabledButton(uiWorld, button))
+            {
+                return button;
+            }
+        }
+
+        // Fall back to any existing focusable button so keyboard navigation still works.
+        foreach (var button in buttons)
+        {
+            if (button != Entity.Null && uiWorld.IsAlive(button) && uiWorld.Has<UiFocusableComponent>(button))
+            {
+                return button;
+            }
+        }
+
+        return Entity.Null;
+    }
+
+    private static bool IsEnabledButton(ArchWorld uiWorld, Entity entity)
+    {
+        return entity != Entity.Null &&
+               uiWorld.IsAlive(entity) &&
+               uiWorld.Has<UiButtonComponent>(entity) &&
+               uiWorld.Get<UiButtonComponent>(entity).IsEnabled &&
+               uiWorld.Has<UiFocusableComponent>(entity);
     }
 
     private void ClearFocusForScreen(Entity entity)

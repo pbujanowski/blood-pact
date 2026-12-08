@@ -56,17 +56,38 @@ public sealed class UiNavigationSystemTests
     }
 
     [Fact]
-    public void Update_WhenTargetButtonIsDisabledOrInvisible_KeepsCurrentFocus()
+    public void Update_WhenTargetButtonIsDisabled_MovesFocusButConfirmDoesNotClick()
     {
         using var uiWorld = new UiWorld();
         var first = CreateButton(uiWorld, new UiBounds(10f, 10f, 80f, 30f), "FIRST", isFocused: true);
         var disabled = CreateButton(uiWorld, new UiBounds(10f, 50f, 80f, 30f), "DISABLED", isEnabled: false);
         uiWorld.Entities.Get<UiFocusableComponent>(first).Down = disabled;
+        uiWorld.Entities.Get<UiFocusableComponent>(disabled).Up = first;
+
+        var system = new UiNavigationSystem();
+        system.Update(uiWorld.Entities, CreateInput(pressed: GameAction.UiDown));
+
+        Assert.False(uiWorld.Entities.Get<UiFocusableComponent>(first).IsFocused);
+        Assert.True(uiWorld.Entities.Get<UiFocusableComponent>(disabled).IsFocused);
+
+        system.Update(uiWorld.Entities, CreateInput(pressed: GameAction.UiConfirm, held: GameAction.UiConfirm));
+        Assert.False(uiWorld.Entities.Get<UiButtonComponent>(disabled).WasClicked);
+        Assert.False(uiWorld.Entities.Get<UiButtonComponent>(disabled).IsPressed);
+    }
+
+    [Fact]
+    public void Update_WhenTargetIsInvisible_KeepsCurrentFocus()
+    {
+        using var uiWorld = new UiWorld();
+        var first = CreateButton(uiWorld, new UiBounds(10f, 10f, 80f, 30f), "FIRST", isFocused: true);
+        var hidden = CreateButton(uiWorld, new UiBounds(10f, 50f, 80f, 30f), "HIDDEN", isEnabled: true);
+        uiWorld.Entities.Get<UiTransformComponent>(hidden).IsVisible = false;
+        uiWorld.Entities.Get<UiFocusableComponent>(first).Down = hidden;
 
         new UiNavigationSystem().Update(uiWorld.Entities, CreateInput(pressed: GameAction.UiDown));
 
         Assert.True(uiWorld.Entities.Get<UiFocusableComponent>(first).IsFocused);
-        Assert.False(uiWorld.Entities.Get<UiFocusableComponent>(disabled).IsFocused);
+        Assert.False(uiWorld.Entities.Get<UiFocusableComponent>(hidden).IsFocused);
     }
 
     private static Entity CreateButton(

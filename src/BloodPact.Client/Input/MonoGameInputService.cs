@@ -9,12 +9,14 @@ namespace BloodPact.Client.Input;
 public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.One) : IInputService
 {
     private GameAction _previousActions;
+    private int _previousScrollWheelValue;
 
     public InputFrame Current { get; private set; }
 
     public void Update()
     {
         var keyboard = Keyboard.GetState();
+        var mouse = Mouse.GetState();
         var gamePad = GamePad.GetState(playerIndex, GamePadDeadZone.Circular);
 
         var movement = new NumericsVector2(
@@ -45,29 +47,33 @@ public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.O
             aimDirection = NumericsVector2.Normalize(aimDirection);
         }
 
-        var heldActions = GetHeldActions(keyboard, gamePad);
+        var heldActions = GetHeldActions(keyboard, mouse, gamePad);
         var pressedActions = heldActions & ~_previousActions;
         var zoomAxis =
             (keyboard.IsKeyDown(Keys.OemPlus) || keyboard.IsKeyDown(Keys.Add) ? 1f : 0f) -
             (keyboard.IsKeyDown(Keys.OemMinus) || keyboard.IsKeyDown(Keys.Subtract) ? 1f : 0f);
+        var scrollDelta = mouse.ScrollWheelValue - _previousScrollWheelValue;
+        _previousScrollWheelValue = mouse.ScrollWheelValue;
+        var zoomSteps = scrollDelta / 120f;
 
         Current = new InputFrame(
             movement,
             aimDirection,
-            NumericsVector2.Zero,
+            new NumericsVector2(mouse.X, mouse.Y),
             zoomAxis,
-            0f,
+            zoomSteps,
             heldActions,
             pressedActions);
         _previousActions = heldActions;
     }
 
-    private static GameAction GetHeldActions(KeyboardState keyboard, GamePadState gamePad)
+    private static GameAction GetHeldActions(KeyboardState keyboard, MouseState mouse, GamePadState gamePad)
     {
         var actions = GameAction.None;
 
         if (keyboard.IsKeyDown(Keys.E) ||
             keyboard.IsKeyDown(Keys.RightControl) ||
+            mouse.LeftButton == ButtonState.Pressed ||
             (gamePad.IsConnected && gamePad.IsButtonDown(Buttons.RightTrigger)))
         {
             actions |= GameAction.PrimaryAttack;
