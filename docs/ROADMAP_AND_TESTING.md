@@ -29,10 +29,11 @@
 - [x] Implement and test `BloodPoolSystem` elapsed-time decay, zero clamping, and invalid state handling.
 - [x] Implement directional melee strike selection with faction/range/arc checks, buffered cooldown, and pending damage.
 - [x] Wire mouse/gamepad primary attack into the client and display a training target's health bar.
-- [ ] Add timed hitbox/attack animation, Mist Dash (with invulnerability frames), and `Feed` finisher on staggered enemies.
+- [x] Implement and test Mist Dash movement, cooldown, and invulnerability frames; wire Space/gamepad A in the client.
+- [ ] Add timed attack hitbox animation and `Feed` finisher on staggered enemies.
 - [ ] Implement basic Enemy AI (`Patrol` -> `Chase` -> `Attack` -> `Staggered`).
 - [ ] Implement Moon Phase cycle system affecting stats.
-- [x] **Tests:** Cover damage application/overkill, blood decay, melee target selection, and cooldown buffering.
+- [x] **Tests:** Cover damage application/overkill, blood decay, melee target selection/cooldown, and dash movement/invulnerability.
 - [ ] **Tests:** Cover feeding recovery and AI state transitions.
 
 ### Phase 4: Custom ECS UI, RPG Stats & Quests (Weeks 8–10)

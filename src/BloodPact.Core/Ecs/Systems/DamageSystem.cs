@@ -52,6 +52,21 @@ public sealed class DamageSystem
             throw new InvalidDataException("Pending damage must be finite and non-negative.");
         }
 
+        if (world.Has<InvulnerabilityComponent>(entity))
+        {
+            ref var invulnerability = ref world.Get<InvulnerabilityComponent>(entity);
+            if (!float.IsFinite(invulnerability.RemainingSeconds) || invulnerability.RemainingSeconds < 0f)
+            {
+                throw new InvalidDataException("Invulnerability time must be finite and non-negative.");
+            }
+
+            if (invulnerability.RemainingSeconds > 0f)
+            {
+                pendingDamage.Amount = 0f;
+                return;
+            }
+        }
+
         health.Current = (float)Math.Max(0d, (double)health.Current - pendingDamage.Amount);
         pendingDamage.Amount = 0f;
     }

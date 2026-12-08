@@ -22,6 +22,7 @@ public sealed class Game1 : Game
     private readonly GameplayWorld _gameplayWorld = new();
     private readonly MovementSystem _movementSystem = new();
     private readonly MeleeAttackSystem _meleeAttackSystem = new();
+    private readonly DashSystem _dashSystem = new();
     private readonly DamageSystem _damageSystem = new();
     private Entity _player;
     private Entity _enemy;
@@ -55,7 +56,16 @@ public sealed class Game1 : Game
                 HalfAngleRadians = MathF.PI / 4f,
                 CooldownSeconds = 0.45f
             },
-            new MeleeAttackRequestComponent { Direction = NumericsVector2.UnitX });
+            new MeleeAttackRequestComponent { Direction = NumericsVector2.UnitX },
+            new DashComponent
+            {
+                Direction = NumericsVector2.UnitX,
+                Speed = 18f,
+                DurationSeconds = 0.16f,
+                CooldownSeconds = 0.8f,
+                InvulnerabilitySeconds = 0.16f
+            },
+            new InvulnerabilityComponent());
         _enemy = _gameplayWorld.Entities.Create(
             new PositionComponent { Value = new NumericsVector2(18f, 16f) },
             new HealthComponent { Current = 100f, Max = 100f },
@@ -83,7 +93,33 @@ public sealed class Game1 : Game
         _gameplayWorld.Entities.Set(
             _player,
             new VelocityComponent { Value = input.Movement * PlayerSpeed });
-        _movementSystem.Update(_gameplayWorld.Entities, elapsedSeconds);
+
+        var dash = _gameplayWorld.Entities.Get<DashComponent>(_player);
+        var dashIsActive = dash.RemainingSeconds > 0f;
+        var hasMovementDirection = input.Movement.LengthSquared() > 0.0001f;
+        if (!dashIsActive && hasMovementDirection)
+        {
+            dash.Direction = NumericsVector2.Normalize(input.Movement);
+        }
+
+        if ((input.PressedActions & GameAction.Dash) != 0)
+        {
+            dash.IsRequested = true;
+            if (!dashIsActive)
+            {
+                var attackDirection = _gameplayWorld.Entities.Get<MeleeAttackRequestComponent>(_player).Direction;
+                dash.Direction = hasMovementDirection
+                    ? NumericsVector2.Normalize(input.Movement)
+                    : attackDirection;
+            }
+        }
+
+        _gameplayWorld.Entities.Set(_player, dash);
+        var dashMovementApplied = _dashSystem.Update(_gameplayWorld.Entities, elapsedSeconds);
+        if (!dashMovementApplied)
+        {
+            _movementSystem.Update(_gameplayWorld.Entities, elapsedSeconds);
+        }
 
         var playerPosition = NumericsVector2.Clamp(
             _gameplayWorld.Entities.Get<PositionComponent>(_player).Value,
@@ -117,12 +153,14 @@ public sealed class Game1 : Game
         var playerPosition = _gameplayWorld.Entities.Get<PositionComponent>(_player).Value;
         var enemyPosition = _gameplayWorld.Entities.Get<PositionComponent>(_enemy).Value;
         var enemyHealth = _gameplayWorld.Entities.Get<HealthComponent>(_enemy);
+        var isDashing = _gameplayWorld.Entities.Get<DashComponent>(_player).RemainingSeconds > 0f;
         _mapRenderer?.Draw(
             _camera,
             playerPosition,
             enemyPosition,
             enemyHealth.Current,
             enemyHealth.Max,
+            isDashing,
             GraphicsDevice.Viewport);
         base.Draw(gameTime);
     }

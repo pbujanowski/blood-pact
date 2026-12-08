@@ -61,4 +61,19 @@ public sealed class DamageSystemTests
 
         Assert.Throws<InvalidDataException>(() => new DamageSystem().Update(world.Entities));
     }
+
+    [Fact]
+    public void Update_WhenEntityIsInvulnerable_DiscardsPendingDamage()
+    {
+        using var world = new GameplayWorld();
+        var entity = world.Entities.Create(
+            new HealthComponent { Current = 75f, Max = 100f },
+            new PendingDamageComponent { Amount = 20f },
+            new InvulnerabilityComponent { RemainingSeconds = 0.5f });
+
+        new DamageSystem().Update(world.Entities);
+
+        Assert.Equal(75f, world.Entities.Get<HealthComponent>(entity).Current);
+        Assert.Equal(0f, world.Entities.Get<PendingDamageComponent>(entity).Amount);
+    }
 }

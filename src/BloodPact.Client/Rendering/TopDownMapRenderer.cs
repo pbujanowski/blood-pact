@@ -83,6 +83,7 @@ public sealed class TopDownMapRenderer : IDisposable
         NumericsVector2 enemyWorldPosition,
         float enemyHealth,
         float enemyMaxHealth,
+        bool playerIsDashing,
         Viewport viewport)
     {
         var transform = camera.CreateTransform(viewport);
@@ -116,11 +117,11 @@ public sealed class TopDownMapRenderer : IDisposable
         if (enemyWorldPosition.Y < playerWorldPosition.Y)
         {
             DrawEnemy(enemyWorldPosition, enemyHealth, enemyMaxHealth);
-            DrawPlayer(playerWorldPosition);
+            DrawPlayer(playerWorldPosition, playerIsDashing);
         }
         else
         {
-            DrawPlayer(playerWorldPosition);
+            DrawPlayer(playerWorldPosition, playerIsDashing);
             DrawEnemy(enemyWorldPosition, enemyHealth, enemyMaxHealth);
         }
 
@@ -145,14 +146,14 @@ public sealed class TopDownMapRenderer : IDisposable
         _spriteBatch.Dispose();
     }
 
-    private void DrawPlayer(NumericsVector2 playerWorldPosition)
+    private void DrawPlayer(NumericsVector2 playerWorldPosition, bool isDashing)
     {
         var playerPosition = GetGroundAnchor(playerWorldPosition);
         _spriteBatch.Draw(
             _playerTexture,
             playerPosition,
             null,
-            Color.White,
+            isDashing ? new Color(170, 220, 255) : Color.White,
             0f,
             new Vector2(PlayerSpriteWidth * 0.5f, PlayerSpriteHeight - 1f),
             PlayerSpriteScale,
