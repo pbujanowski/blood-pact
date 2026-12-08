@@ -32,3 +32,5 @@ dotnet run --project src/BloodPact.Client/BloodPact.Client.csproj
 5. **Testing & Documentation:**
    - Every new ECS system or Core mechanic requires headless `xUnit` unit tests in `tests/BloodPact.Core.Tests/` following `MethodOrSystem_StateUnderTest_ExpectedBehavior`.
    - Keep `docs/ARCHITECTURE.md` and `docs/ROADMAP_AND_TESTING.md` updated as milestones are completed.
+6. **Workflow & Reporting:**
+   - After finishing a unit of work or milestone, always provide a suggested Git commit message matching the repository's imperative style.

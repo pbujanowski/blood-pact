@@ -54,8 +54,9 @@ BloodPact.sln
 ## 5. Custom ECS-Driven UI System
 
 - **Unified Architecture:** UI elements are ECS entities within a dedicated `UiWorld`.
-- **UI Components:** `UiTransformComponent` (Anchor, Offset, Size), `UiPanelComponent` (9-slice sprite data), `UiTextComponent`, `UiButtonComponent`, `UiFocusableComponent` (up/down/left/right neighbor links for seamless Gamepad/Keyboard navigation).
-- **Input Agnostic:** Mouse hover updates focus automatically; Gamepad D-Pad / Left Stick navigates via `UiFocusableComponent` links.
+- **UI Components:** `UiTransformComponent` (Anchor, Offset, Size, ComputedBounds, ZOrder, IsVisible), `UiPanelComponent`, `UiTextComponent`, `UiButtonComponent`, `UiBarComponent` (meters and circular orbs), `UiFocusableComponent` (up/down/left/right neighbor links for seamless Gamepad/Keyboard navigation), and `UiHudElementComponent`.
+- **UI Systems & HUD:** `UiLayoutSystem` resolves anchored bounds against the active viewport, `UiNavigationSystem` coordinates pointer hover/click with Gamepad/Keyboard directional focus, and `HudSyncSystem` mirrors live player vitals, ability cooldowns, Blood Frenzy, and Moon Phase state into the HUD created by `HudBuilder`.
+- **Client Rendering:** `UiRenderer` and `PixelBitmapFont` render sorted `UiWorld` entities in screen space without per-frame heap allocations.
 
 ## 6. Input Abstraction
 

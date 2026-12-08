@@ -6,6 +6,8 @@ using BloodPact.Core.Ecs.Components;
 using BloodPact.Core.Ecs.Systems;
 using BloodPact.Core.Input;
 using BloodPact.Core.TopDown;
+using BloodPact.Core.Ui;
+using BloodPact.Core.Ui.Systems;
 using Microsoft.Xna.Framework;
 using NumericsVector2 = System.Numerics.Vector2;
 
@@ -20,6 +22,7 @@ public sealed class Game1 : Game
     private readonly MonoGameInputService _inputService = new();
     private readonly FollowCamera _camera = new();
     private readonly GameplayWorld _gameplayWorld = new();
+    private readonly UiWorld _uiWorld = new();
 
     private readonly MoonCycleSystem _moonCycleSystem = new();
     private readonly BloodPoolSystem _bloodPoolSystem = new();
@@ -33,9 +36,13 @@ public sealed class Game1 : Game
     private readonly FeedSystem _feedSystem = new();
     private readonly DamageSystem _damageSystem = new();
     private readonly StaggerSystem _staggerSystem = new();
+    private readonly UiLayoutSystem _uiLayoutSystem = new();
+    private readonly UiNavigationSystem _uiNavigationSystem = new();
+    private readonly HudSyncSystem _hudSyncSystem = new();
 
     private Entity _player;
     private TopDownMapRenderer? _mapRenderer;
+    private UiRenderer? _uiRenderer;
 
     public Game1()
     {
@@ -64,6 +71,7 @@ public sealed class Game1 : Game
         _player = CreatePlayer(new NumericsVector2(16f, 16f));
         CreateEnemy(new NumericsVector2(19.5f, 16f), new NumericsVector2(0f, 2.5f));
         CreateEnemy(new NumericsVector2(13f, 12f), new NumericsVector2(2.5f, 0f));
+        HudBuilder.CreateHud(_uiWorld);
 
         var playerPosition = _gameplayWorld.Entities.Get<PositionComponent>(_player).Value;
         var initialScreenPosition = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
@@ -74,6 +82,7 @@ public sealed class Game1 : Game
     protected override void LoadContent()
     {
         _mapRenderer = new TopDownMapRenderer(GraphicsDevice);
+        _uiRenderer = new UiRenderer(GraphicsDevice);
         base.LoadContent();
     }
 
@@ -124,6 +133,13 @@ public sealed class Game1 : Game
         _damageSystem.Update(world);
         _staggerSystem.Update(world, elapsedSeconds);
 
+        _hudSyncSystem.Update(_uiWorld.Entities, world, _player);
+        _uiLayoutSystem.Update(
+            _uiWorld.Entities,
+            GraphicsDevice.Viewport.Width,
+            GraphicsDevice.Viewport.Height);
+        _uiNavigationSystem.Update(_uiWorld.Entities, input);
+
         base.Update(gameTime);
     }
 
@@ -133,9 +149,9 @@ public sealed class Game1 : Game
         _mapRenderer?.Draw(
             _camera,
             _gameplayWorld.Entities,
-            _player,
             GraphicsDevice.Viewport,
             (float)gameTime.TotalGameTime.TotalSeconds);
+        _uiRenderer?.Draw(_uiWorld.Entities);
         base.Draw(gameTime);
     }
 
@@ -328,6 +344,7 @@ public sealed class Game1 : Game
 
     protected override void UnloadContent()
     {
+        _uiRenderer?.Dispose();
         _mapRenderer?.Dispose();
         base.UnloadContent();
     }
@@ -336,6 +353,7 @@ public sealed class Game1 : Game
     {
         if (disposing)
         {
+            _uiWorld.Dispose();
             _gameplayWorld.Dispose();
         }
 

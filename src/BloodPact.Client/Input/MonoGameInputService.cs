@@ -93,6 +93,62 @@ public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.O
             actions |= GameAction.Pause;
         }
 
+        if (keyboard.IsKeyDown(Keys.Up) ||
+            (gamePad.IsConnected &&
+             (gamePad.IsButtonDown(Buttons.DPadUp) || gamePad.ThumbSticks.Left.Y > 0.5f)))
+        {
+            actions |= GameAction.UiUp;
+        }
+
+        if (keyboard.IsKeyDown(Keys.Down) ||
+            (gamePad.IsConnected &&
+             (gamePad.IsButtonDown(Buttons.DPadDown) || gamePad.ThumbSticks.Left.Y < -0.5f)))
+        {
+            actions |= GameAction.UiDown;
+        }
+
+        if (keyboard.IsKeyDown(Keys.Left) ||
+            (gamePad.IsConnected &&
+             (gamePad.IsButtonDown(Buttons.DPadLeft) || gamePad.ThumbSticks.Left.X < -0.5f)))
+        {
+            actions |= GameAction.UiLeft;
+        }
+
+        if (keyboard.IsKeyDown(Keys.Right) ||
+            (gamePad.IsConnected &&
+             (gamePad.IsButtonDown(Buttons.DPadRight) || gamePad.ThumbSticks.Left.X > 0.5f)))
+        {
+            actions |= GameAction.UiRight;
+        }
+
+        if (keyboard.IsKeyDown(Keys.Enter) ||
+            (gamePad.IsConnected && gamePad.IsButtonDown(Buttons.A)))
+        {
+            actions |= GameAction.UiConfirm;
+        }
+
+        if (keyboard.IsKeyDown(Keys.Escape) ||
+            (gamePad.IsConnected && gamePad.IsButtonDown(Buttons.B)))
+        {
+            actions |= GameAction.UiCancel;
+        }
+
+        if (keyboard.IsKeyDown(Keys.C) ||
+            (gamePad.IsConnected && gamePad.IsButtonDown(Buttons.Back)))
+        {
+            actions |= GameAction.ToggleCharacterSheet;
+        }
+
+        if (keyboard.IsKeyDown(Keys.K))
+        {
+            actions |= GameAction.TogglePowerTree;
+        }
+
+        if (keyboard.IsKeyDown(Keys.J))
+        {
+            actions |= GameAction.ToggleQuestLog;
+        }
+
         return actions;
     }
 

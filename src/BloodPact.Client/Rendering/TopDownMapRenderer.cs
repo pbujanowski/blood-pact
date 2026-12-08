@@ -77,7 +77,6 @@ public sealed class TopDownMapRenderer : IDisposable
     public void Draw(
         FollowCamera camera,
         ArchWorld world,
-        Entity player,
         Viewport viewport,
         float totalSeconds)
     {
@@ -122,8 +121,6 @@ public sealed class TopDownMapRenderer : IDisposable
         }
 
         _spriteBatch.End();
-
-        DrawHudOverlay(world, player, viewport);
     }
 
     public void Dispose()
@@ -338,65 +335,6 @@ public sealed class TopDownMapRenderer : IDisposable
             new Vector2(18f, 4f),
             SpriteEffects.None,
             0f);
-    }
-
-    private void DrawHudOverlay(ArchWorld world, Entity player, Viewport viewport)
-    {
-        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
-
-        if (world.IsAlive(player))
-        {
-            if (world.Has<HealthComponent>(player))
-            {
-                var health = world.Get<HealthComponent>(player);
-                DrawStatusBar(new Rectangle(16, 16, 180, 14), health.Current / health.Max, new Color(186, 44, 56));
-            }
-
-            if (world.Has<BloodPoolComponent>(player))
-            {
-                var blood = world.Get<BloodPoolComponent>(player);
-                var frenzyActive = world.Has<BloodFrenzyComponent>(player) &&
-                                   world.Get<BloodFrenzyComponent>(player).IsActive;
-                var fillColor = frenzyActive
-                    ? new Color(255, 72, 92)
-                    : new Color(128, 22, 46);
-                DrawStatusBar(new Rectangle(16, 36, 180, 12), blood.Current / blood.Max, fillColor);
-            }
-        }
-
-        if (MoonCycleSystem.TryGetActivePhase(world, out var phase))
-        {
-            var moonColor = phase switch
-            {
-                MoonPhase.NewMoon => new Color(56, 62, 82),
-                MoonPhase.Waxing => new Color(178, 188, 212),
-                MoonPhase.BloodMoon => new Color(214, 42, 58),
-                MoonPhase.Waning => new Color(114, 134, 174),
-                _ => Color.White
-            };
-
-            var moonBounds = new Rectangle(viewport.Width - 40, 16, 24, 24);
-            _spriteBatch.Draw(_solidTexture, moonBounds, new Color(24, 18, 26));
-            _spriteBatch.Draw(
-                _solidTexture,
-                new Rectangle(moonBounds.X + 3, moonBounds.Y + 3, moonBounds.Width - 6, moonBounds.Height - 6),
-                moonColor);
-        }
-
-        _spriteBatch.End();
-    }
-
-    private void DrawStatusBar(Rectangle bounds, float ratio, Color fillColor)
-    {
-        _spriteBatch.Draw(_solidTexture, bounds, new Color(20, 16, 24, 230));
-        var innerWidth = Math.Max(0, (int)MathF.Round((bounds.Width - 4) * Math.Clamp(ratio, 0f, 1f)));
-        if (innerWidth > 0)
-        {
-            _spriteBatch.Draw(
-                _solidTexture,
-                new Rectangle(bounds.X + 2, bounds.Y + 2, innerWidth, bounds.Height - 4),
-                fillColor);
-        }
     }
 
     private static Vector2 GetGroundAnchor(NumericsVector2 worldPosition)

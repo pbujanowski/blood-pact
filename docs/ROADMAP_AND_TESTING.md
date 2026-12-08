@@ -39,8 +39,8 @@
 
 ### Phase 4: Custom ECS UI, RPG Stats & Quests (Weeks 8–10)
 
-- [ ] Build `UiWorld` with Panel, Text, Button, and Focus navigation (Gamepad + Mouse).
-- [ ] Implement HUD (Health orb, Blood orb, Moon phase indicator, Action bar).
+- [x] Build `UiWorld` with Panel, Text, Button, and Focus navigation (Gamepad + Mouse).
+- [x] Implement HUD (Health orb, Blood orb, Moon phase indicator, Action bar).
 - [ ] Build Character Sheet (Attributes allocation) and Vampiric Power Tree UI.
 - [ ] Implement `QuestSystem` (Kill, Fetch, Explore objectives) and JSON-driven NPC dialogue.
 - [ ] **Tests:** Tests for XP leveling formulas, attribute modifiers, skill prerequisites, and quest state machines.
