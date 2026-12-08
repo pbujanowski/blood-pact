@@ -116,10 +116,11 @@ public sealed class Game1 : Game
 
         var menuOpen = _progressionMenuSystem?.VisibleScreen != UiScreen.None;
         var dialogueActive = IsDialogueActive(world);
+        var dialogueConsumedInput = false;
 
         if (!menuOpen)
         {
-            HandleDialogueInput(world, input, dialogueActive);
+            dialogueConsumedInput = HandleDialogueInput(world, input, dialogueActive);
             dialogueActive = IsDialogueActive(world);
         }
 
@@ -131,7 +132,15 @@ public sealed class Game1 : Game
             _bloodFrenzySystem.Update(world, elapsedSeconds);
             _enemyAiSystem.Update(world, elapsedSeconds);
 
-            UpdatePlayerInput(world, input);
+            if (!dialogueConsumedInput)
+            {
+                UpdatePlayerInput(world, input);
+            }
+            else
+            {
+                // Keep movement idle when an interact key was consumed by dialogue this frame.
+                world.Set(_player, new VelocityComponent());
+            }
 
             _dashSystem.Update(world, elapsedSeconds);
 
@@ -182,19 +191,25 @@ public sealed class Game1 : Game
         }
 
         _hudSyncSystem.Update(_uiWorld.Entities, world, _player);
-        _progressionMenuSystem?.Update(_uiWorld.Entities, world, _player, input);
+        if (!dialogueActive)
+        {
+            _progressionMenuSystem?.Update(_uiWorld.Entities, world, _player, input);
+        }
         _questDialogueUiSystem?.Update(
             _uiWorld.Entities,
             world,
             _player,
-            !menuOpen && (input.PressedActions & GameAction.ToggleQuestLog) != 0,
-            !menuOpen && (input.PressedActions & GameAction.UiCancel) != 0);
+            !menuOpen && !dialogueActive && (input.PressedActions & GameAction.ToggleQuestLog) != 0,
+            !menuOpen && !dialogueActive && (input.PressedActions & GameAction.UiCancel) != 0);
         _uiLayoutSystem.Update(
             _uiWorld.Entities,
             GraphicsDevice.Viewport.Width,
             GraphicsDevice.Viewport.Height);
         _uiNavigationSystem.Update(_uiWorld.Entities, input);
-        _progressionMenuSystem?.ConsumeClicks(_uiWorld.Entities, world, _player);
+        if (!dialogueActive)
+        {
+            _progressionMenuSystem?.ConsumeClicks(_uiWorld.Entities, world, _player);
+        }
 
         base.Update(gameTime);
     }
@@ -271,11 +286,11 @@ public sealed class Game1 : Game
             && world.Get<DialogueSessionComponent>(_player).IsActive;
     }
 
-    private void HandleDialogueInput(World world, InputFrame input, bool dialogueActive)
+    private bool HandleDialogueInput(World world, InputFrame input, bool dialogueActive)
     {
         if (_dialogueSystem is null || !world.IsAlive(_player) || !world.Has<DialogueSessionComponent>(_player))
         {
-            return;
+            return false;
         }
 
         ref var session = ref world.Get<DialogueSessionComponent>(_player);
@@ -291,21 +306,21 @@ public sealed class Game1 : Game
             }
             else
             {
-                return;
+                return false;
             }
 
             _dialogueSystem.Update(world, _player);
-            return;
+            return true;
         }
 
         if ((input.PressedActions & GameAction.FeedOrInteract) == 0)
         {
-            return;
+            return false;
         }
 
         if (!IsNearDialogueNpc(world))
         {
-            return;
+            return false;
         }
 
         session.AdvanceRequested = true;
@@ -316,6 +331,8 @@ public sealed class Game1 : Game
             ref var feedRequest = ref world.Get<FeedRequestComponent>(_player);
             feedRequest.IsRequested = false;
         }
+
+        return opened;
     }
 
     private bool IsNearDialogueNpc(World world)
