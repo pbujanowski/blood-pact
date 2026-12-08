@@ -24,11 +24,13 @@
 
 ### Phase 3: Real-Time Combat & Vampire Mechanics (Weeks 5–7)
 
-- [ ] Implement `HealthComponent`, `BloodPoolComponent`, and `DamageSystem`.
+- [x] Add data-only `HealthComponent`, `BloodPoolComponent`, and `PendingDamageComponent`.
+- [x] Implement and test `DamageSystem` pending-damage consumption, health bounds, and overkill clamping.
+- [x] Implement and test `BloodPoolSystem` elapsed-time decay, zero clamping, and invalid state handling.
 - [ ] Build real-time melee hitboxes, Mist Dash (with invulnerability frames), and `Feed` finisher on staggered enemies.
 - [ ] Implement basic Enemy AI (`Patrol` -> `Chase` -> `Attack` -> `Staggered`).
 - [ ] Implement Moon Phase cycle system affecting stats.
-- [ ] **Tests:** Comprehensive tests for damage calculation, blood drain, feeding recovery, and AI state transitions.
+- [ ] **Tests:** Add coverage for damage calculation, feeding recovery, and AI state transitions.
 
 ### Phase 4: Custom ECS UI, RPG Stats & Quests (Weeks 8–10)
 

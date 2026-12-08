@@ -20,10 +20,12 @@ BloodPact.sln
   - *Spatial:* `PositionComponent` (world coordinates), `VelocityComponent`, `AabbColliderComponent` (half-extents), and `CircleColliderComponent` (radius).
   - *Visual:* `SpriteComponent` (TextureKey, SourceRect, Origin, LayerOffset), `AnimationComponent` (state, screen-facing direction, frame index, timer), and `AnimationClipComponent` (idle/walk frame counts and frame duration).
   - *Stats & RPG:* `AttributesComponent` (Strength, Dexterity, Vitality, BloodPotency, Occultism), `HealthComponent`, `BloodPoolComponent` (Current, Max, DecayRate), `ExperienceComponent`.
-  - *Combat & AI:* `CombatStatsComponent`, `AttackCooldownComponent`, `AiStateComponent` (Idle, Patrol, Chase, Attack, Staggered, Flee), `FactionComponent`.
+  - *Combat & AI:* `PendingDamageComponent`, `CombatStatsComponent`, `AttackCooldownComponent`, `AiStateComponent` (Idle, Patrol, Chase, Attack, Staggered, Flee), `FactionComponent`.
   - *World & Quests:* `ChunkMemberComponent`, `InteractableComponent`, `QuestLogComponent`.
 - **Collision:** `CollisionSystem` snapshots AABB obstacles and resolves moving circle colliders axis by axis, preventing penetration while allowing sliding along surfaces.
 - **Animation:** `AnimationSystem` maps top-down world velocity directly to one of eight screen-facing directions, preserves facing while idle, resets frames on state/direction changes, and advances looping idle/walk clips.
+- **Damage:** `DamageSystem` validates health and pending damage, subtracts damage without allowing negative health, then consumes the pending amount.
+- **Blood Pool:** `BloodPoolSystem` drains the configured resource amount per second and clamps it at zero. Blood Frenzy behavior at zero remains a later gameplay-system task.
 
 ## 3. Orthographic Top-Down Rendering (`BloodPact.Client`)
 
