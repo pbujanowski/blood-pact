@@ -15,11 +15,16 @@ public sealed class QuestSystem
     private readonly ForEach _processPickup;
     private readonly ForEach _processExplore;
     private readonly ForEach _grantReward;
+    private readonly ForEach _applyKillCredit;
+    private readonly ForEach _applyPickupCredit;
 
     private ArchWorld? _world;
     private Entity _player;
     private bool _hasPlayer;
     private int _updateInProgress;
+    private Faction _pendingKillFaction;
+    private string _pendingItemId = string.Empty;
+    private bool _pendingPickupCollected;
 
     public QuestSystem()
     {
@@ -28,6 +33,8 @@ public sealed class QuestSystem
         _processPickup = ProcessPickup;
         _processExplore = ProcessExplore;
         _grantReward = GrantReward;
+        _applyKillCredit = ApplyKillCredit;
+        _applyPickupCredit = ApplyPickupCredit;
     }
 
     public void Update(ArchWorld world, Entity player)
@@ -129,26 +136,29 @@ public sealed class QuestSystem
             return;
         }
 
-        var targetFaction = target.Faction;
-        world.Query(in _questQuery, (Entity _, ref QuestComponent quest) =>
-        {
-            if (quest.State != QuestState.Active || quest.ObjectiveType != QuestObjectiveType.Kill)
-            {
-                return;
-            }
-            if (quest.TargetFaction != Faction.Neutral && targetFaction != quest.TargetFaction)
-            {
-                return;
-            }
-
-            quest.CurrentCount = Math.Min(quest.RequiredCount, quest.CurrentCount + 1);
-            if (quest.CurrentCount >= quest.RequiredCount)
-            {
-                quest.State = QuestState.Completed;
-            }
-        });
-
+        _pendingKillFaction = target.Faction;
+        world.Query(in _questQuery, _applyKillCredit);
         target.Counted = true;
+    }
+
+    private void ApplyKillCredit(Entity entity)
+    {
+        var world = GetActiveWorld();
+        ref var quest = ref world.Get<QuestComponent>(entity);
+        if (quest.State != QuestState.Active || quest.ObjectiveType != QuestObjectiveType.Kill)
+        {
+            return;
+        }
+        if (quest.TargetFaction != Faction.Neutral && _pendingKillFaction != quest.TargetFaction)
+        {
+            return;
+        }
+
+        quest.CurrentCount = Math.Min(quest.RequiredCount, quest.CurrentCount + 1);
+        if (quest.CurrentCount >= quest.RequiredCount)
+        {
+            quest.State = QuestState.Completed;
+        }
     }
 
     private void ProcessPickup(Entity entity)
@@ -174,31 +184,39 @@ public sealed class QuestSystem
             return;
         }
 
-        var itemId = pickup.ItemId;
-        var collected = false;
-        world.Query(in _questQuery, (Entity _, ref QuestComponent quest) =>
-        {
-            if (collected || quest.State != QuestState.Active || quest.ObjectiveType != QuestObjectiveType.Fetch)
-            {
-                return;
-            }
-            if (!string.Equals(quest.TargetItemId, itemId, StringComparison.OrdinalIgnoreCase))
-            {
-                return;
-            }
-
-            quest.CurrentCount = Math.Min(quest.RequiredCount, quest.CurrentCount + 1);
-            if (quest.CurrentCount >= quest.RequiredCount)
-            {
-                quest.State = QuestState.Completed;
-            }
-            collected = true;
-        });
-
-        if (collected)
+        _pendingItemId = pickup.ItemId;
+        _pendingPickupCollected = false;
+        world.Query(in _questQuery, _applyPickupCredit);
+        if (_pendingPickupCollected)
         {
             pickup.Collected = true;
         }
+    }
+
+    private void ApplyPickupCredit(Entity entity)
+    {
+        if (_pendingPickupCollected)
+        {
+            return;
+        }
+
+        var world = GetActiveWorld();
+        ref var quest = ref world.Get<QuestComponent>(entity);
+        if (quest.State != QuestState.Active || quest.ObjectiveType != QuestObjectiveType.Fetch)
+        {
+            return;
+        }
+        if (!string.Equals(quest.TargetItemId, _pendingItemId, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        quest.CurrentCount = Math.Min(quest.RequiredCount, quest.CurrentCount + 1);
+        if (quest.CurrentCount >= quest.RequiredCount)
+        {
+            quest.State = QuestState.Completed;
+        }
+        _pendingPickupCollected = true;
     }
 
     private void ProcessExplore(Entity entity)
