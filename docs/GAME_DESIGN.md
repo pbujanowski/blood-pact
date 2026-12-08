@@ -38,6 +38,6 @@
 
 ## 5. Real-Time Combat & Controls
 
-- **Twin-Stick / Cursor Aiming:**
-  - *Keyboard & Mouse:* `WASD` to move, Mouse cursor to aim abilities/attacks, `LMB` Primary Attack, `RMB` Vampiric Power, `Space` Mist Dash, `F` Feed/Interact, `+`/`-` or Mouse Wheel to zoom.
-  - *Gamepad:* `Left Stick` move, `Right Stick` aim, `RT/RB` attacks/powers, `A/Cross` Dash, `X/Square` Feed/Interact.
+- **Keyboard & Gamepad Twin-Stick / Directional Aiming:**
+  - *Keyboard:* `WASD` to move, `Arrow Keys` to aim (or attacks follow movement/facing direction), `E` or `Right Ctrl` Primary Attack, `Q` or `Right Shift` Vampiric Power, `Space` Mist Dash, `F` Feed/Interact, `+`/`-` to zoom, `WASD`/`Arrow Keys` + `Enter`/`E` + `Esc` for UI navigation.
+  - *Gamepad:* `Left Stick` move, `Right Stick` aim, `RT/RB` attacks/powers, `A/Cross` Dash, `X/Square` Feed/Interact, `D-Pad`/`Left Stick` + `A`/`B` for UI navigation.

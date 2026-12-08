@@ -62,5 +62,5 @@ BloodPact.sln
 
 - `BloodPact.Core.Input.IInputService` exposes the current `InputFrame` without depending on hardware or MonoGame.
 - `BloodPact.Client.Input.MonoGameInputService` polls keyboard, mouse, and the selected gamepad once per update and produces semantic actions.
-- `InputFrame` contains world movement axes, gamepad aim direction, mouse pointer screen coordinates, held actions, and actions newly pressed this frame.
-- Keyboard/mouse and gamepad bindings follow the controls in the Game Design Document. Gameplay code consumes the input frame and never polls MonoGame devices directly.
+- `InputFrame` contains world movement axes, keyboard/gamepad aim direction, optional pointer screen coordinates, held actions, and actions newly pressed this frame.
+- Keyboard and gamepad bindings follow the controls in the Game Design Document. Gameplay code consumes the input frame and never polls MonoGame devices directly.

@@ -188,7 +188,7 @@ public static class HudBuilder
         CreateActionSlot(
             world,
             offsetX: -74f,
-            label: "LMB ATK",
+            label: "E ATK",
             fillColor: new UiColor(168, 72, 76),
             HudElementRole.PrimaryAttackSlot,
             HudElementRole.PrimaryAttackLabel);

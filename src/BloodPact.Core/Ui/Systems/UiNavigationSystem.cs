@@ -52,8 +52,9 @@ public sealed class UiNavigationSystem
             _focusables.Clear();
             world.Query(in _focusableQuery, _collectFocusable);
 
-            var pointerMoved = !_hasPreviousPointer ||
-                               Vector2.DistanceSquared(input.PointerPosition, _previousPointerPosition) > 0.01f;
+            var pointerMoved = _hasPreviousPointer
+                ? Vector2.DistanceSquared(input.PointerPosition, _previousPointerPosition) > 0.01f
+                : input.PointerPosition.LengthSquared() > 0.01f;
             _previousPointerPosition = input.PointerPosition;
             _hasPreviousPointer = true;
 

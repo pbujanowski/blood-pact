@@ -9,15 +9,12 @@ namespace BloodPact.Client.Input;
 public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.One) : IInputService
 {
     private GameAction _previousActions;
-    private int _previousScrollWheelValue;
-    private bool _hasReadMouseWheel;
 
     public InputFrame Current { get; private set; }
 
     public void Update()
     {
         var keyboard = Keyboard.GetState();
-        var mouse = Mouse.GetState();
         var gamePad = GamePad.GetState(playerIndex, GamePadDeadZone.Circular);
 
         var movement = new NumericsVector2(
@@ -34,42 +31,50 @@ public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.O
             movement = NumericsVector2.Normalize(movement);
         }
 
-        var heldActions = GetHeldActions(keyboard, mouse, gamePad);
+        var aimDirection = new NumericsVector2(
+            (keyboard.IsKeyDown(Keys.Right) ? 1f : 0f) - (keyboard.IsKeyDown(Keys.Left) ? 1f : 0f),
+            (keyboard.IsKeyDown(Keys.Down) ? 1f : 0f) - (keyboard.IsKeyDown(Keys.Up) ? 1f : 0f));
+
+        if (gamePad.IsConnected)
+        {
+            aimDirection += ToScreenDirection(gamePad.ThumbSticks.Right);
+        }
+
+        if (aimDirection.LengthSquared() > 1f)
+        {
+            aimDirection = NumericsVector2.Normalize(aimDirection);
+        }
+
+        var heldActions = GetHeldActions(keyboard, gamePad);
         var pressedActions = heldActions & ~_previousActions;
-        var aimDirection = gamePad.IsConnected
-            ? ToScreenDirection(gamePad.ThumbSticks.Right)
-            : NumericsVector2.Zero;
         var zoomAxis =
             (keyboard.IsKeyDown(Keys.OemPlus) || keyboard.IsKeyDown(Keys.Add) ? 1f : 0f) -
             (keyboard.IsKeyDown(Keys.OemMinus) || keyboard.IsKeyDown(Keys.Subtract) ? 1f : 0f);
-        var zoomSteps = _hasReadMouseWheel
-            ? (mouse.ScrollWheelValue - _previousScrollWheelValue) / 120f
-            : 0f;
 
         Current = new InputFrame(
             movement,
             aimDirection,
-            new NumericsVector2(mouse.X, mouse.Y),
+            NumericsVector2.Zero,
             zoomAxis,
-            zoomSteps,
+            0f,
             heldActions,
             pressedActions);
         _previousActions = heldActions;
-        _previousScrollWheelValue = mouse.ScrollWheelValue;
-        _hasReadMouseWheel = true;
     }
 
-    private static GameAction GetHeldActions(KeyboardState keyboard, MouseState mouse, GamePadState gamePad)
+    private static GameAction GetHeldActions(KeyboardState keyboard, GamePadState gamePad)
     {
         var actions = GameAction.None;
 
-        if (mouse.LeftButton == ButtonState.Pressed ||
+        if (keyboard.IsKeyDown(Keys.E) ||
+            keyboard.IsKeyDown(Keys.RightControl) ||
             (gamePad.IsConnected && gamePad.IsButtonDown(Buttons.RightTrigger)))
         {
             actions |= GameAction.PrimaryAttack;
         }
 
-        if (mouse.RightButton == ButtonState.Pressed ||
+        if (keyboard.IsKeyDown(Keys.Q) ||
+            keyboard.IsKeyDown(Keys.RightShift) ||
             (gamePad.IsConnected && gamePad.IsButtonDown(Buttons.RightShoulder)))
         {
             actions |= GameAction.VampiricPower;
@@ -94,6 +99,7 @@ public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.O
         }
 
         if (keyboard.IsKeyDown(Keys.Up) ||
+            keyboard.IsKeyDown(Keys.W) ||
             (gamePad.IsConnected &&
              (gamePad.IsButtonDown(Buttons.DPadUp) || gamePad.ThumbSticks.Left.Y > 0.5f)))
         {
@@ -101,6 +107,7 @@ public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.O
         }
 
         if (keyboard.IsKeyDown(Keys.Down) ||
+            keyboard.IsKeyDown(Keys.S) ||
             (gamePad.IsConnected &&
              (gamePad.IsButtonDown(Buttons.DPadDown) || gamePad.ThumbSticks.Left.Y < -0.5f)))
         {
@@ -108,6 +115,7 @@ public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.O
         }
 
         if (keyboard.IsKeyDown(Keys.Left) ||
+            keyboard.IsKeyDown(Keys.A) ||
             (gamePad.IsConnected &&
              (gamePad.IsButtonDown(Buttons.DPadLeft) || gamePad.ThumbSticks.Left.X < -0.5f)))
         {
@@ -115,6 +123,7 @@ public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.O
         }
 
         if (keyboard.IsKeyDown(Keys.Right) ||
+            keyboard.IsKeyDown(Keys.D) ||
             (gamePad.IsConnected &&
              (gamePad.IsButtonDown(Buttons.DPadRight) || gamePad.ThumbSticks.Left.X > 0.5f)))
         {
@@ -122,6 +131,7 @@ public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.O
         }
 
         if (keyboard.IsKeyDown(Keys.Enter) ||
+            keyboard.IsKeyDown(Keys.E) ||
             (gamePad.IsConnected && gamePad.IsButtonDown(Buttons.A)))
         {
             actions |= GameAction.UiConfirm;
@@ -144,7 +154,7 @@ public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.O
             actions |= GameAction.TogglePowerTree;
         }
 
-        if (keyboard.IsKeyDown(Keys.J))
+        if (keyboard.IsKeyDown(Keys.L))
         {
             actions |= GameAction.ToggleQuestLog;
         }

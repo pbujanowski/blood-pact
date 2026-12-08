@@ -53,7 +53,7 @@ public sealed class Game1 : Game
         };
 
         Content.RootDirectory = "Content";
-        IsMouseVisible = true;
+        IsMouseVisible = false;
     }
 
     protected override void Initialize()
@@ -181,14 +181,15 @@ public sealed class Game1 : Game
 
         world.Set(_player, dash);
 
-        var playerPosition = world.Get<PositionComponent>(_player).Value;
+        var attackRequest = world.Get<MeleeAttackRequestComponent>(_player);
+        var resolvedDirection = GetAttackDirection(input, attackRequest.Direction);
         if ((input.PressedActions & GameAction.PrimaryAttack) != 0)
         {
-            var attackRequest = world.Get<MeleeAttackRequestComponent>(_player);
             attackRequest.IsRequested = true;
-            attackRequest.Direction = GetAttackDirection(input, playerPosition, attackRequest.Direction);
-            world.Set(_player, attackRequest);
         }
+
+        attackRequest.Direction = resolvedDirection;
+        world.Set(_player, attackRequest);
 
         if ((input.PressedActions & GameAction.FeedOrInteract) != 0)
         {
@@ -312,26 +313,21 @@ public sealed class Game1 : Game
             new AabbColliderComponent { HalfExtents = halfExtents });
     }
 
-    private NumericsVector2 GetAttackDirection(
+    private static NumericsVector2 GetAttackDirection(
         InputFrame input,
-        NumericsVector2 playerPosition,
         NumericsVector2 previousDirection)
     {
-        var direction = input.AimDirection;
-        if (direction.LengthSquared() <= 0.0001f)
+        if (input.AimDirection.LengthSquared() > 0.0001f)
         {
-            var pointerWorldScreenPosition = _camera.ScreenToWorld(
-                new Vector2(input.PointerPosition.X, input.PointerPosition.Y),
-                GraphicsDevice.Viewport);
-            var pointerWorldPosition = TopDownMath.ScreenToWorld(
-                new NumericsVector2(pointerWorldScreenPosition.X, pointerWorldScreenPosition.Y),
-                TileSize) - new NumericsVector2(0.5f, 0.5f);
-            direction = pointerWorldPosition - playerPosition;
+            return NumericsVector2.Normalize(input.AimDirection);
         }
 
-        return direction.LengthSquared() > 0.0001f
-            ? direction
-            : previousDirection;
+        if (input.Movement.LengthSquared() > 0.0001f)
+        {
+            return NumericsVector2.Normalize(input.Movement);
+        }
+
+        return previousDirection;
     }
 
     private static NumericsVector2 ClampToMapBounds(NumericsVector2 position)
