@@ -7,7 +7,7 @@
 - [x] Set up the `.NET 10` solution (`BloodPact.Core`, `BloodPact.Client`, `BloodPact.Data`, `BloodPact.Core.Tests`) with MonoGame DesktopGL.
 - [ ] Integrate ECS (`Arch`).
 - [x] Implement and test `IsoMath` (Cartesian <-> Isometric conversion + depth calculation).
-- [ ] Build `IInputService` supporting unified Keyboard/Mouse and Gamepad actions.
+- [x] Build `IInputService` supporting unified Keyboard/Mouse and Gamepad actions.
 - [ ] Render a static `32x32` isometric test map with camera follow and smooth zoom.
 - [x] **Tests:** Unit tests for `IsoMath` coordinate round-tripping and depth sorting order.
 

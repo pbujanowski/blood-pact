@@ -1,10 +1,12 @@
 using Microsoft.Xna.Framework;
+using BloodPact.Client.Input;
 
 namespace BloodPact.Client;
 
 public sealed class Game1 : Game
 {
     private readonly GraphicsDeviceManager _graphics;
+    private readonly MonoGameInputService _inputService = new();
 
     public Game1()
     {
@@ -26,6 +28,7 @@ public sealed class Game1 : Game
 
     protected override void Update(GameTime gameTime)
     {
+        _inputService.Update();
         base.Update(gameTime);
     }
 

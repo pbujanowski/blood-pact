@@ -47,3 +47,10 @@ BloodPact.sln
 - **Unified Architecture:** UI elements are ECS entities within a dedicated `UiWorld`.
 - **UI Components:** `UiTransformComponent` (Anchor, Offset, Size), `UiPanelComponent` (9-slice sprite data), `UiTextComponent`, `UiButtonComponent`, `UiFocusableComponent` (up/down/left/right neighbor links for seamless Gamepad/Keyboard navigation).
 - **Input Agnostic:** Mouse hover updates focus automatically; Gamepad D-Pad / Left Stick navigates via `UiFocusableComponent` links.
+
+## 6. Input Abstraction
+
+- `BloodPact.Core.Input.IInputService` exposes the current `InputFrame` without depending on hardware or MonoGame.
+- `BloodPact.Client.Input.MonoGameInputService` polls keyboard, mouse, and the selected gamepad once per update and produces semantic actions.
+- `InputFrame` contains world movement axes, gamepad aim direction, mouse pointer screen coordinates, held actions, and actions newly pressed this frame.
+- Keyboard/mouse and gamepad bindings follow the controls in the Game Design Document. Gameplay code consumes the input frame and never polls MonoGame devices directly.
