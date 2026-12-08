@@ -155,12 +155,14 @@ public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.O
             actions |= GameAction.ToggleCharacterSheet;
         }
 
-        if (keyboard.IsKeyDown(Keys.K))
+        if (keyboard.IsKeyDown(Keys.K) ||
+            (gamePad.IsConnected && gamePad.IsButtonDown(Buttons.Y)))
         {
             actions |= GameAction.TogglePowerTree;
         }
 
-        if (keyboard.IsKeyDown(Keys.L))
+        if (keyboard.IsKeyDown(Keys.L) ||
+            (gamePad.IsConnected && gamePad.IsButtonDown(Buttons.LeftShoulder)))
         {
             actions |= GameAction.ToggleQuestLog;
         }
