@@ -32,6 +32,21 @@ public sealed class MovementSystemTests
         Assert.Equal(initialPosition, world.Entities.Get<PositionComponent>(entity).Value);
     }
 
+    [Fact]
+    public void Update_WhenEntityHasCircleCollider_LeavesPositionToCollisionSystem()
+    {
+        using var world = new GameplayWorld();
+        var initialPosition = new Vector2(1f, 2f);
+        var entity = world.Entities.Create(
+            new PositionComponent { Value = initialPosition },
+            new VelocityComponent { Value = new Vector2(4f, 0f) },
+            new CircleColliderComponent { Radius = 0.5f });
+
+        new MovementSystem().Update(world.Entities, elapsedSeconds: 0.5f);
+
+        Assert.Equal(initialPosition, world.Entities.Get<PositionComponent>(entity).Value);
+    }
+
     [Theory]
     [InlineData(-0.1f)]
     [InlineData(float.NaN)]

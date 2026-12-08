@@ -140,7 +140,6 @@ public sealed class DashSystem
             dash.RemainingSeconds > dash.DurationSeconds ||
             dash.CooldownRemaining < 0f ||
             invulnerability.RemainingSeconds < 0f ||
-            invulnerability.RemainingSeconds > dash.InvulnerabilitySeconds ||
             (dash.RemainingSeconds > 0f && Math.Abs(directionLengthSquared - 1d) > 0.001d))
         {
             throw new InvalidDataException("Dash configuration and timers must be finite and within their configured bounds.");

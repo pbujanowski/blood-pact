@@ -149,6 +149,48 @@ public sealed class MeleeAttackSystemTests
             () => new MeleeAttackSystem().Update(world.Entities, elapsedSeconds: 0f));
     }
 
+    [Fact]
+    public void Update_WhenBloodMoonOrBloodFrenzyIsActive_ScalesMeleeDamage()
+    {
+        using var world = new GameplayWorld();
+        world.Entities.Create(new MoonCycleComponent
+        {
+            Phase = MoonPhase.BloodMoon,
+            PhaseDurationSeconds = 30f
+        });
+        var player = CreateCombatEntity(
+            world,
+            Vector2.Zero,
+            Faction.Player,
+            addAttack: true,
+            requested: true,
+            direction: Vector2.UnitX);
+        world.Entities.Add(
+            player,
+            new BloodFrenzyComponent
+            {
+                IsActive = true,
+                MeleeDamageMultiplier = 1.5f,
+                HealthDrainPerSecond = 2f,
+                MinimumHealth = 1f
+            });
+        var enemy = CreateCombatEntity(
+            world,
+            Vector2.UnitX,
+            Faction.Enemy,
+            addAttack: true,
+            requested: true,
+            direction: -Vector2.UnitX);
+
+        new MeleeAttackSystem().Update(world.Entities, elapsedSeconds: 0f);
+
+        Assert.Equal(18f, world.Entities.Get<PendingDamageComponent>(enemy).Amount, precision: 5);
+        Assert.Equal(
+            12f * MoonCycleSystem.GetModifiers(MoonPhase.BloodMoon).EnemyDamageMultiplier,
+            world.Entities.Get<PendingDamageComponent>(player).Amount,
+            precision: 5);
+    }
+
     private static Entity CreateCombatEntity(
         GameplayWorld world,
         Vector2 position,

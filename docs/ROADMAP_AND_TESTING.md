@@ -17,7 +17,7 @@
 - [x] Implement and test `ChunkStreamingSystem` with a `3x3` active grid and async loading/unloading through `IChunkStore`.
 - [x] Implement 2D Cartesian collision detection (Circle vs. AABB sliding collisions).
 - [x] Implement eight-way screen-facing selection and idle/walk frame timing in the Core animation system.
-- [ ] Render eight-way character animation frames from sprite atlases in the Client.
+- [x] Render eight-way character animation frames from sprite atlases in the Client.
 - [x] **Tests:** Cover chunk boundary transitions, negative coordinates, and load/save failure behavior.
 - [x] **Tests:** Cover collision resolution.
 - [x] **Tests:** Cover eight-way facing, idle facing preservation, clip transitions, frame looping, and invalid clip data.
@@ -31,11 +31,11 @@
 - [x] Wire mouse/gamepad primary attack into the client and display a training target's health bar.
 - [x] Implement and test Mist Dash movement, cooldown, and invulnerability frames; wire Space/gamepad A in the client.
 - [x] Add timed melee wind-up/active/recovery phases, apply the strike once during activation, and render slash feedback.
-- [ ] Implement `Feed` finisher on staggered enemies.
-- [ ] Implement basic Enemy AI (`Patrol` -> `Chase` -> `Attack` -> `Staggered`).
-- [ ] Implement Moon Phase cycle system affecting stats.
+- [x] Implement `Feed` finisher on staggered enemies.
+- [x] Implement basic Enemy AI (`Patrol` -> `Chase` -> `Attack` -> `Staggered`).
+- [x] Implement Moon Phase cycle system affecting stats.
 - [x] **Tests:** Cover damage application/overkill, blood decay, melee target selection/cooldown/phases, and dash movement/invulnerability.
-- [ ] **Tests:** Cover feeding recovery and AI state transitions.
+- [x] **Tests:** Cover feeding recovery and AI state transitions.
 
 ### Phase 4: Custom ECS UI, RPG Stats & Quests (Weeks 8–10)
 

@@ -1,4 +1,4 @@
-using Microsoft.Xna.Framework;
+using Arch.Core;
 using BloodPact.Client.Input;
 using BloodPact.Client.Rendering;
 using BloodPact.Core.Ecs;
@@ -6,7 +6,7 @@ using BloodPact.Core.Ecs.Components;
 using BloodPact.Core.Ecs.Systems;
 using BloodPact.Core.Input;
 using BloodPact.Core.TopDown;
-using Arch.Core;
+using Microsoft.Xna.Framework;
 using NumericsVector2 = System.Numerics.Vector2;
 
 namespace BloodPact.Client;
@@ -20,12 +20,21 @@ public sealed class Game1 : Game
     private readonly MonoGameInputService _inputService = new();
     private readonly FollowCamera _camera = new();
     private readonly GameplayWorld _gameplayWorld = new();
+
+    private readonly MoonCycleSystem _moonCycleSystem = new();
+    private readonly BloodPoolSystem _bloodPoolSystem = new();
+    private readonly BloodFrenzySystem _bloodFrenzySystem = new();
+    private readonly EnemyAiSystem _enemyAiSystem = new();
+    private readonly DashSystem _dashSystem = new();
+    private readonly AnimationSystem _animationSystem = new();
+    private readonly CollisionSystem _collisionSystem = new();
     private readonly MovementSystem _movementSystem = new();
     private readonly MeleeAttackSystem _meleeAttackSystem = new();
-    private readonly DashSystem _dashSystem = new();
+    private readonly FeedSystem _feedSystem = new();
     private readonly DamageSystem _damageSystem = new();
+    private readonly StaggerSystem _staggerSystem = new();
+
     private Entity _player;
-    private Entity _enemy;
     private TopDownMapRenderer? _mapRenderer;
 
     public Game1()
@@ -43,10 +52,157 @@ public sealed class Game1 : Game
     protected override void Initialize()
     {
         Window.Title = "Blood Pact";
-        _player = _gameplayWorld.Entities.Create(
-            new PositionComponent { Value = new NumericsVector2(16f, 16f) },
+
+        _gameplayWorld.Entities.Create(new MoonCycleComponent
+        {
+            Phase = MoonPhase.Waxing,
+            PhaseDurationSeconds = 30f,
+            ElapsedInPhaseSeconds = 0f
+        });
+
+        SpawnStonePillars();
+        _player = CreatePlayer(new NumericsVector2(16f, 16f));
+        CreateEnemy(new NumericsVector2(19.5f, 16f), new NumericsVector2(0f, 2.5f));
+        CreateEnemy(new NumericsVector2(13f, 12f), new NumericsVector2(2.5f, 0f));
+
+        var playerPosition = _gameplayWorld.Entities.Get<PositionComponent>(_player).Value;
+        var initialScreenPosition = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
+        _camera.SnapTo(new Vector2(initialScreenPosition.X, initialScreenPosition.Y));
+        base.Initialize();
+    }
+
+    protected override void LoadContent()
+    {
+        _mapRenderer = new TopDownMapRenderer(GraphicsDevice);
+        base.LoadContent();
+    }
+
+    protected override void Update(GameTime gameTime)
+    {
+        _inputService.Update();
+        var elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        var input = _inputService.Current;
+        var world = _gameplayWorld.Entities;
+
+        _moonCycleSystem.Update(world, elapsedSeconds);
+        _bloodPoolSystem.Update(world, elapsedSeconds);
+        _bloodFrenzySystem.Update(world, elapsedSeconds);
+        _enemyAiSystem.Update(world, elapsedSeconds);
+
+        UpdatePlayerInput(world, input);
+
+        _dashSystem.Update(world, elapsedSeconds);
+
+        var playerDash = world.Get<DashComponent>(_player);
+        var playerIsDashing = playerDash.RemainingSeconds > 0f;
+        if (playerIsDashing)
+        {
+            world.Set(_player, new VelocityComponent { Value = playerDash.Direction * playerDash.Speed });
+        }
+
+        _animationSystem.Update(world, elapsedSeconds);
+
+        if (playerIsDashing)
+        {
+            world.Set(_player, new VelocityComponent());
+        }
+
+        _collisionSystem.Update(world, elapsedSeconds);
+        _movementSystem.Update(world, elapsedSeconds);
+
+        var playerPosition = ClampToMapBounds(world.Get<PositionComponent>(_player).Value);
+        world.Set(_player, new PositionComponent { Value = playerPosition });
+
+        _camera.AdjustZoom(
+            input.ZoomAxis * elapsedSeconds * 0.8f +
+            input.ZoomSteps * 0.12f);
+        var cameraTarget = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
+        _camera.Update(new Vector2(cameraTarget.X, cameraTarget.Y), elapsedSeconds);
+
+        _meleeAttackSystem.Update(world, elapsedSeconds);
+        _feedSystem.Update(world, elapsedSeconds);
+        _damageSystem.Update(world);
+        _staggerSystem.Update(world, elapsedSeconds);
+
+        base.Update(gameTime);
+    }
+
+    protected override void Draw(GameTime gameTime)
+    {
+        GraphicsDevice.Clear(new Color(20, 16, 24));
+        _mapRenderer?.Draw(
+            _camera,
+            _gameplayWorld.Entities,
+            _player,
+            GraphicsDevice.Viewport,
+            (float)gameTime.TotalGameTime.TotalSeconds);
+        base.Draw(gameTime);
+    }
+
+    private void UpdatePlayerInput(World world, InputFrame input)
+    {
+        world.Set(_player, new VelocityComponent { Value = input.Movement * PlayerSpeed });
+
+        var dash = world.Get<DashComponent>(_player);
+        var dashIsActive = dash.RemainingSeconds > 0f;
+        var hasMovementDirection = input.Movement.LengthSquared() > 0.0001f;
+        if (!dashIsActive && hasMovementDirection)
+        {
+            dash.Direction = NumericsVector2.Normalize(input.Movement);
+        }
+
+        if ((input.PressedActions & GameAction.Dash) != 0)
+        {
+            dash.IsRequested = true;
+            if (!dashIsActive)
+            {
+                var attackDirection = world.Get<MeleeAttackRequestComponent>(_player).Direction;
+                dash.Direction = hasMovementDirection
+                    ? NumericsVector2.Normalize(input.Movement)
+                    : attackDirection;
+            }
+        }
+
+        world.Set(_player, dash);
+
+        var playerPosition = world.Get<PositionComponent>(_player).Value;
+        if ((input.PressedActions & GameAction.PrimaryAttack) != 0)
+        {
+            var attackRequest = world.Get<MeleeAttackRequestComponent>(_player);
+            attackRequest.IsRequested = true;
+            attackRequest.Direction = GetAttackDirection(input, playerPosition, attackRequest.Direction);
+            world.Set(_player, attackRequest);
+        }
+
+        if ((input.PressedActions & GameAction.FeedOrInteract) != 0)
+        {
+            var feedRequest = world.Get<FeedRequestComponent>(_player);
+            feedRequest.IsRequested = true;
+            world.Set(_player, feedRequest);
+        }
+    }
+
+    private Entity CreatePlayer(NumericsVector2 position)
+    {
+        return _gameplayWorld.Entities.Create(
+            new PositionComponent { Value = position },
             new VelocityComponent(),
+            new CircleColliderComponent { Radius = 0.35f },
+            new AnimationComponent { State = AnimationState.Idle, Direction = Direction8.South },
+            new AnimationClipComponent
+            {
+                IdleFrameCount = CharacterSpriteAtlas.IdleFrameCount,
+                WalkFrameCount = CharacterSpriteAtlas.WalkFrameCount,
+                FrameDuration = 0.14f
+            },
             new HealthComponent { Current = 100f, Max = 100f },
+            new BloodPoolComponent { Current = 80f, Max = 100f, DecayRate = 0.75f },
+            new BloodFrenzyComponent
+            {
+                MeleeDamageMultiplier = 1.35f,
+                HealthDrainPerSecond = 2f,
+                MinimumHealth = 1f
+            },
             new PendingDamageComponent(),
             new FactionComponent { Value = Faction.Player },
             new MeleeAttackComponent
@@ -68,106 +224,76 @@ public sealed class Game1 : Game
                 CooldownSeconds = 0.8f,
                 InvulnerabilitySeconds = 0.16f
             },
-            new InvulnerabilityComponent());
-        _enemy = _gameplayWorld.Entities.Create(
-            new PositionComponent { Value = new NumericsVector2(18f, 16f) },
+            new InvulnerabilityComponent(),
+            new FeedComponent
+            {
+                Range = 2.2f,
+                BloodRestored = 35f,
+                HealthRestored = 20f,
+                InvulnerabilitySeconds = 0.4f,
+                RecoverySeconds = 0.35f
+            },
+            new FeedRequestComponent());
+    }
+
+    private void CreateEnemy(NumericsVector2 homePosition, NumericsVector2 patrolOffset)
+    {
+        _gameplayWorld.Entities.Create(
+            new PositionComponent { Value = homePosition },
+            new VelocityComponent(),
+            new CircleColliderComponent { Radius = 0.35f },
+            new AnimationComponent { State = AnimationState.Idle, Direction = Direction8.South },
+            new AnimationClipComponent
+            {
+                IdleFrameCount = CharacterSpriteAtlas.IdleFrameCount,
+                WalkFrameCount = CharacterSpriteAtlas.WalkFrameCount,
+                FrameDuration = 0.16f
+            },
             new HealthComponent { Current = 100f, Max = 100f },
             new PendingDamageComponent(),
-            new FactionComponent { Value = Faction.Enemy });
-
-        var playerPosition = _gameplayWorld.Entities.Get<PositionComponent>(_player).Value;
-        var initialScreenPosition = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
-        _camera.SnapTo(new Vector2(initialScreenPosition.X, initialScreenPosition.Y));
-        base.Initialize();
-    }
-
-    protected override void LoadContent()
-    {
-        _mapRenderer = new TopDownMapRenderer(GraphicsDevice);
-        base.LoadContent();
-    }
-
-    protected override void Update(GameTime gameTime)
-    {
-        _inputService.Update();
-        var elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
-        var input = _inputService.Current;
-
-        _gameplayWorld.Entities.Set(
-            _player,
-            new VelocityComponent { Value = input.Movement * PlayerSpeed });
-
-        var dash = _gameplayWorld.Entities.Get<DashComponent>(_player);
-        var dashIsActive = dash.RemainingSeconds > 0f;
-        var hasMovementDirection = input.Movement.LengthSquared() > 0.0001f;
-        if (!dashIsActive && hasMovementDirection)
-        {
-            dash.Direction = NumericsVector2.Normalize(input.Movement);
-        }
-
-        if ((input.PressedActions & GameAction.Dash) != 0)
-        {
-            dash.IsRequested = true;
-            if (!dashIsActive)
+            new FactionComponent { Value = Faction.Enemy },
+            new MeleeAttackComponent
             {
-                var attackDirection = _gameplayWorld.Entities.Get<MeleeAttackRequestComponent>(_player).Direction;
-                dash.Direction = hasMovementDirection
-                    ? NumericsVector2.Normalize(input.Movement)
-                    : attackDirection;
-            }
-        }
-
-        _gameplayWorld.Entities.Set(_player, dash);
-        var dashMovementApplied = _dashSystem.Update(_gameplayWorld.Entities, elapsedSeconds);
-        if (!dashMovementApplied)
-        {
-            _movementSystem.Update(_gameplayWorld.Entities, elapsedSeconds);
-        }
-
-        var playerPosition = NumericsVector2.Clamp(
-            _gameplayWorld.Entities.Get<PositionComponent>(_player).Value,
-            NumericsVector2.Zero,
-            new NumericsVector2(31f, 31f));
-        _gameplayWorld.Entities.Set(_player, new PositionComponent { Value = playerPosition });
-
-        _camera.AdjustZoom(
-            input.ZoomAxis * elapsedSeconds * 0.8f +
-            input.ZoomSteps * 0.12f);
-        var cameraTarget = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
-        _camera.Update(new Vector2(cameraTarget.X, cameraTarget.Y), elapsedSeconds);
-
-        if ((input.PressedActions & GameAction.PrimaryAttack) != 0)
-        {
-            var attackRequest = _gameplayWorld.Entities.Get<MeleeAttackRequestComponent>(_player);
-            attackRequest.IsRequested = true;
-            attackRequest.Direction = GetAttackDirection(input, playerPosition, attackRequest.Direction);
-            _gameplayWorld.Entities.Set(_player, attackRequest);
-        }
-
-        _meleeAttackSystem.Update(_gameplayWorld.Entities, elapsedSeconds);
-        _damageSystem.Update(_gameplayWorld.Entities);
-
-        base.Update(gameTime);
+                Damage = 10f,
+                Range = 1.6f,
+                HalfAngleRadians = MathF.PI / 3f,
+                CooldownSeconds = 1.2f,
+                WindupSeconds = 0.25f,
+                ActiveSeconds = 0.12f,
+                RecoverySeconds = 0.25f
+            },
+            new MeleeAttackRequestComponent { Direction = -NumericsVector2.UnitX },
+            new StaggerComponent
+            {
+                HealthThresholdFraction = 0.2f,
+                DurationSeconds = 5f
+            },
+            new AiStateComponent
+            {
+                State = AiState.Patrol,
+                HomePosition = homePosition,
+                PatrolOffset = patrolOffset,
+                PatrolSpeed = 1.6f,
+                ChaseSpeed = 3.1f,
+                AggroRange = 6f,
+                LeashRange = 9f,
+                AttackRange = 1.3f,
+                PatrolForward = true
+            });
     }
 
-    protected override void Draw(GameTime gameTime)
+    private void SpawnStonePillars()
     {
-        GraphicsDevice.Clear(new Color(20, 16, 24));
-        var playerPosition = _gameplayWorld.Entities.Get<PositionComponent>(_player).Value;
-        var enemyPosition = _gameplayWorld.Entities.Get<PositionComponent>(_enemy).Value;
-        var enemyHealth = _gameplayWorld.Entities.Get<HealthComponent>(_enemy);
-        var isDashing = _gameplayWorld.Entities.Get<DashComponent>(_player).RemainingSeconds > 0f;
-        var playerAttack = _gameplayWorld.Entities.Get<MeleeAttackComponent>(_player);
-        _mapRenderer?.Draw(
-            _camera,
-            playerPosition,
-            enemyPosition,
-            enemyHealth.Current,
-            enemyHealth.Max,
-            isDashing,
-            playerAttack,
-            GraphicsDevice.Viewport);
-        base.Draw(gameTime);
+        var halfExtents = new NumericsVector2(0.5f, 0.5f);
+        _gameplayWorld.Entities.Create(
+            new PositionComponent { Value = new NumericsVector2(12f, 15f) },
+            new AabbColliderComponent { HalfExtents = halfExtents });
+        _gameplayWorld.Entities.Create(
+            new PositionComponent { Value = new NumericsVector2(21f, 13f) },
+            new AabbColliderComponent { HalfExtents = halfExtents });
+        _gameplayWorld.Entities.Create(
+            new PositionComponent { Value = new NumericsVector2(16f, 20f) },
+            new AabbColliderComponent { HalfExtents = halfExtents });
     }
 
     private NumericsVector2 GetAttackDirection(
@@ -190,6 +316,14 @@ public sealed class Game1 : Game
         return direction.LengthSquared() > 0.0001f
             ? direction
             : previousDirection;
+    }
+
+    private static NumericsVector2 ClampToMapBounds(NumericsVector2 position)
+    {
+        return NumericsVector2.Clamp(
+            position,
+            NumericsVector2.Zero,
+            new NumericsVector2(31f, 31f));
     }
 
     protected override void UnloadContent()

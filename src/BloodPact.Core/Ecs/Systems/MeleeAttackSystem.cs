@@ -22,6 +22,7 @@ public sealed class MeleeAttackSystem
     private readonly ForEach _processAttacker;
     private ArchWorld? _world;
     private float _elapsedSeconds;
+    private MoonPhaseModifiers _moonModifiers;
     private int _updateInProgress;
 
     public MeleeAttackSystem()
@@ -49,6 +50,7 @@ public sealed class MeleeAttackSystem
 
         _world = world;
         _elapsedSeconds = elapsedSeconds;
+        _moonModifiers = MoonCycleSystem.GetActiveModifiers(world);
 
         try
         {
@@ -125,6 +127,8 @@ public sealed class MeleeAttackSystem
             }
         }
 
+        var damageMultiplier = GetDamageMultiplier(world, entity, faction);
+
         if (attack.Phase == MeleeAttackPhase.Idle &&
             request.IsRequested &&
             attack.CooldownRemaining <= 0f)
@@ -142,11 +146,11 @@ public sealed class MeleeAttackSystem
             }
             else
             {
-                EnterActivePhase(entity, position, faction, ref attack);
+                EnterActivePhase(entity, position, faction, ref attack, damageMultiplier);
             }
         }
 
-        AdvanceAttack(entity, position, faction, ref attack, _elapsedSeconds);
+        AdvanceAttack(entity, position, faction, ref attack, _elapsedSeconds, damageMultiplier);
     }
 
     private void AdvanceAttack(
@@ -154,7 +158,8 @@ public sealed class MeleeAttackSystem
         Vector2 position,
         Faction faction,
         ref MeleeAttackComponent attack,
-        float elapsedSeconds)
+        float elapsedSeconds,
+        float damageMultiplier)
     {
         var remainingElapsed = elapsedSeconds;
         while (attack.Phase != MeleeAttackPhase.Idle)
@@ -169,7 +174,7 @@ public sealed class MeleeAttackSystem
             switch (attack.Phase)
             {
                 case MeleeAttackPhase.Windup:
-                    EnterActivePhase(entity, position, faction, ref attack);
+                    EnterActivePhase(entity, position, faction, ref attack, damageMultiplier);
                     break;
                 case MeleeAttackPhase.Active:
                     attack.Phase = MeleeAttackPhase.Recovery;
@@ -190,11 +195,12 @@ public sealed class MeleeAttackSystem
         Entity entity,
         Vector2 position,
         Faction faction,
-        ref MeleeAttackComponent attack)
+        ref MeleeAttackComponent attack,
+        float damageMultiplier)
     {
         attack.Phase = MeleeAttackPhase.Active;
         attack.PhaseRemainingSeconds = attack.ActiveSeconds;
-        ApplyStrike(entity, position, faction, attack, attack.ActiveDirection, directionLength: 1d);
+        ApplyStrike(entity, position, faction, attack, attack.ActiveDirection, directionLength: 1d, damageMultiplier);
     }
 
     private void ApplyStrike(
@@ -203,7 +209,8 @@ public sealed class MeleeAttackSystem
         Faction attackerFaction,
         MeleeAttackComponent attack,
         Vector2 direction,
-        double directionLength)
+        double directionLength,
+        float damageMultiplier)
     {
         var unitDirectionX = direction.X / directionLength;
         var unitDirectionY = direction.Y / directionLength;
@@ -241,7 +248,7 @@ public sealed class MeleeAttackSystem
             }
 
             ref var pendingDamage = ref world.Get<PendingDamageComponent>(target.Entity);
-            var totalDamage = (double)pendingDamage.Amount + attack.Damage;
+            var totalDamage = (double)pendingDamage.Amount + (double)attack.Damage * damageMultiplier;
             if (totalDamage > float.MaxValue)
             {
                 throw new InvalidDataException("Accumulated pending damage exceeds the supported range.");
@@ -249,6 +256,29 @@ public sealed class MeleeAttackSystem
 
             pendingDamage.Amount = (float)totalDamage;
         }
+    }
+
+    private float GetDamageMultiplier(ArchWorld world, Entity entity, Faction faction)
+    {
+        var multiplier = faction == Faction.Enemy
+            ? _moonModifiers.EnemyDamageMultiplier
+            : 1f;
+
+        if (world.Has<BloodFrenzyComponent>(entity))
+        {
+            var frenzy = world.Get<BloodFrenzyComponent>(entity);
+            if (!float.IsFinite(frenzy.MeleeDamageMultiplier) || frenzy.MeleeDamageMultiplier < 1f)
+            {
+                throw new InvalidDataException("Blood frenzy damage multiplier must be finite and at least 1.");
+            }
+
+            if (frenzy.IsActive)
+            {
+                multiplier *= frenzy.MeleeDamageMultiplier;
+            }
+        }
+
+        return multiplier;
     }
 
     private ArchWorld GetActiveWorld()

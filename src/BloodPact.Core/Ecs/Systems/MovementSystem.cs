@@ -7,7 +7,7 @@ namespace BloodPact.Core.Ecs.Systems;
 public sealed class MovementSystem
 {
     private readonly QueryDescription _movingEntities =
-        new QueryDescription().WithAll<PositionComponent, VelocityComponent>();
+        new QueryDescription().WithAll<PositionComponent, VelocityComponent>().WithNone<CircleColliderComponent>();
     private readonly ForEach _applyMovement;
     private ArchWorld? _world;
     private float _elapsedSeconds;

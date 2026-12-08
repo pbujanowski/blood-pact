@@ -19,15 +19,18 @@ BloodPact.sln
 - **Core Component Categories:**
   - *Spatial:* `PositionComponent` (world coordinates), `VelocityComponent`, `AabbColliderComponent` (half-extents), and `CircleColliderComponent` (radius).
   - *Visual:* `SpriteComponent` (TextureKey, SourceRect, Origin, LayerOffset), `AnimationComponent` (state, screen-facing direction, frame index, timer), and `AnimationClipComponent` (idle/walk frame counts and frame duration).
-  - *Stats & RPG:* `AttributesComponent` (Strength, Dexterity, Vitality, BloodPotency, Occultism), `HealthComponent`, `BloodPoolComponent` (Current, Max, DecayRate), `ExperienceComponent`.
-  - *Combat & AI:* `PendingDamageComponent`, `MeleeAttackComponent`, `MeleeAttackRequestComponent`, `DashComponent`, `InvulnerabilityComponent`, `FactionComponent`, `CombatStatsComponent`, `AttackCooldownComponent`, `AiStateComponent` (Idle, Patrol, Chase, Attack, Staggered, Flee).
-  - *World & Quests:* `ChunkMemberComponent`, `InteractableComponent`, `QuestLogComponent`.
+  - *Stats & RPG:* `AttributesComponent` (Strength, Dexterity, Vitality, BloodPotency, Occultism), `HealthComponent`, `BloodPoolComponent` (Current, Max, DecayRate), `BloodFrenzyComponent`, `ExperienceComponent`.
+  - *Combat & AI:* `PendingDamageComponent`, `MeleeAttackComponent`, `MeleeAttackRequestComponent`, `DashComponent`, `InvulnerabilityComponent`, `StaggerComponent`, `FeedComponent`, `FeedRequestComponent`, `FactionComponent`, `CombatStatsComponent`, `AttackCooldownComponent`, `AiStateComponent` (Idle, Patrol, Chase, Attack, Staggered, Flee).
+  - *World & Quests:* `MoonCycleComponent`, `ChunkMemberComponent`, `InteractableComponent`, `QuestLogComponent`.
 - **Collision:** `CollisionSystem` snapshots AABB obstacles and resolves moving circle colliders axis by axis, preventing penetration while allowing sliding along surfaces.
 - **Animation:** `AnimationSystem` maps top-down world velocity directly to one of eight screen-facing directions, preserves facing while idle, resets frames on state/direction changes, and advances looping idle/walk clips.
 - **Damage:** `DamageSystem` validates health and pending damage, subtracts damage without allowing negative health, then consumes the pending amount.
-- **Blood Pool:** `BloodPoolSystem` drains the configured resource amount per second and clamps it at zero. Blood Frenzy behavior at zero remains a later gameplay-system task.
-- **Melee Combat:** `MeleeAttackSystem` sequences wind-up, active, and recovery phases; buffers requests during cooldown; and queues one hit for living opposing-faction entities within the active directional arc and range. The Client renders a brief pixel slash during the active phase.
+- **Blood Pool & Frenzy:** `BloodPoolSystem` drains the configured resource amount per second and clamps it at zero. `BloodFrenzySystem` activates when the blood pool hits zero, draining health down to a configured minimum while boosting melee damage via `MeleeAttackSystem`.
+- **Melee Combat:** `MeleeAttackSystem` sequences wind-up, active, and recovery phases; buffers requests during cooldown; applies Moon Phase and Blood Frenzy damage multipliers; and queues one hit for living opposing-faction entities within the active directional arc and range. The Client renders a brief pixel slash during the active phase.
 - **Mist Dash:** `DashSystem` performs a timed directional burst, tracks cooldown and invulnerability duration, and lets `DamageSystem` consume hits received during invulnerability without reducing health.
+- **Stagger & Feed Finisher:** `StaggerSystem` triggers a timed stagger window when an enemy's health drops to its configured threshold fraction. `FeedSystem` lets a vampire feed on the nearest in-range staggered enemy, executing the target, restoring Blood Pool and Health, granting invulnerability frames, and clearing Blood Frenzy.
+- **Enemy AI:** `EnemyAiSystem` drives `Patrol`, `Chase`, `Attack`, and `Staggered` state transitions using aggro, leash, and attack ranges, issuing directional `MeleeAttackRequestComponent` attacks and pausing movement/attacks while staggered.
+- **Moon Cycle:** `MoonCycleSystem` advances `MoonCycleComponent` through `NewMoon`, `Waxing`, `BloodMoon`, and `Waning`, providing deterministic multipliers for enemy damage, speed, aggro range, Blood Magic potency, XP gain, and loot rarity.
 
 ## 3. Orthographic Top-Down Rendering (`BloodPact.Client`)
 
