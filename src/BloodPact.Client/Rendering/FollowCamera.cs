@@ -41,4 +41,9 @@ public sealed class FollowCamera
                Matrix.CreateScale(_zoom, _zoom, 1f) *
                Matrix.CreateTranslation(viewport.Width * 0.5f, viewport.Height * 0.5f, 0f);
     }
+
+    public Vector2 ScreenToWorld(Vector2 screenPosition, Viewport viewport)
+    {
+        return Vector2.Transform(screenPosition, Matrix.Invert(CreateTransform(viewport)));
+    }
 }

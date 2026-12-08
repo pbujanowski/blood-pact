@@ -28,6 +28,7 @@
 - [x] Implement and test `DamageSystem` pending-damage consumption, health bounds, and overkill clamping.
 - [x] Implement and test `BloodPoolSystem` elapsed-time decay, zero clamping, and invalid state handling.
 - [x] Implement directional melee strike selection with faction/range/arc checks, buffered cooldown, and pending damage.
+- [x] Wire mouse/gamepad primary attack into the client and display a training target's health bar.
 - [ ] Add timed hitbox/attack animation, Mist Dash (with invulnerability frames), and `Feed` finisher on staggered enemies.
 - [ ] Implement basic Enemy AI (`Patrol` -> `Chase` -> `Attack` -> `Staggered`).
 - [ ] Implement Moon Phase cycle system affecting stats.

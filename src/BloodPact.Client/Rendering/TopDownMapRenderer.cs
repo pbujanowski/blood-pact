@@ -54,6 +54,8 @@ public sealed class TopDownMapRenderer : IDisposable
     private readonly Texture2D[] _grassTextures;
     private readonly Texture2D[] _pathTextures;
     private readonly Texture2D _playerTexture;
+    private readonly Texture2D _enemyTexture;
+    private readonly Texture2D _solidTexture;
 
     public TopDownMapRenderer(GraphicsDevice graphicsDevice)
     {
@@ -69,10 +71,19 @@ public sealed class TopDownMapRenderer : IDisposable
             CreateSurfaceTexture(graphicsDevice, seed: 4, isPath: true),
             CreateSurfaceTexture(graphicsDevice, seed: 5, isPath: true)
         ];
-        _playerTexture = CreatePlayerTexture(graphicsDevice);
+        _playerTexture = CreateActorTexture(graphicsDevice, isEnemy: false);
+        _enemyTexture = CreateActorTexture(graphicsDevice, isEnemy: true);
+        _solidTexture = new Texture2D(graphicsDevice, 1, 1);
+        _solidTexture.SetData([Color.White]);
     }
 
-    public void Draw(FollowCamera camera, NumericsVector2 playerWorldPosition, Viewport viewport)
+    public void Draw(
+        FollowCamera camera,
+        NumericsVector2 playerWorldPosition,
+        NumericsVector2 enemyWorldPosition,
+        float enemyHealth,
+        float enemyMaxHealth,
+        Viewport viewport)
     {
         var transform = camera.CreateTransform(viewport);
         _spriteBatch.Begin(
@@ -102,26 +113,24 @@ public sealed class TopDownMapRenderer : IDisposable
             }
         }
 
-        var playerPosition = TopDownMath.WorldToScreen(playerWorldPosition, TileSize) + TileSize * 0.5f;
-        var pixelAlignedPlayerPosition = new Vector2(
-            MathF.Round(playerPosition.X),
-            MathF.Round(playerPosition.Y));
-        _spriteBatch.Draw(
-            _playerTexture,
-            pixelAlignedPlayerPosition,
-            null,
-            Color.White,
-            0f,
-            new Vector2(PlayerSpriteWidth * 0.5f, PlayerSpriteHeight - 1f),
-            PlayerSpriteScale,
-            SpriteEffects.None,
-            0f);
+        if (enemyWorldPosition.Y < playerWorldPosition.Y)
+        {
+            DrawEnemy(enemyWorldPosition, enemyHealth, enemyMaxHealth);
+            DrawPlayer(playerWorldPosition);
+        }
+        else
+        {
+            DrawPlayer(playerWorldPosition);
+            DrawEnemy(enemyWorldPosition, enemyHealth, enemyMaxHealth);
+        }
 
         _spriteBatch.End();
     }
 
     public void Dispose()
     {
+        _solidTexture.Dispose();
+        _enemyTexture.Dispose();
         _playerTexture.Dispose();
         foreach (var texture in _grassTextures)
         {
@@ -134,6 +143,56 @@ public sealed class TopDownMapRenderer : IDisposable
         }
 
         _spriteBatch.Dispose();
+    }
+
+    private void DrawPlayer(NumericsVector2 playerWorldPosition)
+    {
+        var playerPosition = GetGroundAnchor(playerWorldPosition);
+        _spriteBatch.Draw(
+            _playerTexture,
+            playerPosition,
+            null,
+            Color.White,
+            0f,
+            new Vector2(PlayerSpriteWidth * 0.5f, PlayerSpriteHeight - 1f),
+            PlayerSpriteScale,
+            SpriteEffects.None,
+            0f);
+    }
+
+    private void DrawEnemy(NumericsVector2 enemyWorldPosition, float currentHealth, float maxHealth)
+    {
+        var enemyPosition = GetGroundAnchor(enemyWorldPosition);
+        _spriteBatch.Draw(
+            _enemyTexture,
+            enemyPosition,
+            null,
+            Color.White,
+            0f,
+            new Vector2(PlayerSpriteWidth * 0.5f, PlayerSpriteHeight - 1f),
+            PlayerSpriteScale,
+            SpriteEffects.None,
+            0f);
+
+        var barBounds = new Rectangle(
+            (int)enemyPosition.X - 12,
+            (int)enemyPosition.Y - 47,
+            24,
+            4);
+        _spriteBatch.Draw(_solidTexture, barBounds, new Color(32, 24, 28));
+        var healthRatio = Math.Clamp(currentHealth / maxHealth, 0f, 1f);
+        var healthWidth = (int)MathF.Round(22f * healthRatio);
+        if (healthWidth > 0)
+        {
+            var healthBounds = new Rectangle(barBounds.X + 1, barBounds.Y + 1, healthWidth, 2);
+            _spriteBatch.Draw(_solidTexture, healthBounds, new Color(190, 46, 58));
+        }
+    }
+
+    private static Vector2 GetGroundAnchor(NumericsVector2 worldPosition)
+    {
+        var position = TopDownMath.WorldToScreen(worldPosition, TileSize) + TileSize * 0.5f;
+        return new Vector2(MathF.Round(position.X), MathF.Round(position.Y));
     }
 
     private static bool IsPathTile(int tileX, int tileY)
@@ -192,7 +251,7 @@ public sealed class TopDownMapRenderer : IDisposable
         };
     }
 
-    private static Texture2D CreatePlayerTexture(GraphicsDevice graphicsDevice)
+    private static Texture2D CreateActorTexture(GraphicsDevice graphicsDevice, bool isEnemy)
     {
         var texture = new Texture2D(graphicsDevice, PlayerSpriteWidth, PlayerSpriteHeight);
         var pixels = new Color[PlayerSpriteWidth * PlayerSpriteHeight];
@@ -204,10 +263,10 @@ public sealed class TopDownMapRenderer : IDisposable
                 pixels[y * PlayerSpriteWidth + x] = PlayerSprite[y][x] switch
                 {
                     'X' => new Color(24, 18, 26),
-                    'S' => new Color(204, 169, 147),
-                    'R' => new Color(94, 24, 40),
-                    'C' => new Color(156, 37, 55),
-                    'G' => new Color(57, 48, 48),
+                    'S' => isEnemy ? new Color(161, 179, 133) : new Color(204, 169, 147),
+                    'R' => isEnemy ? new Color(46, 73, 48) : new Color(94, 24, 40),
+                    'C' => isEnemy ? new Color(113, 145, 66) : new Color(156, 37, 55),
+                    'G' => isEnemy ? new Color(48, 56, 43) : new Color(57, 48, 48),
                     _ => Color.Transparent
                 };
             }
