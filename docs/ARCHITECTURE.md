@@ -38,6 +38,7 @@ BloodPact.sln
 ## 4. Seamless World Streaming (Chunk System)
 
 - **Chunk Grid:** The world is divided into fixed-size chunks (e.g., `32x32` tiles per chunk).
+- **Chunk Data:** `ChunkData` stores chunk coordinates and 1,024 row-major tile IDs. `ChunkJsonSerializer` uses `System.Text.Json` and rejects malformed tile counts or negative IDs.
 - **Active Radius:** A `3x3` grid of chunks around the player's current chunk is kept active in memory.
 - **Async Loading/Unloading:**
   - When the player crosses a chunk boundary, `ChunkStreamingSystem` queues distant chunks for serialization/unloading and asynchronously loads newly entered chunks from JSON/binary files.

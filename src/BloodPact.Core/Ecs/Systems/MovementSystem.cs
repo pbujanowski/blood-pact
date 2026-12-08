@@ -1,5 +1,6 @@
 using Arch.Core;
 using BloodPact.Core.Ecs.Components;
+using ArchWorld = Arch.Core.World;
 
 namespace BloodPact.Core.Ecs.Systems;
 
@@ -8,7 +9,7 @@ public sealed class MovementSystem
     private readonly QueryDescription _movingEntities =
         new QueryDescription().WithAll<PositionComponent, VelocityComponent>();
     private readonly ForEach _applyMovement;
-    private World? _world;
+    private ArchWorld? _world;
     private float _elapsedSeconds;
 
     public MovementSystem()
@@ -16,7 +17,7 @@ public sealed class MovementSystem
         _applyMovement = ApplyMovement;
     }
 
-    public void Update(World world, float elapsedSeconds)
+    public void Update(ArchWorld world, float elapsedSeconds)
     {
         ArgumentNullException.ThrowIfNull(world);
 
