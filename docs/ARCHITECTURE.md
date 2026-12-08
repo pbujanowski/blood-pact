@@ -18,11 +18,12 @@ BloodPact.sln
 - **Initial Spatial Components:** `PositionComponent` and `VelocityComponent` store `System.Numerics.Vector2` data only. Systems such as `MovementSystem` contain the update logic.
 - **Core Component Categories:**
   - *Spatial:* `PositionComponent` (world coordinates), `VelocityComponent`, `AabbColliderComponent` (half-extents), and `CircleColliderComponent` (radius).
-  - *Visual:* `SpriteComponent` (TextureKey, SourceRect, Origin, LayerOffset), `AnimationComponent` (CurrentState, FrameIndex, Timer).
+  - *Visual:* `SpriteComponent` (TextureKey, SourceRect, Origin, LayerOffset), `AnimationComponent` (state, screen-facing direction, frame index, timer), and `AnimationClipComponent` (idle/walk frame counts and frame duration).
   - *Stats & RPG:* `AttributesComponent` (Strength, Dexterity, Vitality, BloodPotency, Occultism), `HealthComponent`, `BloodPoolComponent` (Current, Max, DecayRate), `ExperienceComponent`.
   - *Combat & AI:* `CombatStatsComponent`, `AttackCooldownComponent`, `AiStateComponent` (Idle, Patrol, Chase, Attack, Staggered, Flee), `FactionComponent`.
   - *World & Quests:* `ChunkMemberComponent`, `InteractableComponent`, `QuestLogComponent`.
 - **Collision:** `CollisionSystem` snapshots AABB obstacles and resolves moving circle colliders axis by axis, preventing penetration while allowing sliding along surfaces.
+- **Animation:** `AnimationSystem` maps world velocity through the isometric projection to one of eight screen-facing directions, preserves facing while idle, resets frames on state/direction changes, and advances looping idle/walk clips.
 
 ## 3. 2D Isometric Projection & Rendering (`BloodPact.Client`)
 

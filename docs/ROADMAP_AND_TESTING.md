@@ -16,9 +16,11 @@
 - [x] Define and test `ChunkData` JSON serialization for fixed-size `32x32` chunks.
 - [x] Implement and test `ChunkStreamingSystem` with a `3x3` active grid and async loading/unloading through `IChunkStore`.
 - [x] Implement 2D Cartesian collision detection (Circle vs. AABB sliding collisions).
-- [ ] Add multi-directional character animation system (8-directional movement).
+- [x] Implement eight-way screen-facing selection and idle/walk frame timing in the Core animation system.
+- [ ] Render eight-way character animation frames from sprite atlases in the Client.
 - [x] **Tests:** Cover chunk boundary transitions, negative coordinates, and load/save failure behavior.
 - [x] **Tests:** Cover collision resolution.
+- [x] **Tests:** Cover eight-way facing, idle facing preservation, clip transitions, frame looping, and invalid clip data.
 
 ### Phase 3: Real-Time Combat & Vampire Mechanics (Weeks 5–7)
 
