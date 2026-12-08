@@ -27,10 +27,12 @@
 - [x] Add data-only `HealthComponent`, `BloodPoolComponent`, and `PendingDamageComponent`.
 - [x] Implement and test `DamageSystem` pending-damage consumption, health bounds, and overkill clamping.
 - [x] Implement and test `BloodPoolSystem` elapsed-time decay, zero clamping, and invalid state handling.
-- [ ] Build real-time melee hitboxes, Mist Dash (with invulnerability frames), and `Feed` finisher on staggered enemies.
+- [x] Implement directional melee strike selection with faction/range/arc checks, buffered cooldown, and pending damage.
+- [ ] Add timed hitbox/attack animation, Mist Dash (with invulnerability frames), and `Feed` finisher on staggered enemies.
 - [ ] Implement basic Enemy AI (`Patrol` -> `Chase` -> `Attack` -> `Staggered`).
 - [ ] Implement Moon Phase cycle system affecting stats.
-- [ ] **Tests:** Add coverage for damage calculation, feeding recovery, and AI state transitions.
+- [x] **Tests:** Cover damage application/overkill, blood decay, melee target selection, and cooldown buffering.
+- [ ] **Tests:** Cover feeding recovery and AI state transitions.
 
 ### Phase 4: Custom ECS UI, RPG Stats & Quests (Weeks 8–10)
 
