@@ -66,3 +66,10 @@ BloodPact.sln
 - `BloodPact.Client.Input.MonoGameInputService` polls keyboard, mouse, and the selected gamepad once per update and produces semantic actions.
 - `InputFrame` contains world movement axes, keyboard/gamepad aim direction, optional pointer screen coordinates, held actions, and actions newly pressed this frame.
 - Keyboard and gamepad bindings follow the controls in the Game Design Document. Gameplay code consumes the input frame and never polls MonoGame devices directly.
+
+## 7. Planned App Flow & Settings (Phase 5)
+
+- **App flow:** A small Core-owned state model will separate `MainMenu`, `Playing`, and `Paused`. Gameplay ECS systems update only in `Playing`; UI layout/navigation/rendering remain active in all states.
+- **Menus:** Main Menu and Pause Menu will be ECS UI screens (separate from in-world HUD/quest/progression screens) with keyboard/gamepad/mouse navigation via existing `UiNavigationSystem` and `GameAction` semantics.
+- **Options:** A Core `GameSettings` model (audio/video/controls) will be validated/clamped in Core and persisted through a Core interface (`ISettingsStore`) with a JSON implementation in the client/data layer. Client applies settings to MonoGame/audio/input adapters; Core never references MonoGame types.
+- **Session reset:** Starting a new game or returning to main menu will recreate/reset the gameplay world/session cleanly (no stale entities/input/UI state).

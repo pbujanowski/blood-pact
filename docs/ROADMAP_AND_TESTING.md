@@ -46,6 +46,21 @@
 - [x] Implement `QuestSystem` (Kill, Fetch, Explore objectives) and JSON-driven NPC dialogue.
 - [x] **Tests:** Tests for XP leveling formulas, attribute modifiers, and skill prerequisites. Quest state machine and dialogue/JSON loader tests covered.
 
+### Phase 5: Main Menu, Pause & Settings (Next)
+
+**Goal:** Add a clean app-flow layer (main menu / playing / paused) and persistent settings, using existing ECS UI/input patterns and keeping `BloodPact.Core` free of MonoGame dependencies.
+
+- [ ] **Core flow/state (testable):** Add a pure Core game-flow model (e.g. `GameFlowState`: `MainMenu`, `Playing`, `Paused`) and a menu-screen state machine (Main Menu / Pause Menu / Options, with “return target” so Options works from both main menu and pause). Gameplay simulation runs only in `Playing`; UI/navigation still runs in all states.
+- [ ] **Main menu (ECS UI):** Build a `UiWorld` main-menu screen with focusable actions: `New Game`, `Options`, `Exit Game`. Fully navigable by keyboard/gamepad (Up/Down/Confirm/Cancel) and mouse (hover/click), reusing `UiNavigationSystem`.
+- [ ] **Pause menu (ECS UI):** Pressing `Pause` (`Esc`/Start) during gameplay opens pause menu and stops gameplay updates/systems; actions: `Resume`, `Options`, `Main Menu`, `Exit Game`. `Resume`/`Pause` toggles back to `Playing`; `Main Menu` ends the current session and returns to main menu (with safe world/session reset).
+- [ ] **Options/settings model:** Add a Core `GameSettings` data model with validation/clamping and defaults:
+  - *Audio:* master/music/sfx volume (0-100), mute toggles.
+  - *Video/Graphics:* resolution/window size preset, fullscreen, vsync, UI/camera scale or zoom default (only options the client can apply).
+  - *Controls:* show current bindings; provide configurable control settings through an input-mapping abstraction (at minimum invert/look sensitivity or equivalent supported settings, with architecture ready for full rebinding).
+- [ ] **Settings persistence & application:** Define `ISettingsStore` in Core; implement JSON load/save in Client/Data layer. Client applies settings on startup and when changed (GraphicsDeviceManager/fullscreen/vsync/resolution; audio mixer values; input mapping). Handle missing/invalid settings by falling back to validated defaults.
+- [ ] **Session lifecycle:** Implement clean `New Game` / `Return to Main Menu` session reset (recreate or fully reset gameplay world/entities and transient UI state) without leaking entities or stale input state.
+- [ ] **Tests (xUnit, headless):** Game-flow transitions (main menu -> new game -> pause -> resume/main menu/exit), options-return target behavior, settings validation/clamping/default fallback, and settings JSON round-trip/store error handling. Client-only apply behavior remains thin and behind Core interfaces.
+
 ## 2. Testing & Quality Standards (`BloodPact.Core.Tests`)
 
 - **Zero-Graphics Testability:** Because `BloodPact.Core` has zero dependency on MonoGame's `GraphicsDevice`, all ECS systems must be executed headlessly in `xUnit` tests by advancing `deltaTime` manually.
