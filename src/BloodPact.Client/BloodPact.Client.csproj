@@ -30,5 +30,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\BloodPact.Core\BloodPact.Core.csproj" />
+    <ProjectReference Include="..\BloodPact.Data\BloodPact.Data.csproj" />
   </ItemGroup>
 </Project>

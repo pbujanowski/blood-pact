@@ -6,9 +6,11 @@ using BloodPact.Core.Ecs.Components;
 using BloodPact.Core.Ecs.Systems;
 using BloodPact.Core.Input;
 using BloodPact.Core.TopDown;
+using BloodPact.Core.Quests;
 using BloodPact.Core.Ui;
 using BloodPact.Core.Ui.Components;
 using BloodPact.Core.Ui.Systems;
+using BloodPact.Data;
 using Microsoft.Xna.Framework;
 using NumericsVector2 = System.Numerics.Vector2;
 
@@ -39,10 +41,13 @@ public sealed class Game1 : Game
     private readonly StaggerSystem _staggerSystem = new();
     private readonly ExperienceSystem _experienceSystem = new();
     private readonly ProgressionSystem _progressionSystem = new();
+    private readonly QuestSystem _questSystem = new();
+    private DialogueSystem? _dialogueSystem;
     private readonly UiLayoutSystem _uiLayoutSystem = new();
     private readonly UiNavigationSystem _uiNavigationSystem = new();
     private readonly HudSyncSystem _hudSyncSystem = new();
     private ProgressionMenuSystem? _progressionMenuSystem;
+    private QuestDialogueUiSystem? _questDialogueUiSystem;
 
     private Entity _player;
     private TopDownMapRenderer? _mapRenderer;
@@ -75,10 +80,19 @@ public sealed class Game1 : Game
         _player = CreatePlayer(new NumericsVector2(16f, 16f));
         CreateEnemy(new NumericsVector2(19.5f, 16f), new NumericsVector2(0f, 2.5f));
         CreateEnemy(new NumericsVector2(13f, 12f), new NumericsVector2(2.5f, 0f));
+        CreateNpc(new NumericsVector2(15.5f, 14.5f));
+        CreateQuests();
+
+        var dialogues = DialogueJsonLoader.Deserialize(SampleContent.DialoguesJson);
+        _dialogueSystem = new DialogueSystem(dialogues);
+
         HudBuilder.CreateHud(_uiWorld);
         var characterSheet = ProgressionMenuBuilder.CreateCharacterSheet(_uiWorld);
         var powerTree = ProgressionMenuBuilder.CreatePowerTree(_uiWorld);
         _progressionMenuSystem = new ProgressionMenuSystem(characterSheet, powerTree);
+        _questDialogueUiSystem = new QuestDialogueUiSystem(
+            QuestDialogueUiBuilder.CreateQuestLog(_uiWorld),
+            QuestDialogueUiBuilder.CreateDialogue(_uiWorld));
 
         var playerPosition = _gameplayWorld.Entities.Get<PositionComponent>(_player).Value;
         var initialScreenPosition = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
@@ -101,7 +115,16 @@ public sealed class Game1 : Game
         var world = _gameplayWorld.Entities;
 
         var menuOpen = _progressionMenuSystem?.VisibleScreen != UiScreen.None;
+        var dialogueActive = IsDialogueActive(world);
+
         if (!menuOpen)
+        {
+            HandleDialogueInput(world, input, dialogueActive);
+            dialogueActive = IsDialogueActive(world);
+        }
+
+        var gameplayPaused = menuOpen || dialogueActive;
+        if (!gameplayPaused)
         {
             _moonCycleSystem.Update(world, elapsedSeconds);
             _bloodPoolSystem.Update(world, elapsedSeconds);
@@ -143,11 +166,12 @@ public sealed class Game1 : Game
             _damageSystem.Update(world);
             _staggerSystem.Update(world, elapsedSeconds);
             _experienceSystem.Update(world, MoonCycleSystem.GetActiveModifiers(world).XpGainMultiplier);
+            _questSystem.Update(world, _player);
             _progressionSystem.Update(world);
         }
         else
         {
-            // Keep camera/zoom responsive while paused in menus.
+            // Keep camera/zoom responsive while paused in menus/dialogue.
             var playerPosition = ClampToMapBounds(world.Get<PositionComponent>(_player).Value);
             _camera.AdjustZoom(
                 input.ZoomAxis * elapsedSeconds * 0.8f +
@@ -159,6 +183,12 @@ public sealed class Game1 : Game
 
         _hudSyncSystem.Update(_uiWorld.Entities, world, _player);
         _progressionMenuSystem?.Update(_uiWorld.Entities, world, _player, input);
+        _questDialogueUiSystem?.Update(
+            _uiWorld.Entities,
+            world,
+            _player,
+            !menuOpen && (input.PressedActions & GameAction.ToggleQuestLog) != 0,
+            !menuOpen && (input.PressedActions & GameAction.UiCancel) != 0);
         _uiLayoutSystem.Update(
             _uiWorld.Entities,
             GraphicsDevice.Viewport.Width,
@@ -232,6 +262,88 @@ public sealed class Game1 : Game
             world.Set(_player, feedRequest);
         }
 
+    }
+
+    private bool IsDialogueActive(World world)
+    {
+        return world.IsAlive(_player)
+            && world.Has<DialogueSessionComponent>(_player)
+            && world.Get<DialogueSessionComponent>(_player).IsActive;
+    }
+
+    private void HandleDialogueInput(World world, InputFrame input, bool dialogueActive)
+    {
+        if (_dialogueSystem is null || !world.IsAlive(_player) || !world.Has<DialogueSessionComponent>(_player))
+        {
+            return;
+        }
+
+        ref var session = ref world.Get<DialogueSessionComponent>(_player);
+        if (dialogueActive)
+        {
+            if ((input.PressedActions & GameAction.UiCancel) != 0)
+            {
+                session.CloseRequested = true;
+            }
+            else if ((input.PressedActions & (GameAction.FeedOrInteract | GameAction.UiConfirm)) != 0)
+            {
+                session.AdvanceRequested = true;
+            }
+            else
+            {
+                return;
+            }
+
+            _dialogueSystem.Update(world, _player);
+            return;
+        }
+
+        if ((input.PressedActions & GameAction.FeedOrInteract) == 0)
+        {
+            return;
+        }
+
+        if (!IsNearDialogueNpc(world))
+        {
+            return;
+        }
+
+        session.AdvanceRequested = true;
+        var opened = _dialogueSystem.Update(world, _player);
+        if (opened && world.Has<FeedRequestComponent>(_player))
+        {
+            // Prevent feeding when the same key is used to start dialogue.
+            ref var feedRequest = ref world.Get<FeedRequestComponent>(_player);
+            feedRequest.IsRequested = false;
+        }
+    }
+
+    private bool IsNearDialogueNpc(World world)
+    {
+        if (!world.Has<PositionComponent>(_player))
+        {
+            return false;
+        }
+
+        var playerPos = world.Get<PositionComponent>(_player).Value;
+        var query = new QueryDescription().WithAll<PositionComponent, NpcDialogueComponent>();
+        var near = false;
+        world.Query(in query, (Entity _, ref PositionComponent pos, ref NpcDialogueComponent npc) =>
+        {
+            if (near || npc.InteractRadius <= 0f)
+            {
+                return;
+            }
+
+            var dx = (double)pos.Value.X - playerPos.X;
+            var dy = (double)pos.Value.Y - playerPos.Y;
+            var radius = (double)npc.InteractRadius;
+            if (dx * dx + dy * dy <= radius * radius)
+            {
+                near = true;
+            }
+        });
+        return near;
     }
 
     private Entity CreatePlayer(NumericsVector2 position)
@@ -322,7 +434,8 @@ public sealed class Game1 : Game
                 ActivePowerDamage = 30f
             },
             new AttributeAllocationRequestComponent(),
-            new PowerUnlockRequestComponent());
+            new PowerUnlockRequestComponent(),
+            new DialogueSessionComponent());
     }
 
     private void CreateEnemy(NumericsVector2 homePosition, NumericsVector2 patrolOffset)
@@ -341,6 +454,7 @@ public sealed class Game1 : Game
             new HealthComponent { Current = 100f, Max = 100f },
             new PendingDamageComponent(),
             new FactionComponent { Value = Faction.Enemy },
+            new QuestKillTargetComponent { Faction = Faction.Enemy, Counted = false },
             new MeleeAttackComponent
             {
                 Damage = 10f,
@@ -370,6 +484,53 @@ public sealed class Game1 : Game
                 AttackRange = 1.3f,
                 PatrolForward = true
             });
+    }
+
+    private void CreateNpc(NumericsVector2 position)
+    {
+        _gameplayWorld.Entities.Create(
+            new PositionComponent { Value = position },
+            new VelocityComponent(),
+            new CircleColliderComponent { Radius = 0.35f },
+            new AnimationComponent { State = AnimationState.Idle, Direction = Direction8.South },
+            new AnimationClipComponent
+            {
+                IdleFrameCount = CharacterSpriteAtlas.IdleFrameCount,
+                WalkFrameCount = CharacterSpriteAtlas.WalkFrameCount,
+                FrameDuration = 0.18f
+            },
+            new HealthComponent { Current = 100f, Max = 100f },
+            new FactionComponent { Value = Faction.Neutral },
+            new NpcDialogueComponent
+            {
+                DialogueId = "elder_intro",
+                Name = "Elder",
+                InteractRadius = 2.2f,
+                GrantsQuestId = "cull_hunters"
+            });
+    }
+
+    private void CreateQuests()
+    {
+        var quests = QuestJsonLoader.Deserialize(SampleContent.QuestsJson);
+        foreach (var quest in quests)
+        {
+            _gameplayWorld.Entities.Create(new QuestComponent
+            {
+                QuestId = quest.QuestId,
+                Title = quest.Title,
+                ObjectiveType = quest.ObjectiveType,
+                State = QuestState.NotStarted,
+                RequiredCount = quest.RequiredCount,
+                CurrentCount = 0,
+                TargetPosition = quest.TargetPosition,
+                TargetRadius = quest.TargetRadius,
+                TargetFaction = quest.TargetFaction,
+                TargetItemId = quest.TargetId,
+                RewardXp = quest.RewardXp,
+                RewardGranted = false
+            });
+        }
     }
 
     private void SpawnStonePillars()

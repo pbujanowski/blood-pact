@@ -21,7 +21,7 @@ BloodPact.sln
   - *Visual:* `SpriteComponent` (TextureKey, SourceRect, Origin, LayerOffset), `AnimationComponent` (state, screen-facing direction, frame index, timer), and `AnimationClipComponent` (idle/walk frame counts and frame duration).
   - *Stats & RPG:* `AttributesComponent` (Strength, Dexterity, Vitality, BloodPotency, Occultism), `HealthComponent`, `BloodPoolComponent` (Current, Max, DecayRate), `BloodFrenzyComponent`, `ExperienceComponent`.
   - *Combat & AI:* `PendingDamageComponent`, `MeleeAttackComponent`, `MeleeAttackRequestComponent`, `DashComponent`, `InvulnerabilityComponent`, `StaggerComponent`, `FeedComponent`, `FeedRequestComponent`, `FactionComponent`, `CombatStatsComponent`, `AttackCooldownComponent`, `AiStateComponent` (Idle, Patrol, Chase, Attack, Staggered, Flee).
-  - *World & Quests:* `MoonCycleComponent`, `ChunkMemberComponent`, `InteractableComponent`, `QuestLogComponent`.
+  - *World & Quests:* `MoonCycleComponent`, `ChunkMemberComponent`, `InteractableComponent`, `QuestComponent`, `QuestKillTargetComponent`, `QuestItemPickupComponent`, `NpcDialogueComponent`, `DialogueSessionComponent`.
 - **Collision:** `CollisionSystem` snapshots AABB obstacles and resolves moving circle colliders axis by axis, preventing penetration while allowing sliding along surfaces.
 - **Animation:** `AnimationSystem` maps top-down world velocity directly to one of eight screen-facing directions, preserves facing while idle, resets frames on state/direction changes, and advances looping idle/walk clips.
 - **Damage:** `DamageSystem` validates health and pending damage, subtracts damage without allowing negative health, then consumes the pending amount.
@@ -31,6 +31,7 @@ BloodPact.sln
 - **Stagger & Feed Finisher:** `StaggerSystem` triggers a timed stagger window when an enemy's health drops to its configured threshold fraction. `FeedSystem` lets a vampire feed on the nearest in-range staggered enemy, executing the target, restoring Blood Pool and Health, granting invulnerability frames, and clearing Blood Frenzy.
 - **Enemy AI:** `EnemyAiSystem` drives `Patrol`, `Chase`, `Attack`, and `Staggered` state transitions using aggro, leash, and attack ranges, issuing directional `MeleeAttackRequestComponent` attacks and pausing movement/attacks while staggered.
 - **Moon Cycle:** `MoonCycleSystem` advances `MoonCycleComponent` through `NewMoon`, `Waxing`, `BloodMoon`, and `Waning`, providing deterministic multipliers for enemy damage, speed, aggro range, Blood Magic potency, XP gain, and loot rarity.
+- **Quests & Dialogue:** `QuestSystem` advances JSON-defined `QuestComponent` objectives (Kill/Fetch/Explore), grants XP once on completion, and marks quests turned in. `DialogueSystem` runs a data-driven NPC dialogue session (`DialogueSessionComponent`) near `NpcDialogueComponent` entities and can activate a quest when dialogue completes. Client pauses gameplay during active dialogue and uses `QuestDialogueUiSystem` for quest log/dialogue panels.
 
 ## 3. Orthographic Top-Down Rendering (`BloodPact.Client`)
 

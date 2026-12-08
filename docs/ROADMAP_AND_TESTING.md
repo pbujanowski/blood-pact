@@ -43,8 +43,8 @@
 - [x] Implement HUD (Health orb, Blood orb, Moon phase indicator, Action bar).
 - [x] Implement XP/level progression (`ExperienceSystem`) and attribute/power unlock application (`ProgressionSystem`).
 - [x] Build Character Sheet (Attributes allocation) and Vampiric Power Tree UI (ECS menus toggled with C/K, focusable allocate/unlock actions).
-- [ ] Implement `QuestSystem` (Kill, Fetch, Explore objectives) and JSON-driven NPC dialogue.
-- [ ] **Tests:** Tests for XP leveling formulas, attribute modifiers, and skill prerequisites. Quest state machine tests still pending with quest implementation.
+- [x] Implement `QuestSystem` (Kill, Fetch, Explore objectives) and JSON-driven NPC dialogue.
+- [x] **Tests:** Tests for XP leveling formulas, attribute modifiers, and skill prerequisites. Quest state machine and dialogue/JSON loader tests covered.
 
 ## 2. Testing & Quality Standards (`BloodPact.Core.Tests`)
 

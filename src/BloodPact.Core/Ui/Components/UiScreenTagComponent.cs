@@ -4,7 +4,9 @@ public enum UiScreen : byte
 {
     None = 0,
     CharacterSheet = 1,
-    PowerTree = 2
+    PowerTree = 2,
+    QuestLog = 3,
+    Dialogue = 4
 }
 
 public struct UiScreenTagComponent

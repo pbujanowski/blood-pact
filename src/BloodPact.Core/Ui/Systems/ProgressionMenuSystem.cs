@@ -117,6 +117,11 @@ public sealed class ProgressionMenuSystem
     {
         var world = _uiWorld ?? throw new InvalidOperationException("Progression menu query is not active.");
         var tag = world.Get<UiScreenTagComponent>(entity);
+        if (tag.Screen is not (UiScreen.CharacterSheet or UiScreen.PowerTree))
+        {
+            return;
+        }
+
         var visible = tag.Screen == _visibleScreen && _visibleScreen != UiScreen.None;
         world.Get<UiTransformComponent>(entity).IsVisible = visible;
 
