@@ -30,10 +30,11 @@
 - [x] Implement directional melee strike selection with faction/range/arc checks, buffered cooldown, and pending damage.
 - [x] Wire mouse/gamepad primary attack into the client and display a training target's health bar.
 - [x] Implement and test Mist Dash movement, cooldown, and invulnerability frames; wire Space/gamepad A in the client.
-- [ ] Add timed attack hitbox animation and `Feed` finisher on staggered enemies.
+- [x] Add timed melee wind-up/active/recovery phases, apply the strike once during activation, and render slash feedback.
+- [ ] Implement `Feed` finisher on staggered enemies.
 - [ ] Implement basic Enemy AI (`Patrol` -> `Chase` -> `Attack` -> `Staggered`).
 - [ ] Implement Moon Phase cycle system affecting stats.
-- [x] **Tests:** Cover damage application/overkill, blood decay, melee target selection/cooldown, and dash movement/invulnerability.
+- [x] **Tests:** Cover damage application/overkill, blood decay, melee target selection/cooldown/phases, and dash movement/invulnerability.
 - [ ] **Tests:** Cover feeding recovery and AI state transitions.
 
 ### Phase 4: Custom ECS UI, RPG Stats & Quests (Weeks 8–10)

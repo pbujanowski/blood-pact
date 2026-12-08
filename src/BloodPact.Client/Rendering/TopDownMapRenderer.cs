@@ -1,4 +1,5 @@
 using BloodPact.Core.TopDown;
+using BloodPact.Core.Ecs.Components;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using NumericsVector2 = System.Numerics.Vector2;
@@ -84,6 +85,7 @@ public sealed class TopDownMapRenderer : IDisposable
         float enemyHealth,
         float enemyMaxHealth,
         bool playerIsDashing,
+        MeleeAttackComponent playerAttack,
         Viewport viewport)
     {
         var transform = camera.CreateTransform(viewport);
@@ -123,6 +125,11 @@ public sealed class TopDownMapRenderer : IDisposable
         {
             DrawPlayer(playerWorldPosition, playerIsDashing);
             DrawEnemy(enemyWorldPosition, enemyHealth, enemyMaxHealth);
+        }
+
+        if (playerAttack.Phase == MeleeAttackPhase.Active)
+        {
+            DrawSlash(playerWorldPosition, playerAttack.ActiveDirection);
         }
 
         _spriteBatch.End();
@@ -188,6 +195,22 @@ public sealed class TopDownMapRenderer : IDisposable
             var healthBounds = new Rectangle(barBounds.X + 1, barBounds.Y + 1, healthWidth, 2);
             _spriteBatch.Draw(_solidTexture, healthBounds, new Color(190, 46, 58));
         }
+    }
+
+    private void DrawSlash(NumericsVector2 playerWorldPosition, NumericsVector2 direction)
+    {
+        var groundAnchor = GetGroundAnchor(playerWorldPosition);
+        var center = groundAnchor + new Vector2(direction.X * 6f, direction.Y * 6f - 20f);
+        _spriteBatch.Draw(
+            _solidTexture,
+            center,
+            null,
+            new Color(255, 205, 184, 230),
+            MathF.Atan2(direction.Y, direction.X),
+            new Vector2(0f, 0.5f),
+            new Vector2(18f, 4f),
+            SpriteEffects.None,
+            0f);
     }
 
     private static Vector2 GetGroundAnchor(NumericsVector2 worldPosition)

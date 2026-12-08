@@ -100,38 +100,101 @@ public sealed class MeleeAttackSystem
         }
 
         attack.CooldownRemaining = MathF.Max(0f, attack.CooldownRemaining - _elapsedSeconds);
-        if (!request.IsRequested)
-        {
-            return;
-        }
-
         if (health.Current <= 0f)
         {
             request.IsRequested = false;
+            attack.Phase = MeleeAttackPhase.Idle;
+            attack.PhaseRemainingSeconds = 0f;
             return;
         }
 
-        if (!IsFinite(request.Direction))
+        var directionLength = 0d;
+        if (request.IsRequested)
         {
-            throw new InvalidDataException("Melee attack direction must be finite.");
+            if (!IsFinite(request.Direction))
+            {
+                throw new InvalidDataException("Melee attack direction must be finite.");
+            }
+
+            directionLength = Math.Sqrt(
+                (double)request.Direction.X * request.Direction.X +
+                (double)request.Direction.Y * request.Direction.Y);
+            if (directionLength <= 0d)
+            {
+                throw new InvalidDataException("Melee attack direction must not be zero.");
+            }
         }
 
-        var directionLength = Math.Sqrt(
-            (double)request.Direction.X * request.Direction.X +
-            (double)request.Direction.Y * request.Direction.Y);
-        if (directionLength <= 0d)
+        if (attack.Phase == MeleeAttackPhase.Idle &&
+            request.IsRequested &&
+            attack.CooldownRemaining <= 0f)
         {
-            throw new InvalidDataException("Melee attack direction must not be zero.");
+            request.IsRequested = false;
+            attack.CooldownRemaining = attack.CooldownSeconds;
+            attack.ActiveDirection = new Vector2(
+                (float)(request.Direction.X / directionLength),
+                (float)(request.Direction.Y / directionLength));
+
+            if (attack.WindupSeconds > 0f)
+            {
+                attack.Phase = MeleeAttackPhase.Windup;
+                attack.PhaseRemainingSeconds = attack.WindupSeconds;
+            }
+            else
+            {
+                EnterActivePhase(entity, position, faction, ref attack);
+            }
         }
 
-        if (attack.CooldownRemaining > 0f)
-        {
-            return;
-        }
+        AdvanceAttack(entity, position, faction, ref attack, _elapsedSeconds);
+    }
 
-        request.IsRequested = false;
-        attack.CooldownRemaining = attack.CooldownSeconds;
-        ApplyStrike(entity, position, faction, attack, request.Direction, directionLength);
+    private void AdvanceAttack(
+        Entity entity,
+        Vector2 position,
+        Faction faction,
+        ref MeleeAttackComponent attack,
+        float elapsedSeconds)
+    {
+        var remainingElapsed = elapsedSeconds;
+        while (attack.Phase != MeleeAttackPhase.Idle)
+        {
+            if (attack.PhaseRemainingSeconds > remainingElapsed)
+            {
+                attack.PhaseRemainingSeconds -= remainingElapsed;
+                return;
+            }
+
+            remainingElapsed -= attack.PhaseRemainingSeconds;
+            switch (attack.Phase)
+            {
+                case MeleeAttackPhase.Windup:
+                    EnterActivePhase(entity, position, faction, ref attack);
+                    break;
+                case MeleeAttackPhase.Active:
+                    attack.Phase = MeleeAttackPhase.Recovery;
+                    attack.PhaseRemainingSeconds = attack.RecoverySeconds;
+                    break;
+                case MeleeAttackPhase.Recovery:
+                    attack.Phase = MeleeAttackPhase.Idle;
+                    attack.PhaseRemainingSeconds = 0f;
+                    return;
+                default:
+                    throw new InvalidDataException("Melee attack phase is invalid.");
+            }
+
+        }
+    }
+
+    private void EnterActivePhase(
+        Entity entity,
+        Vector2 position,
+        Faction faction,
+        ref MeleeAttackComponent attack)
+    {
+        attack.Phase = MeleeAttackPhase.Active;
+        attack.PhaseRemainingSeconds = attack.ActiveSeconds;
+        ApplyStrike(entity, position, faction, attack, attack.ActiveDirection, directionLength: 1d);
     }
 
     private void ApplyStrike(
@@ -200,14 +263,42 @@ public sealed class MeleeAttackSystem
             !float.IsFinite(attack.HalfAngleRadians) ||
             !float.IsFinite(attack.CooldownSeconds) ||
             !float.IsFinite(attack.CooldownRemaining) ||
+            !float.IsFinite(attack.WindupSeconds) ||
+            !float.IsFinite(attack.ActiveSeconds) ||
+            !float.IsFinite(attack.RecoverySeconds) ||
+            !float.IsFinite(attack.PhaseRemainingSeconds) ||
+            !IsFinite(attack.ActiveDirection) ||
             attack.Damage <= 0f ||
             attack.Range <= 0f ||
             attack.HalfAngleRadians <= 0f ||
             attack.HalfAngleRadians > MathF.PI ||
             attack.CooldownSeconds < 0f ||
-            attack.CooldownRemaining < 0f)
+            attack.CooldownRemaining < 0f ||
+            attack.WindupSeconds < 0f ||
+            attack.ActiveSeconds <= 0f ||
+            attack.RecoverySeconds < 0f ||
+            attack.PhaseRemainingSeconds < 0f ||
+            !Enum.IsDefined(attack.Phase))
         {
-            throw new InvalidDataException("Melee attack configuration must contain valid damage, range, arc, and cooldown values.");
+            throw new InvalidDataException("Melee attack configuration and phase state must be valid.");
+        }
+
+        var activeDirectionLengthSquared =
+            (double)attack.ActiveDirection.X * attack.ActiveDirection.X +
+            (double)attack.ActiveDirection.Y * attack.ActiveDirection.Y;
+        var phaseDuration = attack.Phase switch
+        {
+            MeleeAttackPhase.Idle => 0f,
+            MeleeAttackPhase.Windup => attack.WindupSeconds,
+            MeleeAttackPhase.Active => attack.ActiveSeconds,
+            MeleeAttackPhase.Recovery => attack.RecoverySeconds,
+            _ => throw new InvalidDataException("Melee attack phase is invalid.")
+        };
+        if (attack.PhaseRemainingSeconds > phaseDuration ||
+            (attack.Phase != MeleeAttackPhase.Idle &&
+             Math.Abs(activeDirectionLengthSquared - 1d) > 0.001d))
+        {
+            throw new InvalidDataException("Melee attack phase timer or direction is outside its configured bounds.");
         }
     }
 

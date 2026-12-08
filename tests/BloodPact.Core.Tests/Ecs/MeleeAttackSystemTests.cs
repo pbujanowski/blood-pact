@@ -47,6 +47,43 @@ public sealed class MeleeAttackSystemTests
     }
 
     [Fact]
+    public void Update_WhenWindupExpires_DealsDamageOnceAndAdvancesThroughRecovery()
+    {
+        using var world = new GameplayWorld();
+        var attacker = CreateCombatEntity(
+            world,
+            Vector2.Zero,
+            Faction.Player,
+            addAttack: true,
+            requested: true,
+            direction: Vector2.UnitX,
+            windupSeconds: 0.1f);
+        var enemy = CreateCombatEntity(world, Vector2.UnitX, Faction.Enemy);
+        var system = new MeleeAttackSystem();
+
+        system.Update(world.Entities, elapsedSeconds: 0f);
+        Assert.Equal(MeleeAttackPhase.Windup, world.Entities.Get<MeleeAttackComponent>(attacker).Phase);
+        Assert.Equal(0f, world.Entities.Get<PendingDamageComponent>(enemy).Amount);
+
+        system.Update(world.Entities, elapsedSeconds: 0.05f);
+        Assert.Equal(0f, world.Entities.Get<PendingDamageComponent>(enemy).Amount);
+
+        system.Update(world.Entities, elapsedSeconds: 0.05f);
+        Assert.Equal(MeleeAttackPhase.Active, world.Entities.Get<MeleeAttackComponent>(attacker).Phase);
+        Assert.Equal(12f, world.Entities.Get<PendingDamageComponent>(enemy).Amount);
+
+        new DamageSystem().Update(world.Entities);
+        system.Update(world.Entities, elapsedSeconds: 0.05f);
+        Assert.Equal(0f, world.Entities.Get<PendingDamageComponent>(enemy).Amount);
+        Assert.Equal(MeleeAttackPhase.Active, world.Entities.Get<MeleeAttackComponent>(attacker).Phase);
+
+        system.Update(world.Entities, elapsedSeconds: 0.05f);
+        Assert.Equal(MeleeAttackPhase.Recovery, world.Entities.Get<MeleeAttackComponent>(attacker).Phase);
+        system.Update(world.Entities, elapsedSeconds: 0.2f);
+        Assert.Equal(MeleeAttackPhase.Idle, world.Entities.Get<MeleeAttackComponent>(attacker).Phase);
+    }
+
+    [Fact]
     public void Update_WhenTargetsAreOutsideArcOrNotHostile_LeavesThemUnaffected()
     {
         using var world = new GameplayWorld();
@@ -119,7 +156,8 @@ public sealed class MeleeAttackSystemTests
         bool addAttack = false,
         bool requested = false,
         Vector2 direction = default,
-        float cooldownRemaining = 0f)
+        float cooldownRemaining = 0f,
+        float windupSeconds = 0f)
     {
         var entity = world.Entities.Create(
             new PositionComponent { Value = position },
@@ -137,7 +175,10 @@ public sealed class MeleeAttackSystemTests
                     Range = 2f,
                     HalfAngleRadians = MathF.PI / 4f,
                     CooldownSeconds = 1f,
-                    CooldownRemaining = cooldownRemaining
+                    CooldownRemaining = cooldownRemaining,
+                    WindupSeconds = windupSeconds,
+                    ActiveSeconds = 0.1f,
+                    RecoverySeconds = 0.2f
                 });
             world.Entities.Add(
                 entity,

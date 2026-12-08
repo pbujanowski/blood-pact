@@ -54,7 +54,10 @@ public sealed class Game1 : Game
                 Damage = 20f,
                 Range = 2.5f,
                 HalfAngleRadians = MathF.PI / 4f,
-                CooldownSeconds = 0.45f
+                CooldownSeconds = 0.45f,
+                WindupSeconds = 0.08f,
+                ActiveSeconds = 0.12f,
+                RecoverySeconds = 0.18f
             },
             new MeleeAttackRequestComponent { Direction = NumericsVector2.UnitX },
             new DashComponent
@@ -154,6 +157,7 @@ public sealed class Game1 : Game
         var enemyPosition = _gameplayWorld.Entities.Get<PositionComponent>(_enemy).Value;
         var enemyHealth = _gameplayWorld.Entities.Get<HealthComponent>(_enemy);
         var isDashing = _gameplayWorld.Entities.Get<DashComponent>(_player).RemainingSeconds > 0f;
+        var playerAttack = _gameplayWorld.Entities.Get<MeleeAttackComponent>(_player);
         _mapRenderer?.Draw(
             _camera,
             playerPosition,
@@ -161,6 +165,7 @@ public sealed class Game1 : Game
             enemyHealth.Current,
             enemyHealth.Max,
             isDashing,
+            playerAttack,
             GraphicsDevice.Viewport);
         base.Draw(gameTime);
     }

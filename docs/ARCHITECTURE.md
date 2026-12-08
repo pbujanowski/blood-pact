@@ -26,7 +26,7 @@ BloodPact.sln
 - **Animation:** `AnimationSystem` maps top-down world velocity directly to one of eight screen-facing directions, preserves facing while idle, resets frames on state/direction changes, and advances looping idle/walk clips.
 - **Damage:** `DamageSystem` validates health and pending damage, subtracts damage without allowing negative health, then consumes the pending amount.
 - **Blood Pool:** `BloodPoolSystem` drains the configured resource amount per second and clamps it at zero. Blood Frenzy behavior at zero remains a later gameplay-system task.
-- **Melee Combat:** `MeleeAttackSystem` buffers requests during cooldown, snapshots valid targets, and queues damage for living opposing-faction entities within the configured directional arc and range.
+- **Melee Combat:** `MeleeAttackSystem` sequences wind-up, active, and recovery phases; buffers requests during cooldown; and queues one hit for living opposing-faction entities within the active directional arc and range. The Client renders a brief pixel slash during the active phase.
 - **Mist Dash:** `DashSystem` performs a timed directional burst, tracks cooldown and invulnerability duration, and lets `DamageSystem` consume hits received during invulnerability without reducing health.
 
 ## 3. Orthographic Top-Down Rendering (`BloodPact.Client`)
