@@ -40,9 +40,8 @@ BloodPact.sln
 - **Chunk Grid:** The world is divided into fixed-size chunks (e.g., `32x32` tiles per chunk).
 - **Chunk Data:** `ChunkData` stores chunk coordinates and 1,024 row-major tile IDs. `ChunkJsonSerializer` uses `System.Text.Json` and rejects malformed tile counts or negative IDs.
 - **Active Radius:** A `3x3` grid of chunks around the player's current chunk is kept active in memory.
-- **Async Loading/Unloading:**
-  - When the player crosses a chunk boundary, `ChunkStreamingSystem` queues distant chunks for serialization/unloading and asynchronously loads newly entered chunks from JSON/binary files.
-  - Entities belonging to unloaded chunks have their state serialized to a lightweight `ChunkStateCache` so killed enemies stay dead and dropped loot persists.
+- **Async Loading/Unloading:** `ChunkStreamingSystem` loads newly required chunks concurrently through `IChunkStore`. It loads first and saves departing chunks before changing the active set, retaining the current set if a load or save fails.
+- **Persistence:** `JsonChunkStore` stores files as `chunk_X_Y.json`. The initial `ChunkData` contract persists row-major tile IDs; entity and loot state persistence will extend this contract later.
 
 ## 5. Custom ECS-Driven UI System
 

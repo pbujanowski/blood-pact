@@ -14,10 +14,11 @@
 ### Phase 2: Chunk Streaming & Collision (Weeks 3–4)
 
 - [x] Define and test `ChunkData` JSON serialization for fixed-size `32x32` chunks.
-- [ ] Implement `ChunkStreamingSystem` with a `3x3` active grid and async loading/unloading.
+- [x] Implement and test `ChunkStreamingSystem` with a `3x3` active grid and async loading/unloading through `IChunkStore`.
 - [ ] Implement 2D Cartesian collision detection (Circle vs. AABB sliding collisions).
 - [ ] Add multi-directional character animation system (8-directional movement).
-- [ ] **Tests:** Unit tests for chunk boundary transitions, async loading state, and collision resolution.
+- [x] **Tests:** Cover chunk boundary transitions, negative coordinates, and load/save failure behavior.
+- [ ] **Tests:** Cover collision resolution.
 
 ### Phase 3: Real-Time Combat & Vampire Mechanics (Weeks 5–7)
 
