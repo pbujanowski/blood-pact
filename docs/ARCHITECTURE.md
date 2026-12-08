@@ -1,0 +1,49 @@
+# Technical Architecture Document (TDD) — Blood Pact
+
+## 1. Solution Structure
+
+```text
+BloodPact.sln
+├── src/
+│   ├── BloodPact.Core/           # Pure C# gameplay logic, ECS components/systems, math, data models (NO Graphics dependencies)
+│   ├── BloodPact.Client/         # MonoGame DesktopGL entry point, rendering, audio, input, asset loading
+│   └── BloodPact.Data/           # JSON schemas, localization, quest definitions, entity templates
+└── tests/
+    └── BloodPact.Core.Tests/     # xUnit unit & integration tests for all ECS systems and math
+```
+
+## 2. ECS Architecture (`BloodPact.Core`)
+
+- **World Management:** Managed via isolated `EcsWorld` instances (`GameplayWorld`, `UiWorld`).
+- **Core Component Categories:**
+  - *Spatial:* `PositionComponent` (World coordinates), `VelocityComponent`, `ColliderComponent` (2D AABB or Circle in world space).
+  - *Visual:* `SpriteComponent` (TextureKey, SourceRect, Origin, LayerOffset), `AnimationComponent` (CurrentState, FrameIndex, Timer).
+  - *Stats & RPG:* `AttributesComponent` (Strength, Dexterity, Vitality, BloodPotency, Occultism), `HealthComponent`, `BloodPoolComponent` (Current, Max, DecayRate), `ExperienceComponent`.
+  - *Combat & AI:* `CombatStatsComponent`, `AttackCooldownComponent`, `AiStateComponent` (Idle, Patrol, Chase, Attack, Staggered, Flee), `FactionComponent`.
+  - *World & Quests:* `ChunkMemberComponent`, `InteractableComponent`, `QuestLogComponent`.
+
+## 3. 2D Isometric Projection & Rendering (`BloodPact.Client`)
+
+- **Projection Type:** Classic Flat 2D Isometric (2:1 ratio, e.g., `64x32` base tile size). No Z-axis height physics.
+- **Coordinate Spaces:**
+  - **World Space (Cartesian 2D):** All physics, movement, distances, and hitboxes operate in standard 2D top-down Cartesian coordinates (`X, Y`). This keeps collision detection and AI pathfinding fast and simple.
+  - **Screen Space (Isometric):** Converted only during rendering and mouse picking via `IsoMath`:
+    - `ScreenX = (WorldX - WorldY) * (TileWidth / 2)`
+    - `ScreenY = (WorldX + WorldY) * (TileHeight / 2)`
+- **Depth Sorting (Painter's Algorithm):**
+  - Entities and map objects are sorted every frame before drawing based on their isometric depth: `Depth = WorldX + WorldY + LayerOffset`.
+  - Rendered using `SpriteBatch` with `SpriteSortMode.Deferred` after sorting a lightweight render-proxy list (zero allocations per frame via reusable buffers).
+
+## 4. Seamless World Streaming (Chunk System)
+
+- **Chunk Grid:** The world is divided into fixed-size chunks (e.g., `32x32` tiles per chunk).
+- **Active Radius:** A `3x3` grid of chunks around the player's current chunk is kept active in memory.
+- **Async Loading/Unloading:**
+  - When the player crosses a chunk boundary, `ChunkStreamingSystem` queues distant chunks for serialization/unloading and asynchronously loads newly entered chunks from JSON/binary files.
+  - Entities belonging to unloaded chunks have their state serialized to a lightweight `ChunkStateCache` so killed enemies stay dead and dropped loot persists.
+
+## 5. Custom ECS-Driven UI System
+
+- **Unified Architecture:** UI elements are ECS entities within a dedicated `UiWorld`.
+- **UI Components:** `UiTransformComponent` (Anchor, Offset, Size), `UiPanelComponent` (9-slice sprite data), `UiTextComponent`, `UiButtonComponent`, `UiFocusableComponent` (up/down/left/right neighbor links for seamless Gamepad/Keyboard navigation).
+- **Input Agnostic:** Mouse hover updates focus automatically; Gamepad D-Pad / Left Stick navigates via `UiFocusableComponent` links.

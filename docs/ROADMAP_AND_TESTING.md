@@ -1,0 +1,41 @@
+# Development Roadmap & Quality Assurance Strategy — Blood Pact
+
+## 1. Phased Implementation Plan (For AI Task Execution)
+
+### Phase 1: Core Foundation & Isometric Engine (Weeks 1–2)
+
+- [ ] Set up `.NET 10` solution (`BloodPact.Core`, `BloodPact.Client`, `BloodPact.Core.Tests`) with MonoGame DesktopGL.
+- [ ] Integrate ECS (`Arch`) and implement `IsoMath` (Cartesian <-> Isometric conversion + Depth Sorting).
+- [ ] Build `IInputService` supporting unified Keyboard/Mouse and Gamepad actions.
+- [ ] Render a static `32x32` isometric test map with camera follow and smooth zoom.
+- [ ] **Tests:** Unit tests for `IsoMath` coordinate round-tripping and depth sorting order.
+
+### Phase 2: Chunk Streaming & Collision (Weeks 3–4)
+
+- [ ] Implement `ChunkData` JSON serialization and `ChunkStreamingSystem` (`3x3` active grid).
+- [ ] Implement 2D Cartesian collision detection (Circle vs. AABB sliding collisions).
+- [ ] Add multi-directional character animation system (8-directional movement).
+- [ ] **Tests:** Unit tests for chunk boundary transitions, async loading state, and collision resolution.
+
+### Phase 3: Real-Time Combat & Vampire Mechanics (Weeks 5–7)
+
+- [ ] Implement `HealthComponent`, `BloodPoolComponent`, and `DamageSystem`.
+- [ ] Build real-time melee hitboxes, Mist Dash (with invulnerability frames), and `Feed` finisher on staggered enemies.
+- [ ] Implement basic Enemy AI (`Patrol` -> `Chase` -> `Attack` -> `Staggered`).
+- [ ] Implement Moon Phase cycle system affecting stats.
+- [ ] **Tests:** Comprehensive tests for damage calculation, blood drain, feeding recovery, and AI state transitions.
+
+### Phase 4: Custom ECS UI, RPG Stats & Quests (Weeks 8–10)
+
+- [ ] Build `UiWorld` with Panel, Text, Button, and Focus navigation (Gamepad + Mouse).
+- [ ] Implement HUD (Health orb, Blood orb, Moon phase indicator, Action bar).
+- [ ] Build Character Sheet (Attributes allocation) and Vampiric Power Tree UI.
+- [ ] Implement `QuestSystem` (Kill, Fetch, Explore objectives) and JSON-driven NPC dialogue.
+- [ ] **Tests:** Tests for XP leveling formulas, attribute modifiers, skill prerequisites, and quest state machines.
+
+## 2. Testing & Quality Standards (`BloodPact.Core.Tests`)
+
+- **Zero-Graphics Testability:** Because `BloodPact.Core` has zero dependency on MonoGame's `GraphicsDevice`, all ECS systems must be executed headlessly in `xUnit` tests by advancing `deltaTime` manually.
+- **Test Naming Convention:** `MethodOrSystem_StateUnderTest_ExpectedBehavior` (e.g., `BloodDrainSystem_WhenBloodPoolReachesZero_AppliesBloodFrenzyDebuff`).
+- **Determinism:** Use an injectable `IRandomProvider` (seeded RNG) in `BloodPact.Core` so combat crits, loot drops, and AI decisions are 100% deterministic and reproducible in unit tests.
+- **Cross-Platform CI:** Configure GitHub Actions to build and run `dotnet test` on both `ubuntu-latest` and `windows-latest` on every commit.
