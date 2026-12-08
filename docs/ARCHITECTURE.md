@@ -56,6 +56,7 @@ BloodPact.sln
 - **Unified Architecture:** UI elements are ECS entities within a dedicated `UiWorld`.
 - **UI Components:** `UiTransformComponent` (Anchor, Offset, Size, ComputedBounds, ZOrder, IsVisible), `UiPanelComponent`, `UiTextComponent`, `UiButtonComponent`, `UiBarComponent` (meters and circular orbs), `UiFocusableComponent` (up/down/left/right neighbor links for seamless Gamepad/Keyboard navigation), and `UiHudElementComponent`.
 - **UI Systems & HUD:** `UiLayoutSystem` resolves anchored bounds against the active viewport, `UiNavigationSystem` coordinates pointer hover/click with Gamepad/Keyboard directional focus, and `HudSyncSystem` mirrors live player vitals, ability cooldowns, Blood Frenzy, and Moon Phase state into the HUD created by `HudBuilder`.
+- **Progression UI:** `ProgressionMenuBuilder` creates ECS Character Sheet / Power Tree screens tagged with `UiScreenTagComponent`. `ProgressionMenuSystem` toggles them (C/K/Esc), syncs values from gameplay entities, and converts focused button clicks into `AttributeAllocationRequestComponent` / `PowerUnlockRequestComponent` requests. `ExperienceSystem` and `ProgressionSystem` (Core, headless-testable) grant XP on enemy death, level up, and apply attribute/power modifiers.
 - **Client Rendering:** `UiRenderer` and `PixelBitmapFont` render sorted `UiWorld` entities in screen space without per-frame heap allocations.
 
 ## 6. Input Abstraction

@@ -7,6 +7,7 @@ using BloodPact.Core.Ecs.Systems;
 using BloodPact.Core.Input;
 using BloodPact.Core.TopDown;
 using BloodPact.Core.Ui;
+using BloodPact.Core.Ui.Components;
 using BloodPact.Core.Ui.Systems;
 using Microsoft.Xna.Framework;
 using NumericsVector2 = System.Numerics.Vector2;
@@ -41,6 +42,7 @@ public sealed class Game1 : Game
     private readonly UiLayoutSystem _uiLayoutSystem = new();
     private readonly UiNavigationSystem _uiNavigationSystem = new();
     private readonly HudSyncSystem _hudSyncSystem = new();
+    private ProgressionMenuSystem? _progressionMenuSystem;
 
     private Entity _player;
     private TopDownMapRenderer? _mapRenderer;
@@ -74,6 +76,9 @@ public sealed class Game1 : Game
         CreateEnemy(new NumericsVector2(19.5f, 16f), new NumericsVector2(0f, 2.5f));
         CreateEnemy(new NumericsVector2(13f, 12f), new NumericsVector2(2.5f, 0f));
         HudBuilder.CreateHud(_uiWorld);
+        var characterSheet = ProgressionMenuBuilder.CreateCharacterSheet(_uiWorld);
+        var powerTree = ProgressionMenuBuilder.CreatePowerTree(_uiWorld);
+        _progressionMenuSystem = new ProgressionMenuSystem(characterSheet, powerTree);
 
         var playerPosition = _gameplayWorld.Entities.Get<PositionComponent>(_player).Value;
         var initialScreenPosition = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
@@ -95,54 +100,71 @@ public sealed class Game1 : Game
         var input = _inputService.Current;
         var world = _gameplayWorld.Entities;
 
-        _moonCycleSystem.Update(world, elapsedSeconds);
-        _bloodPoolSystem.Update(world, elapsedSeconds);
-        _bloodFrenzySystem.Update(world, elapsedSeconds);
-        _enemyAiSystem.Update(world, elapsedSeconds);
-
-        UpdatePlayerInput(world, input);
-
-        _dashSystem.Update(world, elapsedSeconds);
-
-        var playerDash = world.Get<DashComponent>(_player);
-        var playerIsDashing = playerDash.RemainingSeconds > 0f;
-        if (playerIsDashing)
+        var menuOpen = _progressionMenuSystem?.VisibleScreen != UiScreen.None;
+        if (!menuOpen)
         {
-            world.Set(_player, new VelocityComponent { Value = playerDash.Direction * playerDash.Speed });
+            _moonCycleSystem.Update(world, elapsedSeconds);
+            _bloodPoolSystem.Update(world, elapsedSeconds);
+            _bloodFrenzySystem.Update(world, elapsedSeconds);
+            _enemyAiSystem.Update(world, elapsedSeconds);
+
+            UpdatePlayerInput(world, input);
+
+            _dashSystem.Update(world, elapsedSeconds);
+
+            var playerDash = world.Get<DashComponent>(_player);
+            var playerIsDashing = playerDash.RemainingSeconds > 0f;
+            if (playerIsDashing)
+            {
+                world.Set(_player, new VelocityComponent { Value = playerDash.Direction * playerDash.Speed });
+            }
+
+            _animationSystem.Update(world, elapsedSeconds);
+
+            if (playerIsDashing)
+            {
+                world.Set(_player, new VelocityComponent());
+            }
+
+            _collisionSystem.Update(world, elapsedSeconds);
+            _movementSystem.Update(world, elapsedSeconds);
+
+            var playerPosition = ClampToMapBounds(world.Get<PositionComponent>(_player).Value);
+            world.Set(_player, new PositionComponent { Value = playerPosition });
+
+            _camera.AdjustZoom(
+                input.ZoomAxis * elapsedSeconds * 0.8f +
+                input.ZoomSteps * 0.12f);
+            var cameraTarget = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
+            _camera.Update(new Vector2(cameraTarget.X, cameraTarget.Y), elapsedSeconds);
+
+            _meleeAttackSystem.Update(world, elapsedSeconds);
+            _feedSystem.Update(world, elapsedSeconds);
+            _damageSystem.Update(world);
+            _staggerSystem.Update(world, elapsedSeconds);
+            _experienceSystem.Update(world, MoonCycleSystem.GetActiveModifiers(world).XpGainMultiplier);
+            _progressionSystem.Update(world);
         }
-
-        _animationSystem.Update(world, elapsedSeconds);
-
-        if (playerIsDashing)
+        else
         {
-            world.Set(_player, new VelocityComponent());
+            // Keep camera/zoom responsive while paused in menus.
+            var playerPosition = ClampToMapBounds(world.Get<PositionComponent>(_player).Value);
+            _camera.AdjustZoom(
+                input.ZoomAxis * elapsedSeconds * 0.8f +
+                input.ZoomSteps * 0.12f);
+            var cameraTarget = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
+            _camera.Update(new Vector2(cameraTarget.X, cameraTarget.Y), elapsedSeconds);
+            _progressionSystem.Update(world);
         }
-
-        _collisionSystem.Update(world, elapsedSeconds);
-        _movementSystem.Update(world, elapsedSeconds);
-
-        var playerPosition = ClampToMapBounds(world.Get<PositionComponent>(_player).Value);
-        world.Set(_player, new PositionComponent { Value = playerPosition });
-
-        _camera.AdjustZoom(
-            input.ZoomAxis * elapsedSeconds * 0.8f +
-            input.ZoomSteps * 0.12f);
-        var cameraTarget = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
-        _camera.Update(new Vector2(cameraTarget.X, cameraTarget.Y), elapsedSeconds);
-
-        _meleeAttackSystem.Update(world, elapsedSeconds);
-        _feedSystem.Update(world, elapsedSeconds);
-        _damageSystem.Update(world);
-        _staggerSystem.Update(world, elapsedSeconds);
-        _experienceSystem.Update(world, MoonCycleSystem.GetActiveModifiers(world).XpGainMultiplier);
-        _progressionSystem.Update(world);
 
         _hudSyncSystem.Update(_uiWorld.Entities, world, _player);
+        _progressionMenuSystem?.Update(_uiWorld.Entities, world, _player, input);
         _uiLayoutSystem.Update(
             _uiWorld.Entities,
             GraphicsDevice.Viewport.Width,
             GraphicsDevice.Viewport.Height);
         _uiNavigationSystem.Update(_uiWorld.Entities, input);
+        _progressionMenuSystem?.ConsumeClicks(_uiWorld.Entities, world, _player);
 
         base.Update(gameTime);
     }
@@ -210,35 +232,6 @@ public sealed class Game1 : Game
             world.Set(_player, feedRequest);
         }
 
-        // Temporary Phase 4 progression controls (will be replaced by character sheet / power tree UI).
-        if ((input.PressedActions & GameAction.ToggleCharacterSheet) != 0)
-        {
-            var request = world.Get<AttributeAllocationRequestComponent>(_player);
-            request.HasRequest = true;
-            request.Attribute = AttributeKind.Strength;
-            world.Set(_player, request);
-        }
-
-        if ((input.PressedActions & GameAction.TogglePowerTree) != 0)
-        {
-            var request = world.Get<PowerUnlockRequestComponent>(_player);
-            request.HasRequest = true;
-            request.Power = PickNextPower(world.Get<VampiricPowersComponent>(_player).UnlockedPowers);
-            world.Set(_player, request);
-        }
-    }
-
-    private static VampiricPowerFlags PickNextPower(VampiricPowerFlags unlocked)
-    {
-        foreach (var definition in ProgressionSystem.GetPowerDefinitions())
-        {
-            if ((unlocked & definition.Flag) == 0)
-            {
-                return definition.Flag;
-            }
-        }
-
-        return VampiricPowerFlags.BloodLance;
     }
 
     private Entity CreatePlayer(NumericsVector2 position)
