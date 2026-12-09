@@ -13,7 +13,8 @@ public enum HudElementRole : byte
     DashSlot,
     DashLabel,
     FeedSlot,
-    FeedLabel
+    FeedLabel,
+    ObjectiveText
 }
 
 public struct UiHudElementComponent

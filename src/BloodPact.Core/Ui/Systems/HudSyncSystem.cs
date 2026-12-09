@@ -45,6 +45,7 @@ public sealed class HudSyncSystem
 
     private bool _hasMoonPhase;
     private MoonPhase _moonPhase;
+    private string _objectiveText = "OBJECTIVE: -";
 
     public HudSyncSystem()
     {
@@ -164,6 +165,7 @@ public sealed class HudSyncSystem
         }
 
         _hasFrenzyState = _isFrenzyActive;
+        _objectiveText = BuildObjectiveText(gameplayWorld);
     }
 
     private void CheckStaggeredEnemy(Entity entity)
@@ -290,7 +292,50 @@ public sealed class HudSyncSystem
                 }
 
                 break;
+
+            case HudElementRole.ObjectiveText:
+                if (uiWorld.Has<UiTextComponent>(entity))
+                {
+                    uiWorld.Get<UiTextComponent>(entity).Text = _objectiveText;
+                }
+                break;
         }
+    }
+
+    private static string BuildObjectiveText(ArchWorld gameplayWorld)
+    {
+        QuestComponent? active = null;
+        QuestComponent? completed = null;
+        var query = new QueryDescription().WithAll<QuestComponent>();
+        gameplayWorld.Query(in query, (Entity _, ref QuestComponent quest) =>
+        {
+            if (quest.State == QuestState.Active && active is null)
+            {
+                active = quest;
+            }
+            else if (quest.State == QuestState.Completed && completed is null)
+            {
+                completed = quest;
+            }
+        });
+
+        var quest = active ?? completed;
+        if (quest is null)
+        {
+            return "OBJECTIVE: Explore Vesper";
+        }
+
+        var q = quest.Value;
+        var prefix = q.State == QuestState.Completed ? "TURN IN" : "OBJECTIVE";
+        var target = !string.IsNullOrWhiteSpace(q.TargetItemId) ? q.TargetItemId.Replace('_', ' ') : q.TargetFaction.ToString();
+        var detail = q.ObjectiveType switch
+        {
+            QuestObjectiveType.Kill => $"Slay {target} ({q.CurrentCount}/{q.RequiredCount})",
+            QuestObjectiveType.Fetch => $"Find {q.TargetItemId.Replace('_', ' ')} ({q.CurrentCount}/{q.RequiredCount})",
+            QuestObjectiveType.Explore => $"Reach objective ({q.CurrentCount}/{q.RequiredCount})",
+            _ => q.Title
+        };
+        return $"{prefix}: {detail}";
     }
 
     private static UiColor GetMoonColor(MoonPhase phase)

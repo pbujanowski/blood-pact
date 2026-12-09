@@ -206,6 +206,26 @@ public static class HudBuilder
             fillColor: new UiColor(154, 34, 62),
             HudElementRole.FeedSlot,
             HudElementRole.FeedLabel);
+
+        // Top-Center: objective prompt
+        world.Create(
+            new UiTransformComponent
+            {
+                Anchor = UiAnchor.TopCenter,
+                Offset = new Vector2(0f, 18f),
+                Size = new Vector2(720f, 22f),
+                ZOrder = 12,
+                IsVisible = true
+            },
+            new UiTextComponent
+            {
+                Text = "OBJECTIVE: -",
+                Color = new UiColor(232, 224, 210),
+                Scale = 1.2f,
+                CenterHorizontally = true,
+                CenterVertically = true
+            },
+            new UiHudElementComponent { Role = HudElementRole.ObjectiveText });
     }
 
     private static void CreateActionSlot(
