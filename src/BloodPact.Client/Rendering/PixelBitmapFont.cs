@@ -26,6 +26,7 @@ public sealed class PixelBitmapFont : IDisposable
             return Vector2.Zero;
         }
 
+        var s = GetPixelScale(scale);
         var maxLineChars = 0;
         var currentLineChars = 0;
         var lines = 1;
@@ -45,8 +46,8 @@ public sealed class PixelBitmapFont : IDisposable
         }
 
         maxLineChars = Math.Max(maxLineChars, currentLineChars);
-        var width = maxLineChars > 0 ? (maxLineChars * AdvanceX - 1) * scale : 0f;
-        var height = (lines * LineHeight - 2) * scale;
+        var width = maxLineChars > 0 ? (maxLineChars * AdvanceX - 1) * s : 0;
+        var height = (lines * LineHeight - 2) * s;
         return new Vector2(width, height);
     }
 
@@ -63,17 +64,17 @@ public sealed class PixelBitmapFont : IDisposable
             return;
         }
 
-        var cursorX = MathF.Round(position.X);
-        var cursorY = MathF.Round(position.Y);
+        var s = GetPixelScale(scale);
+        var cursorX = (int)MathF.Round(position.X);
+        var cursorY = (int)MathF.Round(position.Y);
         var startX = cursorX;
-        var pixelSize = Math.Max(1, (int)MathF.Round(scale));
 
         foreach (var ch in text)
         {
             if (ch == '\n')
             {
                 cursorX = startX;
-                cursorY += LineHeight * scale;
+                cursorY += LineHeight * s;
                 continue;
             }
 
@@ -89,20 +90,18 @@ public sealed class PixelBitmapFont : IDisposable
                         {
                             spriteBatch.Draw(
                                 _solidTexture,
-                                new Rectangle(
-                                    (int)MathF.Round(cursorX + col * scale),
-                                    (int)MathF.Round(cursorY + row * scale),
-                                    pixelSize,
-                                    pixelSize),
+                                new Rectangle(cursorX + col * s, cursorY + row * s, s, s),
                                 color);
                         }
                     }
                 }
             }
 
-            cursorX += AdvanceX * scale;
+            cursorX += AdvanceX * s;
         }
     }
+
+    public static int GetPixelScale(float scale) => Math.Max(1, (int)MathF.Round(scale));
 
     public void Dispose()
     {

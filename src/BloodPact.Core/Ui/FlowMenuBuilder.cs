@@ -41,13 +41,13 @@ public static class FlowMenuBuilder
         {
             Anchor = UiAnchor.Center,
             Offset = Vector2.Zero,
-            Size = new Vector2(520f, 360f),
+            Size = new Vector2(560f, 380f),
             ZOrder = 200,
             IsVisible = false
         });
 
         CreateText(world, UiScreen.MainMenu, "BLOOD PACT", UiAnchor.Center, new Vector2(0f, -130f), new Vector2(420f, 36f), 202, Accent, 3f, true);
-        CreateText(world, UiScreen.MainMenu, "A VAMPIRE ACTION RPG", UiAnchor.Center, new Vector2(0f, -92f), new Vector2(420f, 18f), 202, Muted, 1.2f, true);
+        CreateText(world, UiScreen.MainMenu, "A VAMPIRE ACTION RPG", UiAnchor.Center, new Vector2(0f, -92f), new Vector2(420f, 18f), 202, Muted, 2f, true);
 
         var newGame = CreateMenuButton(world, UiScreen.MainMenu, ActionNewGame, "NEW GAME",  -10f);
         var options = CreateMenuButton(world, UiScreen.MainMenu, ActionOptions, "OPTIONS",  40f);
@@ -57,7 +57,7 @@ public static class FlowMenuBuilder
         LinkVertical(world, options.Button, exit.Button);
         LinkVertical(world, exit.Button, newGame.Button);
 
-        CreateText(world, UiScreen.MainMenu, "ENTER/A: CONFIRM   MOUSE: CLICK", UiAnchor.Center, new Vector2(0f, 150f), new Vector2(420f, 16f), 202, Muted, 1f, true);
+        CreateText(world, UiScreen.MainMenu, "ENTER/A: CONFIRM   MOUSE: CLICK", UiAnchor.Center, new Vector2(0f, 150f), new Vector2(460f, 18f), 202, Muted, 2f, true);
         return new MenuUi(root, [newGame, options, exit]);
     }
 
@@ -69,7 +69,7 @@ public static class FlowMenuBuilder
         {
             Anchor = UiAnchor.Center,
             Offset = Vector2.Zero,
-            Size = new Vector2(460f, 340f),
+            Size = new Vector2(500f, 360f),
             ZOrder = 200,
             IsVisible = false
         });
@@ -85,7 +85,7 @@ public static class FlowMenuBuilder
         LinkVertical(world, main.Button, exit.Button);
         LinkVertical(world, exit.Button, resume.Button);
 
-        CreateText(world, UiScreen.PauseMenu, "ESC/START: RESUME", UiAnchor.Center, new Vector2(0f, 150f), new Vector2(320f, 16f), 202, Muted, 1f, true);
+        CreateText(world, UiScreen.PauseMenu, "ESC/START: RESUME", UiAnchor.Center, new Vector2(0f, 162f), new Vector2(360f, 18f), 202, Muted, 2f, true);
         return new MenuUi(root, [resume, options, main, exit]);
     }
 
@@ -97,15 +97,15 @@ public static class FlowMenuBuilder
         {
             Anchor = UiAnchor.Center,
             Offset = Vector2.Zero,
-            Size = new Vector2(720f, 470f),
+            Size = new Vector2(760f, 490f),
             ZOrder = 210,
             IsVisible = false
         });
 
         CreateText(world, UiScreen.OptionsMenu, "OPTIONS", UiAnchor.Center, new Vector2(0f, -200f), new Vector2(320f, 28f), 212, Accent, 2.5f, true);
-        CreateText(world, UiScreen.OptionsMenu, "AUDIO", UiAnchor.Center, new Vector2(-160f, -150f), new Vector2(220f, 18f), 212, Muted, 1.3f, true);
-        CreateText(world, UiScreen.OptionsMenu, "VIDEO", UiAnchor.Center, new Vector2(160f, -150f), new Vector2(220f, 18f), 212, Muted, 1.3f, true);
-        CreateText(world, UiScreen.OptionsMenu, "CONTROLS", UiAnchor.Center, new Vector2(-160f, 56f), new Vector2(220f, 18f), 212, Muted, 1.3f, true);
+        CreateText(world, UiScreen.OptionsMenu, "AUDIO", UiAnchor.Center, new Vector2(-160f, -150f), new Vector2(220f, 18f), 212, Muted, 2f, true);
+        CreateText(world, UiScreen.OptionsMenu, "VIDEO", UiAnchor.Center, new Vector2(160f, -150f), new Vector2(220f, 18f), 212, Muted, 2f, true);
+        CreateText(world, UiScreen.OptionsMenu, "CONTROLS", UiAnchor.Center, new Vector2(-160f, 56f), new Vector2(220f, 18f), 212, Muted, 2f, true);
 
         var master = CreateOptionRow(world, ActionOptMaster, "MASTER", -160f, -120f);
         var music = CreateOptionRow(world, ActionOptMusic, "MUSIC", -160f, -72f);
@@ -144,7 +144,7 @@ public static class FlowMenuBuilder
         LinkHorizontal(world, invertAim.Button, uiScale.Button);
         LinkHorizontal(world, vibration.Button, back.Button);
 
-        CreateText(world, UiScreen.OptionsMenu, "ENTER/A: CHANGE   ESC/B: BACK", UiAnchor.Center, new Vector2(0f, 228f), new Vector2(420f, 16f), 212, Muted, 1f, true);
+        CreateText(world, UiScreen.OptionsMenu, "ENTER/A: CHANGE   ESC/B: BACK", UiAnchor.Center, new Vector2(0f, 228f), new Vector2(460f, 18f), 212, Muted, 2f, true);
 
         return new OptionsMenuUi(
             root, back.Button, back.Label,
@@ -256,15 +256,15 @@ public static class FlowMenuBuilder
 
     private static (Entity Button, Entity Label) CreateOptionRow(ArchWorld world, string actionId, string label, float x, float y)
     {
-        var button = CreateButton(world, UiScreen.OptionsMenu, actionId, UiAnchor.Center, new Vector2(x, y), new Vector2(290f, 34f), 211);
-        var text = CreateText(world, UiScreen.OptionsMenu, label, UiAnchor.Center, new Vector2(x, y), new Vector2(280f, 20f), 212, Text, 1.1f, true);
+        var button = CreateButton(world, UiScreen.OptionsMenu, actionId, UiAnchor.Center, new Vector2(x, y), new Vector2(300f, 38f), 211);
+        var text = CreateText(world, UiScreen.OptionsMenu, label, UiAnchor.Center, new Vector2(x, y), new Vector2(292f, 22f), 212, Text, 2f, true);
         return (button, text);
     }
 
     private static MenuButtonUi CreateMenuButton(ArchWorld world, UiScreen screen, string actionId, string text, float y)
     {
-        var button = CreateButton(world, screen, actionId, UiAnchor.Center, new Vector2(0f, y), new Vector2(260f, 38f), 201);
-        var label = CreateText(world, screen, text, UiAnchor.Center, new Vector2(0f, y), new Vector2(260f, 22f), 202, Text, 1.4f, true);
+        var button = CreateButton(world, screen, actionId, UiAnchor.Center, new Vector2(0f, y), new Vector2(300f, 44f), 201);
+        var label = CreateText(world, screen, text, UiAnchor.Center, new Vector2(0f, y), new Vector2(300f, 24f), 202, Text, 2f, true);
         return new MenuButtonUi(actionId, button, label);
     }
 

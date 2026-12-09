@@ -39,7 +39,7 @@ public static class HudBuilder
             {
                 Text = "100/100",
                 Color = TextLight,
-                Scale = 1f,
+                Scale = 2f,
                 CenterHorizontally = true,
                 CenterVertically = true
             },
@@ -50,7 +50,7 @@ public static class HudBuilder
             {
                 Anchor = UiAnchor.BottomLeft,
                 Offset = new Vector2(20f, -94f),
-                Size = new Vector2(68f, 14f),
+                Size = new Vector2(68f, 18f),
                 ZOrder = 11,
                 IsVisible = true
             },
@@ -58,7 +58,7 @@ public static class HudBuilder
             {
                 Text = "HP",
                 Color = new UiColor(220, 140, 150),
-                Scale = 1.5f,
+                Scale = 2f,
                 CenterHorizontally = true,
                 CenterVertically = true
             },
@@ -87,7 +87,7 @@ public static class HudBuilder
             {
                 Text = "80/100",
                 Color = TextLight,
-                Scale = 1f,
+                Scale = 2f,
                 CenterHorizontally = true,
                 CenterVertically = true
             },
@@ -98,7 +98,7 @@ public static class HudBuilder
             {
                 Anchor = UiAnchor.BottomRight,
                 Offset = new Vector2(-20f, -94f),
-                Size = new Vector2(68f, 14f),
+                Size = new Vector2(68f, 18f),
                 ZOrder = 11,
                 IsVisible = true
             },
@@ -106,7 +106,7 @@ public static class HudBuilder
             {
                 Text = "BLOOD",
                 Color = new UiColor(200, 110, 130),
-                Scale = 1.5f,
+                Scale = 2f,
                 CenterHorizontally = true,
                 CenterVertically = true
             },
@@ -162,7 +162,7 @@ public static class HudBuilder
             {
                 Text = "WAXING",
                 Color = TextLight,
-                Scale = 1.5f,
+                Scale = 2f,
                 CenterHorizontally = true,
                 CenterVertically = true
             },
@@ -213,7 +213,7 @@ public static class HudBuilder
             {
                 Anchor = UiAnchor.TopCenter,
                 Offset = new Vector2(0f, 18f),
-                Size = new Vector2(720f, 22f),
+                Size = new Vector2(900f, 28f),
                 ZOrder = 12,
                 IsVisible = true
             },
@@ -221,7 +221,7 @@ public static class HudBuilder
             {
                 Text = "OBJECTIVE: -",
                 Color = new UiColor(232, 224, 210),
-                Scale = 1.2f,
+                Scale = 2f,
                 CenterHorizontally = true,
                 CenterVertically = true
             },
@@ -269,7 +269,7 @@ public static class HudBuilder
             {
                 Text = label,
                 Color = TextLight,
-                Scale = 1f,
+                Scale = 2f,
                 CenterHorizontally = true,
                 CenterVertically = true
             },

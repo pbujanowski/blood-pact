@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Arch.Core;
 using BloodPact.Core.Ui;
 using BloodPact.Core.Ui.Components;
@@ -246,26 +247,64 @@ public sealed class UiRenderer : IDisposable
         }
 
         var scale = Math.Max(1f, text.Scale);
-        var measured = _font.MeasureString(text.Text, scale);
+        var maxWidth = Math.Max(1, bounds.Width - 12);
+        var wrapped = WrapText(text.Text, maxWidth, scale);
+        var measured = _font.MeasureString(wrapped, scale);
         var x = text.CenterHorizontally
             ? bounds.X + (bounds.Width - measured.X) * 0.5f
-            : bounds.X + 4f;
+            : bounds.X + 6f;
         var y = text.CenterVertically
             ? bounds.Y + (bounds.Height - measured.Y) * 0.5f
-            : bounds.Y + 4f;
+            : bounds.Y + 6f;
 
-        _font.DrawString(
-            _spriteBatch,
-            text.Text,
-            new Vector2(x + 1f, y + 1f),
-            new Color(14, 10, 18, 220),
-            scale);
-        _font.DrawString(
-            _spriteBatch,
-            text.Text,
-            new Vector2(x, y),
-            ToXnaColor(text.Color),
-            scale);
+        var shadow = new Color(10, 8, 12, 230);
+        _font.DrawString(_spriteBatch, wrapped, new Vector2(x + 1f, y), shadow, scale);
+        _font.DrawString(_spriteBatch, wrapped, new Vector2(x - 1f, y), shadow, scale);
+        _font.DrawString(_spriteBatch, wrapped, new Vector2(x, y + 1f), shadow, scale);
+        _font.DrawString(_spriteBatch, wrapped, new Vector2(x, y - 1f), shadow, scale);
+        _font.DrawString(_spriteBatch, wrapped, new Vector2(x + 1f, y + 1f), shadow, scale);
+        _font.DrawString(_spriteBatch, wrapped, new Vector2(x, y), ToXnaColor(text.Color), scale);
+    }
+
+    private string WrapText(string text, int maxWidthPixels, float scale)
+    {
+        var pixelScale = PixelBitmapFont.GetPixelScale(scale);
+        var maxChars = Math.Max(8, (maxWidthPixels + pixelScale) / (PixelBitmapFont.AdvanceX * pixelScale));
+        var paragraphs = text.Replace("\r", string.Empty).Split('\n');
+        var lines = new List<string>(paragraphs.Length + 2);
+
+        foreach (var paragraph in paragraphs)
+        {
+            var words = paragraph.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0)
+            {
+                lines.Add(string.Empty);
+                continue;
+            }
+
+            var current = words[0];
+            for (var i = 1; i < words.Length; i++)
+            {
+                var word = words[i];
+                if (current.Length + 1 + word.Length <= maxChars)
+                {
+                    current += " " + word;
+                    continue;
+                }
+
+                lines.Add(current);
+                current = word;
+            }
+
+            while (current.Length > maxChars)
+            {
+                lines.Add(current[..maxChars]);
+                current = current[maxChars..];
+            }
+            lines.Add(current);
+        }
+
+        return string.Join("\n", lines);
     }
 
     private void DrawBorderedBox(Rectangle bounds, Color fillColor, Color borderColor, int borderThickness)
