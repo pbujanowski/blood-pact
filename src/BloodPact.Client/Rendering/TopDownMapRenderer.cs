@@ -1,7 +1,9 @@
 using Arch.Core;
+using BloodPact.Core.Content;
 using BloodPact.Core.Ecs.Components;
 using BloodPact.Core.Ecs.Systems;
 using BloodPact.Core.TopDown;
+using BloodPact.Core.World;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ArchWorld = Arch.Core.World;
@@ -11,7 +13,6 @@ namespace BloodPact.Client.Rendering;
 
 public sealed class TopDownMapRenderer : IDisposable
 {
-    private const int MapSize = 32;
     private const int TilePixels = 32;
     private const float ActorSpriteScale = 2f;
 
@@ -37,6 +38,7 @@ public sealed class TopDownMapRenderer : IDisposable
     private readonly QueryDescription _pickupQuery =
         new QueryDescription().WithAll<PositionComponent, QuestItemPickupComponent>();
     private readonly List<RenderProxy> _renderQueue = new();
+    private WorldMapDefinition? _worldMap;
     private readonly Comparison<RenderProxy> _depthComparison = (left, right) => left.Depth.CompareTo(right.Depth);
     private readonly ForEach _collectObstacle;
     private readonly ForEach _collectActor;
@@ -76,6 +78,16 @@ public sealed class TopDownMapRenderer : IDisposable
         _collectObstacle = CollectObstacle;
         _collectActor = CollectActor;
         _collectPickup = CollectPickup;
+    }
+
+    public void SetWorldMap(WorldMapDefinition? worldMap)
+    {
+        _worldMap = worldMap;
+    }
+
+    public (float MinX, float MinY, float MaxX, float MaxY) GetWorldBounds()
+    {
+        return _worldMap?.GetWorldBounds() ?? (0f, 0f, ChunkData.Width, ChunkData.Height);
     }
 
     public void Draw(
@@ -236,24 +248,52 @@ public sealed class TopDownMapRenderer : IDisposable
 
     private void DrawGroundTiles()
     {
-        for (var tileY = 0; tileY < MapSize; tileY++)
+        if (_worldMap is not null)
         {
-            for (var tileX = 0; tileX < MapSize; tileX++)
+            var bounds = _worldMap.GetWorldBounds();
+            var minX = (int)bounds.MinX;
+            var minY = (int)bounds.MinY;
+            var maxX = (int)bounds.MaxX;
+            var maxY = (int)bounds.MaxY;
+            for (var tileY = minY; tileY < maxY; tileY++)
+            {
+                for (var tileX = minX; tileX < maxX; tileX++)
+                {
+                    if (!_worldMap.TryGetTile(tileX, tileY, out var tileId))
+                    {
+                        continue;
+                    }
+
+                    var isPath = tileId == 1;
+                    var isStone = tileId == 2 || tileId == 4;
+                    var palette = isStone ? PathPalette : (isPath ? PathPalette : GrassPalette);
+                    var textureSet = isStone ? _pathTextures : (isPath ? _pathTextures : _grassTextures);
+                    var variationIndex = Math.Abs(tileX * 7 + tileY * 11) % palette.Length;
+                    var color = isStone ? new Color(96, 92, 102) : palette[variationIndex];
+                    if (tileId == 3) color = new Color(78, 58, 52);
+                    if (tileId == 4) color = new Color(90, 84, 96);
+                    var texture = textureSet[Math.Abs(tileX * 3 + tileY * 5) % textureSet.Length];
+                    var screenPosition = TopDownMath.WorldToScreen(new NumericsVector2(tileX, tileY), TileSize);
+                    _spriteBatch.Draw(texture, new Rectangle((int)screenPosition.X, (int)screenPosition.Y, TilePixels, TilePixels), color);
+                }
+            }
+            return;
+        }
+
+        const int mapSize = 32;
+        for (var tileY = 0; tileY < mapSize; tileY++)
+        {
+            for (var tileX = 0; tileX < mapSize; tileX++)
             {
                 var isPath = IsPathTile(tileX, tileY);
-                var tileIndex = tileX * 31 + tileY * 17;
-                var texture = isPath
-                    ? _pathTextures[tileIndex % _pathTextures.Length]
-                    : _grassTextures[tileIndex % _grassTextures.Length];
                 var palette = isPath ? PathPalette : GrassPalette;
-                var tileColor = palette[(tileX * 7 + tileY * 13) % palette.Length];
-                var destination = new Rectangle(
-                    tileX * TilePixels,
-                    tileY * TilePixels,
-                    TilePixels,
-                    TilePixels);
-
-                _spriteBatch.Draw(texture, destination, tileColor);
+                var textureSet = isPath ? _pathTextures : _grassTextures;
+                var variationIndex = (tileX * 7 + tileY * 11) % palette.Length;
+                var color = palette[variationIndex];
+                var texture = textureSet[(tileX * 3 + tileY * 5) % textureSet.Length];
+                var worldPosition = new NumericsVector2(tileX, tileY);
+                var screenPosition = TopDownMath.WorldToScreen(worldPosition, TileSize);
+                _spriteBatch.Draw(texture, new Rectangle((int)screenPosition.X, (int)screenPosition.Y, TilePixels, TilePixels), color);
             }
         }
     }
@@ -381,8 +421,9 @@ public sealed class TopDownMapRenderer : IDisposable
 
     private static bool IsPathTile(int tileX, int tileY)
     {
-        var verticalPath = tileY < MapSize / 2 && Math.Abs(tileX - MapSize / 2) <= 1;
-        var horizontalPath = tileX >= MapSize / 2 && Math.Abs(tileY - MapSize / 2) <= 1;
+        const int mapSize = 32;
+        var verticalPath = tileY < mapSize / 2 && Math.Abs(tileX - mapSize / 2) <= 1;
+        var horizontalPath = tileX >= mapSize / 2 && Math.Abs(tileY - mapSize / 2) <= 1;
         return verticalPath || horizontalPath;
     }
 

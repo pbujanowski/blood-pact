@@ -33,6 +33,7 @@ public static class ScenarioJsonLoader
         public List<PickupDto>? Pickups { get; set; }
         public List<QuestDto>? Quests { get; set; }
         public List<DialogueDto>? Dialogues { get; set; }
+        public WorldDto? World { get; set; }
 
         public ScenarioDefinition ToDefinition()
         {
@@ -46,6 +47,7 @@ public static class ScenarioJsonLoader
             var pickups = (Pickups ?? []).Select(p => p.ToDefinition()).ToList();
             var quests = (Quests ?? []).Select(q => q.ToDefinition()).ToList();
             var dialogues = (Dialogues ?? []).Select(d => d.ToDefinition()).ToList();
+            var world = World?.ToDefinition();
 
             EnsureUnique(enemies.Select(e => e.Id), "enemy");
             EnsureUnique(npcs.Select(n => n.Id), "npc");
@@ -78,6 +80,15 @@ public static class ScenarioJsonLoader
                     throw new InvalidDataException($"Dialogue '{dialogue.DialogueId}' references missing turn-in quest '{dialogue.TurnInQuestId}'.");
             }
 
+            if (world is not null)
+            {
+                var bounds = world.GetWorldBounds();
+                if (spawn.X < bounds.MinX || spawn.Y < bounds.MinY || spawn.X >= bounds.MaxX || spawn.Y >= bounds.MaxY)
+                {
+                    throw new InvalidDataException("Player spawn must be inside world bounds.");
+                }
+            }
+
             return new ScenarioDefinition(
                 name,
                 spawn,
@@ -89,7 +100,8 @@ public static class ScenarioJsonLoader
                 npcs,
                 pickups,
                 quests,
-                dialogues);
+                dialogues,
+                world);
         }
 
         private static void EnsureUnique(IEnumerable<string> ids, string kind)
@@ -282,6 +294,50 @@ public static class ScenarioJsonLoader
             if (string.IsNullOrWhiteSpace(ItemId)) throw new InvalidDataException($"Pickup '{Id}' item id must not be empty.");
             if (!Finite(X) || !Finite(Y)) throw new InvalidDataException($"Pickup '{Id}' position must be finite.");
             return new PickupDefinition(Id.Trim(), ItemId.Trim(), new Vector2(X, Y));
+        }
+    }
+
+    private sealed class WorldDto
+    {
+        public string? Name { get; set; }
+        public int ChunkWidth { get; set; } = BloodPact.Core.World.ChunkData.Width;
+        public int ChunkHeight { get; set; } = BloodPact.Core.World.ChunkData.Height;
+        public List<WorldChunkDto>? Chunks { get; set; }
+
+        public WorldMapDefinition ToDefinition()
+        {
+            if (ChunkWidth != BloodPact.Core.World.ChunkData.Width || ChunkHeight != BloodPact.Core.World.ChunkData.Height)
+                throw new InvalidDataException($"Only {BloodPact.Core.World.ChunkData.Width}x{BloodPact.Core.World.ChunkData.Height} chunks are supported.");
+            var chunks = (Chunks ?? []).Select(c => c.ToDefinition(ChunkWidth, ChunkHeight)).ToList();
+            if (chunks.Count == 0)
+                throw new InvalidDataException("World map must contain at least one chunk.");
+            var seen = new HashSet<(int X, int Y)>();
+            foreach (var chunk in chunks)
+            {
+                if (!seen.Add((chunk.X, chunk.Y)))
+                    throw new InvalidDataException($"Duplicate world chunk ({chunk.X},{chunk.Y}).");
+            }
+            return new WorldMapDefinition(string.IsNullOrWhiteSpace(Name) ? "Unnamed World" : Name.Trim(), ChunkWidth, ChunkHeight, chunks);
+        }
+    }
+
+    private sealed class WorldChunkDto
+    {
+        public int X { get; set; }
+        public int Y { get; set; }
+        public int[]? TileIds { get; set; }
+
+        public BloodPact.Core.World.ChunkData ToDefinition(int width, int height)
+        {
+            var expected = width * height;
+            if (TileIds is null || TileIds.Length != expected)
+                throw new InvalidDataException($"Chunk ({X},{Y}) must contain exactly {expected} tile IDs.");
+            for (var i = 0; i < TileIds.Length; i++)
+            {
+                if (TileIds[i] < 0)
+                    throw new InvalidDataException($"Chunk ({X},{Y}) contains a negative tile ID.");
+            }
+            return new BloodPact.Core.World.ChunkData(X, Y, TileIds.ToArray());
         }
     }
 

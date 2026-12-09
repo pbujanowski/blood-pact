@@ -320,6 +320,7 @@ public sealed class Game1 : Game
         _gameplayWorld = session.World;
         _player = session.Player;
         _dialogueSystem = session.DialogueSystem;
+        _mapRenderer?.SetWorldMap(scenario.World);
 
         var playerPosition = _gameplayWorld.Entities.Get<PositionComponent>(_player).Value;
         var initialScreenPosition = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
@@ -540,12 +541,14 @@ public sealed class Game1 : Game
         return previousDirection;
     }
 
-    private static NumericsVector2 ClampToMapBounds(NumericsVector2 position)
+    private NumericsVector2 ClampToMapBounds(NumericsVector2 position)
     {
-        return NumericsVector2.Clamp(
-            position,
-            NumericsVector2.Zero,
-            new NumericsVector2(31f, 31f));
+        var bounds = _mapRenderer?.GetWorldBounds() ?? (0f, 0f, 32f, 32f);
+        var min = new NumericsVector2(bounds.MinX + 0.5f, bounds.MinY + 0.5f);
+        var max = new NumericsVector2(bounds.MaxX - 0.5f, bounds.MaxY - 0.5f);
+        if (max.X < min.X) max.X = min.X;
+        if (max.Y < min.Y) max.Y = min.Y;
+        return NumericsVector2.Clamp(position, min, max);
     }
 
     private static InputFrame ScaleInputForUi(InputFrame input, float uiScale)

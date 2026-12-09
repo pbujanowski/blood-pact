@@ -15,7 +15,8 @@ public sealed record ScenarioDefinition(
     IReadOnlyList<NpcSpawnDefinition> Npcs,
     IReadOnlyList<PickupDefinition> Pickups,
     IReadOnlyList<QuestDefinition> Quests,
-    IReadOnlyList<DialogueDefinition> Dialogues);
+    IReadOnlyList<DialogueDefinition> Dialogues,
+    WorldMapDefinition? World = null);
 
 public sealed record ObstacleDefinition(
     Vector2 Position,
