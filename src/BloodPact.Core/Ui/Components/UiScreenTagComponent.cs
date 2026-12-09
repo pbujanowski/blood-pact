@@ -6,7 +6,10 @@ public enum UiScreen : byte
     CharacterSheet = 1,
     PowerTree = 2,
     QuestLog = 3,
-    Dialogue = 4
+    Dialogue = 4,
+    MainMenu = 5,
+    PauseMenu = 6,
+    OptionsMenu = 7
 }
 
 public struct UiScreenTagComponent

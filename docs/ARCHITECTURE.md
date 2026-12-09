@@ -67,9 +67,9 @@ BloodPact.sln
 - `InputFrame` contains world movement axes, keyboard/gamepad aim direction, optional pointer screen coordinates, held actions, and actions newly pressed this frame.
 - Keyboard and gamepad bindings follow the controls in the Game Design Document. Gameplay code consumes the input frame and never polls MonoGame devices directly.
 
-## 7. Planned App Flow & Settings (Phase 5)
+## 7. App Flow & Settings (Phase 5)
 
-- **App flow:** A small Core-owned state model will separate `MainMenu`, `Playing`, and `Paused`. Gameplay ECS systems update only in `Playing`; UI layout/navigation/rendering remain active in all states.
-- **Menus:** Main Menu and Pause Menu will be ECS UI screens (separate from in-world HUD/quest/progression screens) with keyboard/gamepad/mouse navigation via existing `UiNavigationSystem` and `GameAction` semantics.
-- **Options:** A Core `GameSettings` model (audio/video/controls) will be validated/clamped in Core and persisted through a Core interface (`ISettingsStore`) with a JSON implementation in the client/data layer. Client applies settings to MonoGame/audio/input adapters; Core never references MonoGame types.
-- **Session reset:** Starting a new game or returning to main menu will recreate/reset the gameplay world/session cleanly (no stale entities/input/UI state).
+- **App flow:** Core owns `GameFlowStateMachine` (`MainMenu`/`Playing`/`Paused`) and menu-screen state (`MainMenu`/`PauseMenu`/`Options`) with an options return target. Gameplay ECS systems update only while gameplay is active; UI layout/navigation/rendering remain active in all states.
+- **Menus:** Main Menu and Pause Menu are ECS UI screens (separate from in-world HUD/quest/progression screens) with keyboard/gamepad/mouse navigation via existing `UiNavigationSystem` and `GameAction` semantics.
+- **Options:** Core `GameSettings` (audio/video/controls) is validated/clamped in Core and serialized via Core JSON helpers. Client persists it through `ISettingsStore` (`JsonSettingsStore`) and applies settings to MonoGame (`GraphicsDeviceManager`, master volume) on startup/changes; Core has no MonoGame dependency.
+- **Session reset:** New Game / Return to Main Menu recreates the gameplay world/session and clears transient gameplay/UI state, avoiding stale entities/input.

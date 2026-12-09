@@ -31,7 +31,7 @@ public sealed class UiRenderer : IDisposable
         _collectItem = CollectItem;
     }
 
-    public void Draw(ArchWorld uiWorld)
+    public void Draw(ArchWorld uiWorld, float scale = 1f)
     {
         ArgumentNullException.ThrowIfNull(uiWorld);
 
@@ -48,7 +48,9 @@ public sealed class UiRenderer : IDisposable
 
         _renderItems.Sort(_zOrderComparison);
 
-        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
+        var uiScale = Math.Clamp(scale, 0.5f, 2f);
+        var transform = Matrix.CreateScale(uiScale, uiScale, 1f);
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, transformMatrix: transform);
 
         foreach (var item in _renderItems)
         {

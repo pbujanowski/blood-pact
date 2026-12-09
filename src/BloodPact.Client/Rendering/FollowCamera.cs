@@ -25,6 +25,12 @@ public sealed class FollowCamera
         _targetZoom = MathHelper.Clamp(_targetZoom + amount, MinimumZoom, MaximumZoom);
     }
 
+    public void SetZoom(float zoom)
+    {
+        _zoom = MathHelper.Clamp(zoom, MinimumZoom, MaximumZoom);
+        _targetZoom = _zoom;
+    }
+
     public void Update(Vector2 targetPosition, float elapsedSeconds)
     {
         var positionBlend = 1f - MathF.Exp(-FollowSharpness * elapsedSeconds);

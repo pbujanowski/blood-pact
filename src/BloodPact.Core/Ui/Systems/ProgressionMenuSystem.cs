@@ -32,6 +32,11 @@ public sealed class ProgressionMenuSystem
 
     public UiScreen VisibleScreen => _visibleScreen;
 
+    public void Hide()
+    {
+        _visibleScreen = UiScreen.None;
+    }
+
     public void Update(ArchWorld uiWorld, EcsWorld gameplayWorld, Entity player, InputFrame input)
     {
         ArgumentNullException.ThrowIfNull(uiWorld);
@@ -105,6 +110,10 @@ public sealed class ProgressionMenuSystem
         // Clear focus on hidden screens.
         uiWorld.Query(in _focusQuery, (Entity entity, ref UiTransformComponent t, ref UiFocusableComponent f, ref UiScreenTagComponent tag) =>
         {
+            if (tag.Screen is not (UiScreen.CharacterSheet or UiScreen.PowerTree))
+            {
+                return;
+            }
             if (tag.Screen != _visibleScreen || _visibleScreen == UiScreen.None)
             {
                 f.IsFocused = false;

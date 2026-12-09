@@ -1,12 +1,15 @@
 using Arch.Core;
 using BloodPact.Client.Input;
 using BloodPact.Client.Rendering;
+using BloodPact.Client.Settings;
+using BloodPact.Core.App;
 using BloodPact.Core.Ecs;
 using BloodPact.Core.Ecs.Components;
 using BloodPact.Core.Ecs.Systems;
 using BloodPact.Core.Input;
-using BloodPact.Core.TopDown;
 using BloodPact.Core.Quests;
+using BloodPact.Core.Settings;
+using BloodPact.Core.TopDown;
 using BloodPact.Core.Ui;
 using BloodPact.Core.Ui.Components;
 using BloodPact.Core.Ui.Systems;
@@ -24,7 +27,8 @@ public sealed class Game1 : Game
     private readonly GraphicsDeviceManager _graphics;
     private readonly MonoGameInputService _inputService = new();
     private readonly FollowCamera _camera = new();
-    private readonly GameplayWorld _gameplayWorld = new();
+    private readonly JsonSettingsStore _settingsStore = new(JsonSettingsStore.GetDefaultPath());
+    private GameplayWorld _gameplayWorld = new();
     private readonly UiWorld _uiWorld = new();
 
     private readonly MoonCycleSystem _moonCycleSystem = new();
@@ -48,8 +52,11 @@ public sealed class Game1 : Game
     private readonly HudSyncSystem _hudSyncSystem = new();
     private ProgressionMenuSystem? _progressionMenuSystem;
     private QuestDialogueUiSystem? _questDialogueUiSystem;
+    private FlowMenuSystem? _flowMenuSystem;
+    private GameFlowStateMachine _flow = new();
 
     private Entity _player;
+    private bool _hasSession;
     private TopDownMapRenderer? _mapRenderer;
     private UiRenderer? _uiRenderer;
 
@@ -69,34 +76,23 @@ public sealed class Game1 : Game
     {
         Window.Title = "Blood Pact";
 
-        _gameplayWorld.Entities.Create(new MoonCycleComponent
-        {
-            Phase = MoonPhase.Waxing,
-            PhaseDurationSeconds = 30f,
-            ElapsedInPhaseSeconds = 0f
-        });
-
-        SpawnStonePillars();
-        _player = CreatePlayer(new NumericsVector2(16f, 16f));
-        CreateEnemy(new NumericsVector2(19.5f, 16f), new NumericsVector2(0f, 2.5f));
-        CreateEnemy(new NumericsVector2(13f, 12f), new NumericsVector2(2.5f, 0f));
-        CreateNpc(new NumericsVector2(15.5f, 14.5f));
-        CreateQuests();
-
-        var dialogues = DialogueJsonLoader.Deserialize(SampleContent.DialoguesJson);
-        _dialogueSystem = new DialogueSystem(dialogues);
+        var settings = _settingsStore.Load();
+        _flow = new GameFlowStateMachine(settings);
+        ApplySettings(settings, applyWindowMode: true);
 
         HudBuilder.CreateHud(_uiWorld);
+        SetHudVisible(false);
         var characterSheet = ProgressionMenuBuilder.CreateCharacterSheet(_uiWorld);
         var powerTree = ProgressionMenuBuilder.CreatePowerTree(_uiWorld);
         _progressionMenuSystem = new ProgressionMenuSystem(characterSheet, powerTree);
         _questDialogueUiSystem = new QuestDialogueUiSystem(
             QuestDialogueUiBuilder.CreateQuestLog(_uiWorld),
             QuestDialogueUiBuilder.CreateDialogue(_uiWorld));
+        _flowMenuSystem = new FlowMenuSystem(
+            FlowMenuBuilder.CreateMainMenu(_uiWorld),
+            FlowMenuBuilder.CreatePauseMenu(_uiWorld),
+            FlowMenuBuilder.CreateOptionsMenu(_uiWorld));
 
-        var playerPosition = _gameplayWorld.Entities.Get<PositionComponent>(_player).Value;
-        var initialScreenPosition = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
-        _camera.SnapTo(new Vector2(initialScreenPosition.X, initialScreenPosition.Y));
         base.Initialize();
     }
 
@@ -112,8 +108,62 @@ public sealed class Game1 : Game
         _inputService.Update();
         var elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
         var input = _inputService.Current;
-        var world = _gameplayWorld.Entities;
 
+        var pausePressed = (input.PressedActions & GameAction.Pause) != 0;
+        var uiCancelPressed = (input.PressedActions & GameAction.UiCancel) != 0;
+        var inGameMenuOpen = _progressionMenuSystem?.VisibleScreen != UiScreen.None;
+        var dialogueActive = _hasSession && IsDialogueActive(_gameplayWorld.Entities);
+
+        if (_flow.State == GameFlowState.Playing && pausePressed && !inGameMenuOpen && !dialogueActive)
+        {
+            _flow.Pause();
+        }
+        else if (_flow.State == GameFlowState.Paused && _flow.ActiveMenu == MenuScreen.PauseMenu &&
+                 (pausePressed || uiCancelPressed))
+        {
+            _flow.Resume();
+        }
+
+        if (_flow.IsGameplayActive && _hasSession)
+        {
+            UpdateGameplay(elapsedSeconds, input);
+        }
+        else if (_hasSession)
+        {
+            // Keep camera/zoom/progression responsive when paused in-game menus.
+            UpdatePausedSession(elapsedSeconds, input);
+        }
+
+        _flowMenuSystem?.Update(_uiWorld.Entities, _flow, input);
+        var uiScale = _flow.Settings.Video.UiScalePercent / 100f;
+        var layoutWidth = GraphicsDevice.Viewport.Width / uiScale;
+        var layoutHeight = GraphicsDevice.Viewport.Height / uiScale;
+        _uiLayoutSystem.Update(_uiWorld.Entities, layoutWidth, layoutHeight);
+
+        var scaledInput = ScaleInputForUi(input, uiScale);
+        _uiNavigationSystem.Update(_uiWorld.Entities, scaledInput);
+
+        if (_flow.IsGameplayActive && _hasSession)
+        {
+            _progressionMenuSystem?.ConsumeClicks(_uiWorld.Entities, _gameplayWorld.Entities, _player);
+        }
+
+        var before = _flow.Settings;
+        var updated = _flowMenuSystem?.ConsumeClicks(_uiWorld.Entities, _flow) ?? before;
+        if (!ReferenceEquals(before, updated) && before != updated)
+        {
+            ApplySettings(updated, applyWindowMode: true);
+            SaveSettings(updated);
+        }
+
+        HandleFlowRequests();
+
+        base.Update(gameTime);
+    }
+
+    private void UpdateGameplay(float elapsedSeconds, InputFrame input)
+    {
+        var world = _gameplayWorld.Entities;
         var menuOpen = _progressionMenuSystem?.VisibleScreen != UiScreen.None;
         var dialogueActive = IsDialogueActive(world);
         var dialogueConsumedInput = false;
@@ -138,7 +188,6 @@ public sealed class Game1 : Game
             }
             else
             {
-                // Keep movement idle when an interact key was consumed by dialogue this frame.
                 world.Set(_player, new VelocityComponent());
             }
 
@@ -164,11 +213,7 @@ public sealed class Game1 : Game
             var playerPosition = ClampToMapBounds(world.Get<PositionComponent>(_player).Value);
             world.Set(_player, new PositionComponent { Value = playerPosition });
 
-            _camera.AdjustZoom(
-                input.ZoomAxis * elapsedSeconds * 0.8f +
-                input.ZoomSteps * 0.12f);
-            var cameraTarget = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
-            _camera.Update(new Vector2(cameraTarget.X, cameraTarget.Y), elapsedSeconds);
+            UpdateCamera(playerPosition, input, elapsedSeconds);
 
             _meleeAttackSystem.Update(world, elapsedSeconds);
             _feedSystem.Update(world, elapsedSeconds);
@@ -180,13 +225,8 @@ public sealed class Game1 : Game
         }
         else
         {
-            // Keep camera/zoom responsive while paused in menus/dialogue.
             var playerPosition = ClampToMapBounds(world.Get<PositionComponent>(_player).Value);
-            _camera.AdjustZoom(
-                input.ZoomAxis * elapsedSeconds * 0.8f +
-                input.ZoomSteps * 0.12f);
-            var cameraTarget = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
-            _camera.Update(new Vector2(cameraTarget.X, cameraTarget.Y), elapsedSeconds);
+            UpdateCamera(playerPosition, input, elapsedSeconds);
             _progressionSystem.Update(world);
         }
 
@@ -201,29 +241,159 @@ public sealed class Game1 : Game
             _player,
             !menuOpen && !dialogueActive && (input.PressedActions & GameAction.ToggleQuestLog) != 0,
             !menuOpen && !dialogueActive && (input.PressedActions & GameAction.UiCancel) != 0);
-        _uiLayoutSystem.Update(
-            _uiWorld.Entities,
-            GraphicsDevice.Viewport.Width,
-            GraphicsDevice.Viewport.Height);
-        _uiNavigationSystem.Update(_uiWorld.Entities, input);
-        if (!dialogueActive)
+    }
+
+    private void UpdatePausedSession(float elapsedSeconds, InputFrame input)
+    {
+        if (!_hasSession)
         {
-            _progressionMenuSystem?.ConsumeClicks(_uiWorld.Entities, world, _player);
+            SetHudVisible(false);
+            return;
         }
 
-        base.Update(gameTime);
+        var world = _gameplayWorld.Entities;
+        if (!world.IsAlive(_player) || !world.Has<PositionComponent>(_player))
+        {
+            return;
+        }
+
+        var playerPosition = ClampToMapBounds(world.Get<PositionComponent>(_player).Value);
+        UpdateCamera(playerPosition, input, elapsedSeconds);
+        _hudSyncSystem.Update(_uiWorld.Entities, world, _player);
+    }
+
+    private void UpdateCamera(NumericsVector2 playerPosition, InputFrame input, float elapsedSeconds)
+    {
+        _camera.AdjustZoom(input.ZoomAxis * elapsedSeconds * 0.8f + input.ZoomSteps * 0.12f);
+        var cameraTarget = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
+        _camera.Update(new Vector2(cameraTarget.X, cameraTarget.Y), elapsedSeconds);
+    }
+
+    private void HandleFlowRequests()
+    {
+        if (_flow.NewGameRequested)
+        {
+            _flow.ClearTransientRequests();
+            StartNewSession();
+        }
+
+        if (_flow.ReturnToMainMenuRequested)
+        {
+            _flow.ClearTransientRequests();
+            EndSessionToMainMenu();
+        }
+
+        if (_flow.ExitRequested)
+        {
+            Exit();
+        }
     }
 
     protected override void Draw(GameTime gameTime)
     {
         GraphicsDevice.Clear(new Color(20, 16, 24));
-        _mapRenderer?.Draw(
-            _camera,
-            _gameplayWorld.Entities,
-            GraphicsDevice.Viewport,
-            (float)gameTime.TotalGameTime.TotalSeconds);
-        _uiRenderer?.Draw(_uiWorld.Entities);
+
+        if (_hasSession)
+        {
+            _mapRenderer?.Draw(
+                _camera,
+                _gameplayWorld.Entities,
+                GraphicsDevice.Viewport,
+                (float)gameTime.TotalGameTime.TotalSeconds);
+        }
+
+        _uiRenderer?.Draw(_uiWorld.Entities, _flow.Settings.Video.UiScalePercent / 100f);
         base.Draw(gameTime);
+    }
+
+    private void StartNewSession()
+    {
+        ResetGameplayWorld();
+        _progressionMenuSystem?.Hide();
+        _questDialogueUiSystem?.Hide();
+        _hasSession = true;
+        SetHudVisible(true);
+
+        _gameplayWorld.Entities.Create(new MoonCycleComponent
+        {
+            Phase = MoonPhase.Waxing,
+            PhaseDurationSeconds = 30f,
+            ElapsedInPhaseSeconds = 0f
+        });
+
+        SpawnStonePillars();
+        _player = CreatePlayer(new NumericsVector2(16f, 16f));
+        CreateEnemy(new NumericsVector2(19.5f, 16f), new NumericsVector2(0f, 2.5f));
+        CreateEnemy(new NumericsVector2(13f, 12f), new NumericsVector2(2.5f, 0f));
+        CreateNpc(new NumericsVector2(15.5f, 14.5f));
+        CreateQuests();
+
+        var dialogues = DialogueJsonLoader.Deserialize(SampleContent.DialoguesJson);
+        _dialogueSystem = new DialogueSystem(dialogues);
+
+        var playerPosition = _gameplayWorld.Entities.Get<PositionComponent>(_player).Value;
+        var initialScreenPosition = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
+        _camera.SnapTo(new Vector2(initialScreenPosition.X, initialScreenPosition.Y));
+        _camera.SetZoom(1.5f);
+    }
+
+    private void EndSessionToMainMenu()
+    {
+        ResetGameplayWorld();
+        _dialogueSystem = null;
+        _player = default;
+        _hasSession = false;
+        SetHudVisible(false);
+        _progressionMenuSystem?.Hide();
+        _questDialogueUiSystem?.Hide();
+    }
+
+    private void SetHudVisible(bool visible)
+    {
+        var query = new QueryDescription().WithAll<UiTransformComponent, UiHudElementComponent>();
+        _uiWorld.Entities.Query(in query, (Entity _, ref UiTransformComponent transform, ref UiHudElementComponent __) =>
+        {
+            transform.IsVisible = visible;
+        });
+    }
+
+    private void ResetGameplayWorld()
+    {
+        _gameplayWorld.Dispose();
+        _gameplayWorld = new GameplayWorld();
+    }
+
+    private void ApplySettings(GameSettings settings, bool applyWindowMode)
+    {
+        var normalized = settings.Normalized();
+        _graphics.SynchronizeWithVerticalRetrace = normalized.Video.VSync;
+        _graphics.IsFullScreen = normalized.Video.Fullscreen;
+        var (width, height) = normalized.Video.ResolveSize();
+        _graphics.PreferredBackBufferWidth = width;
+        _graphics.PreferredBackBufferHeight = height;
+        if (applyWindowMode)
+        {
+            _graphics.ApplyChanges();
+        }
+
+        _inputService.InvertAimY = normalized.Controls.InvertAimY;
+
+        // Audio pipeline is not implemented yet; master volume is applied to MonoGame's global mixer.
+        Microsoft.Xna.Framework.Audio.SoundEffect.MasterVolume = normalized.Audio.Muted
+            ? 0f
+            : Math.Clamp(normalized.Audio.MasterVolume / 100f, 0f, 1f);
+    }
+
+    private void SaveSettings(GameSettings settings)
+    {
+        try
+        {
+            _settingsStore.Save(settings);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            // Keep running with in-memory settings if persistence fails.
+        }
     }
 
     private void UpdatePlayerInput(World world, InputFrame input)
@@ -587,6 +757,19 @@ public sealed class Game1 : Game
             position,
             NumericsVector2.Zero,
             new NumericsVector2(31f, 31f));
+    }
+
+    private static InputFrame ScaleInputForUi(InputFrame input, float uiScale)
+    {
+        if (MathF.Abs(uiScale - 1f) < 0.0001f)
+        {
+            return input;
+        }
+
+        return input with
+        {
+            PointerPosition = new NumericsVector2(input.PointerPosition.X / uiScale, input.PointerPosition.Y / uiScale)
+        };
     }
 
     protected override void UnloadContent()

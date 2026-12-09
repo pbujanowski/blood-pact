@@ -76,6 +76,11 @@ public sealed class QuestDialogueUiSystem
         }
     }
 
+    public void Hide()
+    {
+        _visible = UiScreen.None;
+    }
+
     private void SetVisibility(Entity entity)
     {
         var world = _uiWorld ?? throw new InvalidOperationException("Quest/dialogue UI query is not active.");

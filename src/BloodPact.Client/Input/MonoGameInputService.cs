@@ -11,6 +11,8 @@ public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.O
     private GameAction _previousActions;
     private int _previousScrollWheelValue;
 
+    public bool InvertAimY { get; set; }
+
     public InputFrame Current { get; private set; }
 
     public void Update()
@@ -33,13 +35,24 @@ public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.O
             movement = NumericsVector2.Normalize(movement);
         }
 
+        var aimYDown = (keyboard.IsKeyDown(Keys.Down) ? 1f : 0f) - (keyboard.IsKeyDown(Keys.Up) ? 1f : 0f);
+        if (InvertAimY)
+        {
+            aimYDown = -aimYDown;
+        }
+
         var aimDirection = new NumericsVector2(
             (keyboard.IsKeyDown(Keys.Right) ? 1f : 0f) - (keyboard.IsKeyDown(Keys.Left) ? 1f : 0f),
-            (keyboard.IsKeyDown(Keys.Down) ? 1f : 0f) - (keyboard.IsKeyDown(Keys.Up) ? 1f : 0f));
+            aimYDown);
 
         if (gamePad.IsConnected)
         {
-            aimDirection += ToScreenDirection(gamePad.ThumbSticks.Right);
+            var stickAim = ToScreenDirection(gamePad.ThumbSticks.Right);
+            if (InvertAimY)
+            {
+                stickAim.Y = -stickAim.Y;
+            }
+            aimDirection += stickAim;
         }
 
         if (aimDirection.LengthSquared() > 1f)
