@@ -47,6 +47,8 @@ public static class QuestJsonLoader
         public Faction TargetFaction { get; set; }
         public string? TargetId { get; set; }
         public float RewardXp { get; set; }
+        public string? PrerequisiteQuestId { get; set; }
+        public bool AutoActivate { get; set; }
 
         public QuestDefinition ToDefinition()
         {
@@ -79,7 +81,9 @@ public static class QuestJsonLoader
                 TargetRadius,
                 TargetFaction,
                 TargetId?.Trim() ?? string.Empty,
-                RewardXp);
+                RewardXp,
+                PrerequisiteQuestId?.Trim() ?? string.Empty,
+                AutoActivate);
         }
     }
 }

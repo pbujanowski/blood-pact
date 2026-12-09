@@ -125,7 +125,10 @@ public sealed class QuestDialogueUiSystem
             QuestState.TurnedIn => "TURNED IN",
             _ => string.Empty
         };
-        _questLineBuffer.Add($"{quest.Title} {quest.CurrentCount}/{quest.RequiredCount} {state}");
+        var suffix = quest.State == QuestState.Active && !string.IsNullOrWhiteSpace(quest.Description)
+            ? $" - {quest.Description}"
+            : string.Empty;
+        _questLineBuffer.Add($"{quest.Title} {quest.CurrentCount}/{quest.RequiredCount} {state}{suffix}");
     }
 
     private void SyncDialogue(ArchWorld uiWorld, EcsWorld gameplayWorld, Entity player)

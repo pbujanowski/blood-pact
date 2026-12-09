@@ -36,8 +36,9 @@ public static class ScenarioBootstrapper
             {
                 QuestId = quest.QuestId,
                 Title = quest.Title,
+                Description = quest.Description,
                 ObjectiveType = quest.ObjectiveType,
-                State = QuestState.NotStarted,
+                State = quest.AutoActivate ? QuestState.Active : QuestState.NotStarted,
                 RequiredCount = quest.RequiredCount,
                 CurrentCount = 0,
                 TargetPosition = quest.TargetPosition,
@@ -45,7 +46,9 @@ public static class ScenarioBootstrapper
                 TargetFaction = quest.TargetFaction,
                 TargetItemId = quest.TargetId,
                 RewardXp = quest.RewardXp,
-                RewardGranted = false
+                RewardGranted = false,
+                PrerequisiteQuestId = quest.PrerequisiteQuestId,
+                AutoActivate = quest.AutoActivate
             });
         }
 

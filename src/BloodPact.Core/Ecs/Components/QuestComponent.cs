@@ -21,6 +21,7 @@ public struct QuestComponent
 {
     public string QuestId;
     public string Title;
+    public string Description;
     public QuestObjectiveType ObjectiveType;
     public QuestState State;
     public int RequiredCount;
@@ -31,4 +32,6 @@ public struct QuestComponent
     public string TargetItemId;
     public float RewardXp;
     public bool RewardGranted;
+    public string PrerequisiteQuestId;
+    public bool AutoActivate;
 }

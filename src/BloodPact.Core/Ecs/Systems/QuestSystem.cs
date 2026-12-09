@@ -57,6 +57,7 @@ public sealed class QuestSystem
             world.Query(in _pickupQuery, _processPickup);
             world.Query(in _questQuery, _processExplore);
             world.Query(in _questQuery, _grantReward);
+            ActivatePrerequisiteUnlockedQuests(world);
         }
         finally
         {
@@ -78,6 +79,57 @@ public sealed class QuestSystem
         {
             if (quest.State == QuestState.NotStarted &&
                 string.Equals(quest.QuestId, questId, StringComparison.OrdinalIgnoreCase))
+            {
+                quest.State = QuestState.Active;
+            }
+        });
+    }
+
+    public static void TryTurnInById(ArchWorld world, string questId)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (string.IsNullOrWhiteSpace(questId))
+        {
+            return;
+        }
+
+        var query = new QueryDescription().WithAll<QuestComponent>();
+        world.Query(in query, (Entity _, ref QuestComponent quest) =>
+        {
+            if (quest.State == QuestState.Completed &&
+                string.Equals(quest.QuestId, questId, StringComparison.OrdinalIgnoreCase))
+            {
+                quest.State = QuestState.TurnedIn;
+            }
+        });
+    }
+
+    private static void ActivatePrerequisiteUnlockedQuests(ArchWorld world)
+    {
+        var completed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var query = new QueryDescription().WithAll<QuestComponent>();
+        world.Query(in query, (Entity _, ref QuestComponent quest) =>
+        {
+            if (quest.State is QuestState.Completed or QuestState.TurnedIn && !string.IsNullOrWhiteSpace(quest.QuestId))
+            {
+                completed.Add(quest.QuestId);
+            }
+        });
+
+        world.Query(in query, (Entity _, ref QuestComponent quest) =>
+        {
+            if (quest.State != QuestState.NotStarted)
+            {
+                return;
+            }
+
+            var hasPrereq = !string.IsNullOrWhiteSpace(quest.PrerequisiteQuestId);
+            if (!hasPrereq)
+            {
+                return;
+            }
+
+            if (completed.Contains(quest.PrerequisiteQuestId))
             {
                 quest.State = QuestState.Active;
             }
@@ -119,6 +171,11 @@ public sealed class QuestSystem
         if (quest.State == QuestState.Active && quest.CurrentCount >= quest.RequiredCount)
         {
             quest.State = QuestState.Completed;
+        }
+
+        if (quest.State == QuestState.NotStarted && quest.AutoActivate && string.IsNullOrWhiteSpace(quest.PrerequisiteQuestId))
+        {
+            quest.State = QuestState.Active;
         }
     }
 

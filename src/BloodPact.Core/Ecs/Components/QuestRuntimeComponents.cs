@@ -29,6 +29,7 @@ public struct DialogueSessionComponent
     public int LineCount;
     public string DialogueId;
     public string GrantsQuestId;
+    public string TurnInQuestId;
     public bool AdvanceRequested;
     public bool CloseRequested;
 }

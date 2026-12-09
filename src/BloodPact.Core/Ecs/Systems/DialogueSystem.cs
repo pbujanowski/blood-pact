@@ -54,7 +54,12 @@ public sealed class DialogueSystem
             if (session.LineIndex >= session.LineCount)
             {
                 var grant = session.GrantsQuestId;
+                var turnIn = session.TurnInQuestId;
                 session = default;
+                if (!string.IsNullOrWhiteSpace(turnIn))
+                {
+                    QuestSystem.TryTurnInById(world, turnIn);
+                }
                 if (!string.IsNullOrWhiteSpace(grant))
                 {
                     QuestSystem.ActivateById(world, grant);
@@ -120,6 +125,7 @@ public sealed class DialogueSystem
         session.LineIndex = 0;
         session.LineCount = dialogue.Lines.Count;
         session.GrantsQuestId = string.IsNullOrWhiteSpace(bestNpc.GrantsQuestId) ? dialogue.GrantsQuestId : bestNpc.GrantsQuestId;
+        session.TurnInQuestId = dialogue.TurnInQuestId;
         session.AdvanceRequested = false;
         session.CloseRequested = false;
     }

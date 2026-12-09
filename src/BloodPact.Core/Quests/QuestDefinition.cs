@@ -13,4 +13,6 @@ public sealed record QuestDefinition(
     float TargetRadius,
     Faction TargetFaction,
     string TargetId,
-    float RewardXp);
+    float RewardXp,
+    string PrerequisiteQuestId = "",
+    bool AutoActivate = false);

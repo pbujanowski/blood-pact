@@ -36,6 +36,7 @@ public static class DialogueJsonLoader
         public string? Speaker { get; set; }
         public List<string>? Lines { get; set; }
         public string? GrantsQuestId { get; set; }
+        public string? TurnInQuestId { get; set; }
 
         public DialogueDefinition ToDefinition()
         {
@@ -50,7 +51,8 @@ public static class DialogueJsonLoader
                 DialogueId.Trim(),
                 Speaker.Trim(),
                 Lines.Select(line => line.Trim()).ToArray(),
-                GrantsQuestId?.Trim() ?? string.Empty);
+                GrantsQuestId?.Trim() ?? string.Empty,
+                TurnInQuestId?.Trim() ?? string.Empty);
         }
     }
 }

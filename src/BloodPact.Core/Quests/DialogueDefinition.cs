@@ -4,4 +4,5 @@ public sealed record DialogueDefinition(
     string DialogueId,
     string Speaker,
     IReadOnlyList<string> Lines,
-    string GrantsQuestId);
+    string GrantsQuestId,
+    string TurnInQuestId = "");

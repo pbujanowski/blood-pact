@@ -53,6 +53,12 @@ public static class ScenarioJsonLoader
             var questIds = new HashSet<string>(quests.Select(q => q.QuestId), StringComparer.OrdinalIgnoreCase);
             var dialogueIds = new HashSet<string>(dialogues.Select(d => d.DialogueId), StringComparer.OrdinalIgnoreCase);
 
+            foreach (var quest in quests)
+            {
+                if (!string.IsNullOrWhiteSpace(quest.PrerequisiteQuestId) && !questIds.Contains(quest.PrerequisiteQuestId))
+                    throw new InvalidDataException($"Quest '{quest.QuestId}' references missing prerequisite quest '{quest.PrerequisiteQuestId}'.");
+            }
+
             foreach (var npc in npcs)
             {
                 if (!dialogueIds.Contains(npc.DialogueId))
@@ -65,6 +71,8 @@ public static class ScenarioJsonLoader
             {
                 if (!string.IsNullOrWhiteSpace(dialogue.GrantsQuestId) && !questIds.Contains(dialogue.GrantsQuestId))
                     throw new InvalidDataException($"Dialogue '{dialogue.DialogueId}' references missing quest '{dialogue.GrantsQuestId}'.");
+                if (!string.IsNullOrWhiteSpace(dialogue.TurnInQuestId) && !questIds.Contains(dialogue.TurnInQuestId))
+                    throw new InvalidDataException($"Dialogue '{dialogue.DialogueId}' references missing turn-in quest '{dialogue.TurnInQuestId}'.");
             }
 
             return new ScenarioDefinition(
@@ -217,6 +225,8 @@ public static class ScenarioJsonLoader
         public Faction TargetFaction { get; set; }
         public string? TargetId { get; set; }
         public float RewardXp { get; set; }
+        public string? PrerequisiteQuestId { get; set; }
+        public bool AutoActivate { get; set; }
 
         public QuestDefinition ToDefinition()
         {
@@ -231,7 +241,8 @@ public static class ScenarioJsonLoader
             if (ObjectiveType == QuestObjectiveType.Fetch && string.IsNullOrWhiteSpace(TargetId)) throw new InvalidDataException($"Quest '{QuestId}' fetch objective requires a target id.");
 
             return new QuestDefinition(QuestId.Trim(), Title.Trim(), Description?.Trim() ?? string.Empty, ObjectiveType, RequiredCount,
-                new Vector2(TargetX, TargetY), TargetRadius, TargetFaction, TargetId?.Trim() ?? string.Empty, RewardXp);
+                new Vector2(TargetX, TargetY), TargetRadius, TargetFaction, TargetId?.Trim() ?? string.Empty, RewardXp,
+                PrerequisiteQuestId?.Trim() ?? string.Empty, AutoActivate);
         }
     }
 
@@ -241,6 +252,7 @@ public static class ScenarioJsonLoader
         public string? Speaker { get; set; }
         public List<string>? Lines { get; set; }
         public string? GrantsQuestId { get; set; }
+        public string? TurnInQuestId { get; set; }
 
         public DialogueDefinition ToDefinition()
         {
@@ -248,7 +260,8 @@ public static class ScenarioJsonLoader
             if (string.IsNullOrWhiteSpace(Speaker)) throw new InvalidDataException($"Dialogue '{DialogueId}' must have a speaker.");
             if (Lines is null || Lines.Count == 0 || Lines.Any(string.IsNullOrWhiteSpace))
                 throw new InvalidDataException($"Dialogue '{DialogueId}' must contain at least one non-empty line.");
-            return new DialogueDefinition(DialogueId.Trim(), Speaker.Trim(), Lines.Select(line => line.Trim()).ToArray(), GrantsQuestId?.Trim() ?? string.Empty);
+            return new DialogueDefinition(DialogueId.Trim(), Speaker.Trim(), Lines.Select(line => line.Trim()).ToArray(),
+                GrantsQuestId?.Trim() ?? string.Empty, TurnInQuestId?.Trim() ?? string.Empty);
         }
     }
 
