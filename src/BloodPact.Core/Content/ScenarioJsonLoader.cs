@@ -31,6 +31,7 @@ public static class ScenarioJsonLoader
         public List<EnemyDto>? Enemies { get; set; }
         public List<NpcDto>? Npcs { get; set; }
         public List<PickupDto>? Pickups { get; set; }
+        public List<PropDto>? Props { get; set; }
         public List<QuestDto>? Quests { get; set; }
         public List<DialogueDto>? Dialogues { get; set; }
         public WorldDto? World { get; set; }
@@ -45,6 +46,7 @@ public static class ScenarioJsonLoader
             var enemies = (Enemies ?? []).Select(e => e.ToDefinition()).ToList();
             var npcs = (Npcs ?? []).Select(n => n.ToDefinition()).ToList();
             var pickups = (Pickups ?? []).Select(p => p.ToDefinition()).ToList();
+            var props = (Props ?? []).Select(p => p.ToDefinition()).ToList();
             var quests = (Quests ?? []).Select(q => q.ToDefinition()).ToList();
             var dialogues = (Dialogues ?? []).Select(d => d.ToDefinition()).ToList();
             var world = World?.ToDefinition();
@@ -52,6 +54,7 @@ public static class ScenarioJsonLoader
             EnsureUnique(enemies.Select(e => e.Id), "enemy");
             EnsureUnique(npcs.Select(n => n.Id), "npc");
             EnsureUnique(pickups.Select(p => p.Id), "pickup");
+            EnsureUnique(props.Select(p => p.Id), "prop");
             EnsureUnique(quests.Select(q => q.QuestId), "quest");
             EnsureUnique(dialogues.Select(d => d.DialogueId), "dialogue");
 
@@ -99,6 +102,7 @@ public static class ScenarioJsonLoader
                 enemies,
                 npcs,
                 pickups,
+                props,
                 quests,
                 dialogues,
                 world);
@@ -338,6 +342,25 @@ public static class ScenarioJsonLoader
                     throw new InvalidDataException($"Chunk ({X},{Y}) contains a negative tile ID.");
             }
             return new BloodPact.Core.World.ChunkData(X, Y, TileIds.ToArray());
+        }
+    }
+
+    private sealed class PropDto
+    {
+        public string? Id { get; set; }
+        public string? Kind { get; set; }
+        public float X { get; set; }
+        public float Y { get; set; }
+        public float HalfWidth { get; set; } = 0.5f;
+        public float HalfHeight { get; set; } = 0.5f;
+        public bool BlocksMovement { get; set; } = true;
+
+        public PropDefinition ToDefinition()
+        {
+            if (string.IsNullOrWhiteSpace(Id)) throw new InvalidDataException("Prop id must not be empty.");
+            if (!Finite(X) || !Finite(Y) || !Finite(HalfWidth) || !Finite(HalfHeight) || HalfWidth <= 0f || HalfHeight <= 0f)
+                throw new InvalidDataException($"Prop '{Id}' has invalid position/size.");
+            return new PropDefinition(Id.Trim(), (Kind ?? "prop").Trim(), new Vector2(X, Y), new Vector2(HalfWidth, HalfHeight), BlocksMovement);
         }
     }
 

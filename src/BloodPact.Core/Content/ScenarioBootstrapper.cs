@@ -30,6 +30,16 @@ public static class ScenarioBootstrapper
                 new AabbColliderComponent { HalfExtents = obstacle.HalfExtents });
         }
 
+        foreach (var prop in scenario.Props)
+        {
+            if (prop.BlocksMovement)
+            {
+                entities.Create(
+                    new PositionComponent { Value = prop.Position },
+                    new AabbColliderComponent { HalfExtents = prop.HalfExtents });
+            }
+        }
+
         foreach (var quest in scenario.Quests)
         {
             entities.Create(new QuestComponent

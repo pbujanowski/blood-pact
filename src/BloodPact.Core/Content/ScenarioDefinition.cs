@@ -14,6 +14,7 @@ public sealed record ScenarioDefinition(
     IReadOnlyList<EnemySpawnDefinition> Enemies,
     IReadOnlyList<NpcSpawnDefinition> Npcs,
     IReadOnlyList<PickupDefinition> Pickups,
+    IReadOnlyList<PropDefinition> Props,
     IReadOnlyList<QuestDefinition> Quests,
     IReadOnlyList<DialogueDefinition> Dialogues,
     WorldMapDefinition? World = null);
@@ -57,3 +58,10 @@ public sealed record PickupDefinition(
     string Id,
     string ItemId,
     Vector2 Position);
+
+public sealed record PropDefinition(
+    string Id,
+    string Kind,
+    Vector2 Position,
+    Vector2 HalfExtents,
+    bool BlocksMovement);
