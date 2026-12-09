@@ -8,6 +8,7 @@ using BloodPact.Core.Ecs.Components;
 using BloodPact.Core.Ecs.Systems;
 using BloodPact.Core.Input;
 using BloodPact.Core.Quests;
+using BloodPact.Core.Content;
 using BloodPact.Core.Settings;
 using BloodPact.Core.TopDown;
 using BloodPact.Core.Ui;
@@ -308,28 +309,17 @@ public sealed class Game1 : Game
 
     private void StartNewSession()
     {
-        ResetGameplayWorld();
+        _gameplayWorld.Dispose();
         _progressionMenuSystem?.Hide();
         _questDialogueUiSystem?.Hide();
         _hasSession = true;
         SetHudVisible(true);
 
-        _gameplayWorld.Entities.Create(new MoonCycleComponent
-        {
-            Phase = MoonPhase.Waxing,
-            PhaseDurationSeconds = 30f,
-            ElapsedInPhaseSeconds = 0f
-        });
-
-        SpawnStonePillars();
-        _player = CreatePlayer(new NumericsVector2(16f, 16f));
-        CreateEnemy(new NumericsVector2(19.5f, 16f), new NumericsVector2(0f, 2.5f));
-        CreateEnemy(new NumericsVector2(13f, 12f), new NumericsVector2(2.5f, 0f));
-        CreateNpc(new NumericsVector2(15.5f, 14.5f));
-        CreateQuests();
-
-        var dialogues = DialogueJsonLoader.Deserialize(SampleContent.DialoguesJson);
-        _dialogueSystem = new DialogueSystem(dialogues);
+        var scenario = ScenarioContentStore.LoadPrologueOrFallback();
+        var session = ScenarioBootstrapper.CreateSession(scenario);
+        _gameplayWorld = session.World;
+        _player = session.Player;
+        _dialogueSystem = session.DialogueSystem;
 
         var playerPosition = _gameplayWorld.Entities.Get<PositionComponent>(_player).Value;
         var initialScreenPosition = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
@@ -531,207 +521,6 @@ public sealed class Game1 : Game
             }
         });
         return near;
-    }
-
-    private Entity CreatePlayer(NumericsVector2 position)
-    {
-        return _gameplayWorld.Entities.Create(
-            new PositionComponent { Value = position },
-            new VelocityComponent(),
-            new CircleColliderComponent { Radius = 0.35f },
-            new AnimationComponent { State = AnimationState.Idle, Direction = Direction8.South },
-            new AnimationClipComponent
-            {
-                IdleFrameCount = CharacterSpriteAtlas.IdleFrameCount,
-                WalkFrameCount = CharacterSpriteAtlas.WalkFrameCount,
-                FrameDuration = 0.14f
-            },
-            new AttributesComponent
-            {
-                Strength = 5,
-                Dexterity = 4,
-                Vitality = 5,
-                BloodPotency = 4,
-                Occultism = 3,
-                UnspentPoints = 0
-            },
-            new CombatStatsComponent
-            {
-                BaseMaxHealth = 100f,
-                BaseMaxBlood = 100f,
-                BaseMeleeDamage = 20f,
-                BaseMoveSpeed = PlayerSpeed,
-                BaseDashCooldownSeconds = 0.8f,
-                BaseFeedBloodRestored = 35f
-            },
-            new ExperienceComponent
-            {
-                Level = 1,
-                CurrentXp = 0f,
-                XpToNextLevel = ExperienceSystem.CalculateXpToNextLevel(1),
-                PendingXp = 0f
-            },
-            new HealthComponent { Current = 100f, Max = 100f },
-            new BloodPoolComponent { Current = 80f, Max = 100f, DecayRate = 0.75f },
-            new BloodFrenzyComponent
-            {
-                MeleeDamageMultiplier = 1.35f,
-                HealthDrainPerSecond = 2f,
-                MinimumHealth = 1f
-            },
-            new PendingDamageComponent(),
-            new FactionComponent { Value = Faction.Player },
-            new MeleeAttackComponent
-            {
-                Damage = 20f,
-                Range = 2.5f,
-                HalfAngleRadians = MathF.PI / 4f,
-                CooldownSeconds = 0.45f,
-                WindupSeconds = 0.08f,
-                ActiveSeconds = 0.12f,
-                RecoverySeconds = 0.18f
-            },
-            new MeleeAttackRequestComponent { Direction = NumericsVector2.UnitX },
-            new DashComponent
-            {
-                Direction = NumericsVector2.UnitX,
-                Speed = 18f,
-                DurationSeconds = 0.16f,
-                CooldownSeconds = 0.8f,
-                InvulnerabilitySeconds = 0.16f
-            },
-            new InvulnerabilityComponent(),
-            new FeedComponent
-            {
-                Range = 2.2f,
-                BloodRestored = 35f,
-                HealthRestored = 20f,
-                InvulnerabilitySeconds = 0.4f,
-                RecoverySeconds = 0.35f
-            },
-            new FeedRequestComponent(),
-            new VampiricPowersComponent
-            {
-                AvailableSkillPoints = 0,
-                UnlockedPowers = VampiricPowerFlags.None,
-                ActivePowerCooldownSeconds = 8f,
-                ActivePowerCooldownRemaining = 0f,
-                ActivePowerBloodCost = 20f,
-                ActivePowerRadius = 2.5f,
-                ActivePowerDamage = 30f
-            },
-            new AttributeAllocationRequestComponent(),
-            new PowerUnlockRequestComponent(),
-            new DialogueSessionComponent());
-    }
-
-    private void CreateEnemy(NumericsVector2 homePosition, NumericsVector2 patrolOffset)
-    {
-        _gameplayWorld.Entities.Create(
-            new PositionComponent { Value = homePosition },
-            new VelocityComponent(),
-            new CircleColliderComponent { Radius = 0.35f },
-            new AnimationComponent { State = AnimationState.Idle, Direction = Direction8.South },
-            new AnimationClipComponent
-            {
-                IdleFrameCount = CharacterSpriteAtlas.IdleFrameCount,
-                WalkFrameCount = CharacterSpriteAtlas.WalkFrameCount,
-                FrameDuration = 0.16f
-            },
-            new HealthComponent { Current = 100f, Max = 100f },
-            new PendingDamageComponent(),
-            new FactionComponent { Value = Faction.Enemy },
-            new QuestKillTargetComponent { Faction = Faction.Enemy, Counted = false },
-            new MeleeAttackComponent
-            {
-                Damage = 10f,
-                Range = 1.6f,
-                HalfAngleRadians = MathF.PI / 3f,
-                CooldownSeconds = 1.2f,
-                WindupSeconds = 0.25f,
-                ActiveSeconds = 0.12f,
-                RecoverySeconds = 0.25f
-            },
-            new MeleeAttackRequestComponent { Direction = -NumericsVector2.UnitX },
-            new StaggerComponent
-            {
-                HealthThresholdFraction = 0.2f,
-                DurationSeconds = 5f
-            },
-            new XpRewardComponent { Amount = 60f },
-            new AiStateComponent
-            {
-                State = AiState.Patrol,
-                HomePosition = homePosition,
-                PatrolOffset = patrolOffset,
-                PatrolSpeed = 1.6f,
-                ChaseSpeed = 3.1f,
-                AggroRange = 6f,
-                LeashRange = 9f,
-                AttackRange = 1.3f,
-                PatrolForward = true
-            });
-    }
-
-    private void CreateNpc(NumericsVector2 position)
-    {
-        _gameplayWorld.Entities.Create(
-            new PositionComponent { Value = position },
-            new VelocityComponent(),
-            new CircleColliderComponent { Radius = 0.35f },
-            new AnimationComponent { State = AnimationState.Idle, Direction = Direction8.South },
-            new AnimationClipComponent
-            {
-                IdleFrameCount = CharacterSpriteAtlas.IdleFrameCount,
-                WalkFrameCount = CharacterSpriteAtlas.WalkFrameCount,
-                FrameDuration = 0.18f
-            },
-            new HealthComponent { Current = 100f, Max = 100f },
-            new FactionComponent { Value = Faction.Neutral },
-            new NpcDialogueComponent
-            {
-                DialogueId = "elder_intro",
-                Name = "Elder",
-                InteractRadius = 2.2f,
-                GrantsQuestId = "cull_hunters"
-            });
-    }
-
-    private void CreateQuests()
-    {
-        var quests = QuestJsonLoader.Deserialize(SampleContent.QuestsJson);
-        foreach (var quest in quests)
-        {
-            _gameplayWorld.Entities.Create(new QuestComponent
-            {
-                QuestId = quest.QuestId,
-                Title = quest.Title,
-                ObjectiveType = quest.ObjectiveType,
-                State = QuestState.NotStarted,
-                RequiredCount = quest.RequiredCount,
-                CurrentCount = 0,
-                TargetPosition = quest.TargetPosition,
-                TargetRadius = quest.TargetRadius,
-                TargetFaction = quest.TargetFaction,
-                TargetItemId = quest.TargetId,
-                RewardXp = quest.RewardXp,
-                RewardGranted = false
-            });
-        }
-    }
-
-    private void SpawnStonePillars()
-    {
-        var halfExtents = new NumericsVector2(0.5f, 0.5f);
-        _gameplayWorld.Entities.Create(
-            new PositionComponent { Value = new NumericsVector2(12f, 15f) },
-            new AabbColliderComponent { HalfExtents = halfExtents });
-        _gameplayWorld.Entities.Create(
-            new PositionComponent { Value = new NumericsVector2(21f, 13f) },
-            new AabbColliderComponent { HalfExtents = halfExtents });
-        _gameplayWorld.Entities.Create(
-            new PositionComponent { Value = new NumericsVector2(16f, 20f) },
-            new AabbColliderComponent { HalfExtents = halfExtents });
     }
 
     private static NumericsVector2 GetAttackDirection(

@@ -10,4 +10,10 @@
     <ProjectReference Include="..\BloodPact.Core\BloodPact.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="Content\prologue\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
 </Project>

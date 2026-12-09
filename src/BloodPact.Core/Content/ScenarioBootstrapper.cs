@@ -1,0 +1,233 @@
+using Arch.Core;
+using BloodPact.Core.Ecs;
+using BloodPact.Core.Ecs.Components;
+using BloodPact.Core.Ecs.Systems;
+using BloodPact.Core.Quests;
+using ArchWorld = Arch.Core.World;
+
+namespace BloodPact.Core.Content;
+
+public static class ScenarioBootstrapper
+{
+    public static BootstrapResult CreateSession(ScenarioDefinition scenario)
+    {
+        ArgumentNullException.ThrowIfNull(scenario);
+
+        var world = new GameplayWorld();
+        var entities = world.Entities;
+
+        entities.Create(new MoonCycleComponent
+        {
+            Phase = scenario.MoonPhase,
+            PhaseDurationSeconds = scenario.MoonPhaseDurationSeconds,
+            ElapsedInPhaseSeconds = scenario.MoonElapsedInPhaseSeconds
+        });
+
+        foreach (var obstacle in scenario.Obstacles)
+        {
+            entities.Create(
+                new PositionComponent { Value = obstacle.Position },
+                new AabbColliderComponent { HalfExtents = obstacle.HalfExtents });
+        }
+
+        foreach (var quest in scenario.Quests)
+        {
+            entities.Create(new QuestComponent
+            {
+                QuestId = quest.QuestId,
+                Title = quest.Title,
+                ObjectiveType = quest.ObjectiveType,
+                State = QuestState.NotStarted,
+                RequiredCount = quest.RequiredCount,
+                CurrentCount = 0,
+                TargetPosition = quest.TargetPosition,
+                TargetRadius = quest.TargetRadius,
+                TargetFaction = quest.TargetFaction,
+                TargetItemId = quest.TargetId,
+                RewardXp = quest.RewardXp,
+                RewardGranted = false
+            });
+        }
+
+        foreach (var npc in scenario.Npcs)
+        {
+            CreateNpc(entities, npc);
+        }
+
+        foreach (var enemy in scenario.Enemies)
+        {
+            CreateEnemy(entities, enemy);
+        }
+
+        var player = CreatePlayer(entities, scenario.PlayerSpawn);
+        var dialogueSystem = new DialogueSystem(scenario.Dialogues);
+        return new BootstrapResult(world, player, dialogueSystem);
+    }
+
+    private static Entity CreatePlayer(ArchWorld world, System.Numerics.Vector2 position)
+    {
+        const float playerSpeed = 4f;
+        return world.Create(
+            new PositionComponent { Value = position },
+            new VelocityComponent(),
+            new CircleColliderComponent { Radius = 0.35f },
+            new AnimationComponent { State = AnimationState.Idle, Direction = Direction8.South },
+            new AnimationClipComponent
+            {
+                IdleFrameCount = 1,
+                WalkFrameCount = 4,
+                FrameDuration = 0.14f
+            },
+            new AttributesComponent
+            {
+                Strength = 5,
+                Dexterity = 4,
+                Vitality = 5,
+                BloodPotency = 4,
+                Occultism = 3,
+                UnspentPoints = 0
+            },
+            new CombatStatsComponent
+            {
+                BaseMaxHealth = 100f,
+                BaseMaxBlood = 100f,
+                BaseMeleeDamage = 20f,
+                BaseMoveSpeed = playerSpeed,
+                BaseDashCooldownSeconds = 0.8f,
+                BaseFeedBloodRestored = 35f
+            },
+            new ExperienceComponent
+            {
+                Level = 1,
+                CurrentXp = 0f,
+                XpToNextLevel = ExperienceSystem.CalculateXpToNextLevel(1),
+                PendingXp = 0f
+            },
+            new HealthComponent { Current = 100f, Max = 100f },
+            new BloodPoolComponent { Current = 80f, Max = 100f, DecayRate = 0.75f },
+            new BloodFrenzyComponent
+            {
+                MeleeDamageMultiplier = 1.35f,
+                HealthDrainPerSecond = 2f,
+                MinimumHealth = 1f
+            },
+            new PendingDamageComponent(),
+            new FactionComponent { Value = Faction.Player },
+            new MeleeAttackComponent
+            {
+                Damage = 20f,
+                Range = 2.5f,
+                HalfAngleRadians = MathF.PI / 4f,
+                CooldownSeconds = 0.45f,
+                WindupSeconds = 0.08f,
+                ActiveSeconds = 0.12f,
+                RecoverySeconds = 0.18f
+            },
+            new MeleeAttackRequestComponent { Direction = System.Numerics.Vector2.UnitX },
+            new DashComponent
+            {
+                Direction = System.Numerics.Vector2.UnitX,
+                Speed = 18f,
+                DurationSeconds = 0.16f,
+                CooldownSeconds = 0.8f,
+                InvulnerabilitySeconds = 0.16f
+            },
+            new InvulnerabilityComponent(),
+            new FeedComponent
+            {
+                Range = 2.2f,
+                BloodRestored = 35f,
+                HealthRestored = 20f,
+                InvulnerabilitySeconds = 0.4f,
+                RecoverySeconds = 0.35f
+            },
+            new FeedRequestComponent(),
+            new VampiricPowersComponent
+            {
+                AvailableSkillPoints = 0,
+                UnlockedPowers = VampiricPowerFlags.None,
+                ActivePowerCooldownSeconds = 8f,
+                ActivePowerCooldownRemaining = 0f,
+                ActivePowerBloodCost = 20f,
+                ActivePowerRadius = 2.5f,
+                ActivePowerDamage = 30f
+            },
+            new AttributeAllocationRequestComponent(),
+            new PowerUnlockRequestComponent(),
+            new DialogueSessionComponent());
+    }
+
+    private static void CreateEnemy(ArchWorld world, EnemySpawnDefinition enemy)
+    {
+        world.Create(
+            new PositionComponent { Value = enemy.Position },
+            new VelocityComponent(),
+            new CircleColliderComponent { Radius = 0.35f },
+            new AnimationComponent { State = AnimationState.Idle, Direction = Direction8.South },
+            new AnimationClipComponent
+            {
+                IdleFrameCount = 1,
+                WalkFrameCount = 4,
+                FrameDuration = 0.16f
+            },
+            new HealthComponent { Current = enemy.MaxHealth, Max = enemy.MaxHealth },
+            new PendingDamageComponent(),
+            new FactionComponent { Value = enemy.Faction },
+            new QuestKillTargetComponent { Faction = enemy.Faction, Counted = false },
+            new MeleeAttackComponent
+            {
+                Damage = enemy.MeleeDamage,
+                Range = enemy.MeleeRange,
+                HalfAngleRadians = enemy.MeleeHalfAngleRadians,
+                CooldownSeconds = enemy.MeleeCooldownSeconds,
+                WindupSeconds = enemy.MeleeWindupSeconds,
+                ActiveSeconds = enemy.MeleeActiveSeconds,
+                RecoverySeconds = enemy.MeleeRecoverySeconds
+            },
+            new MeleeAttackRequestComponent { Direction = -System.Numerics.Vector2.UnitX },
+            new StaggerComponent
+            {
+                HealthThresholdFraction = enemy.StaggerHealthThresholdFraction,
+                DurationSeconds = enemy.StaggerDurationSeconds
+            },
+            new XpRewardComponent { Amount = enemy.XpReward },
+            new AiStateComponent
+            {
+                State = AiState.Patrol,
+                HomePosition = enemy.Position,
+                PatrolOffset = enemy.PatrolOffset,
+                PatrolSpeed = enemy.PatrolSpeed,
+                ChaseSpeed = enemy.ChaseSpeed,
+                AggroRange = enemy.AggroRange,
+                LeashRange = enemy.LeashRange,
+                AttackRange = enemy.AttackRange,
+                PatrolForward = true
+            });
+    }
+
+    private static void CreateNpc(ArchWorld world, NpcSpawnDefinition npc)
+    {
+        world.Create(
+            new PositionComponent { Value = npc.Position },
+            new VelocityComponent(),
+            new CircleColliderComponent { Radius = 0.35f },
+            new AnimationComponent { State = AnimationState.Idle, Direction = Direction8.South },
+            new AnimationClipComponent
+            {
+                IdleFrameCount = 1,
+                WalkFrameCount = 4,
+                FrameDuration = 0.18f
+            },
+            new HealthComponent { Current = 100f, Max = 100f },
+            new FactionComponent { Value = Faction.Neutral },
+            new NpcDialogueComponent
+            {
+                DialogueId = npc.DialogueId,
+                Name = npc.Name,
+                InteractRadius = npc.InteractRadius,
+                GrantsQuestId = npc.GrantsQuestId
+            });
+    }
+}
+
+public readonly record struct BootstrapResult(GameplayWorld World, Entity Player, DialogueSystem DialogueSystem);
