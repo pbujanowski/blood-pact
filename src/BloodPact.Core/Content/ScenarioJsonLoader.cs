@@ -30,6 +30,7 @@ public static class ScenarioJsonLoader
         public List<ObstacleDto>? Obstacles { get; set; }
         public List<EnemyDto>? Enemies { get; set; }
         public List<NpcDto>? Npcs { get; set; }
+        public List<PickupDto>? Pickups { get; set; }
         public List<QuestDto>? Quests { get; set; }
         public List<DialogueDto>? Dialogues { get; set; }
 
@@ -42,11 +43,13 @@ public static class ScenarioJsonLoader
             var obstacles = (Obstacles ?? []).Select(o => o.ToDefinition()).ToList();
             var enemies = (Enemies ?? []).Select(e => e.ToDefinition()).ToList();
             var npcs = (Npcs ?? []).Select(n => n.ToDefinition()).ToList();
+            var pickups = (Pickups ?? []).Select(p => p.ToDefinition()).ToList();
             var quests = (Quests ?? []).Select(q => q.ToDefinition()).ToList();
             var dialogues = (Dialogues ?? []).Select(d => d.ToDefinition()).ToList();
 
             EnsureUnique(enemies.Select(e => e.Id), "enemy");
             EnsureUnique(npcs.Select(n => n.Id), "npc");
+            EnsureUnique(pickups.Select(p => p.Id), "pickup");
             EnsureUnique(quests.Select(q => q.QuestId), "quest");
             EnsureUnique(dialogues.Select(d => d.DialogueId), "dialogue");
 
@@ -84,6 +87,7 @@ public static class ScenarioJsonLoader
                 obstacles,
                 enemies,
                 npcs,
+                pickups,
                 quests,
                 dialogues);
         }
@@ -262,6 +266,22 @@ public static class ScenarioJsonLoader
                 throw new InvalidDataException($"Dialogue '{DialogueId}' must contain at least one non-empty line.");
             return new DialogueDefinition(DialogueId.Trim(), Speaker.Trim(), Lines.Select(line => line.Trim()).ToArray(),
                 GrantsQuestId?.Trim() ?? string.Empty, TurnInQuestId?.Trim() ?? string.Empty);
+        }
+    }
+
+    private sealed class PickupDto
+    {
+        public string? Id { get; set; }
+        public string? ItemId { get; set; }
+        public float X { get; set; }
+        public float Y { get; set; }
+
+        public PickupDefinition ToDefinition()
+        {
+            if (string.IsNullOrWhiteSpace(Id)) throw new InvalidDataException("Pickup id must not be empty.");
+            if (string.IsNullOrWhiteSpace(ItemId)) throw new InvalidDataException($"Pickup '{Id}' item id must not be empty.");
+            if (!Finite(X) || !Finite(Y)) throw new InvalidDataException($"Pickup '{Id}' position must be finite.");
+            return new PickupDefinition(Id.Trim(), ItemId.Trim(), new Vector2(X, Y));
         }
     }
 

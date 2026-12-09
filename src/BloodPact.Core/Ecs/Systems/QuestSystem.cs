@@ -23,6 +23,8 @@ public sealed class QuestSystem
     private bool _hasPlayer;
     private int _updateInProgress;
     private Faction _pendingKillFaction;
+    private string _pendingKillTargetId = string.Empty;
+    private string _pendingKillArchetype = string.Empty;
     private string _pendingItemId = string.Empty;
     private bool _pendingPickupCollected;
 
@@ -194,6 +196,8 @@ public sealed class QuestSystem
         }
 
         _pendingKillFaction = target.Faction;
+        _pendingKillTargetId = target.TargetId ?? string.Empty;
+        _pendingKillArchetype = target.Archetype ?? string.Empty;
         world.Query(in _questQuery, _applyKillCredit);
         target.Counted = true;
     }
@@ -207,6 +211,12 @@ public sealed class QuestSystem
             return;
         }
         if (quest.TargetFaction != Faction.Neutral && _pendingKillFaction != quest.TargetFaction)
+        {
+            return;
+        }
+        if (!string.IsNullOrWhiteSpace(quest.TargetItemId) &&
+            !string.Equals(quest.TargetItemId, _pendingKillTargetId, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(quest.TargetItemId, _pendingKillArchetype, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }

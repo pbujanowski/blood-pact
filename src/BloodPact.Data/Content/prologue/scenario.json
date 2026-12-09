@@ -1,49 +1,154 @@
 {
-  "name": "Ashes of Vesper - Baseline",
-  "playerSpawn": { "x": 16, "y": 16 },
+  "name": "Ashes of Vesper - Prologue",
+  "playerSpawn": {
+    "x": 16,
+    "y": 16
+  },
   "moon": {
     "phase": "Waxing",
-    "phaseDurationSeconds": 30,
+    "phaseDurationSeconds": 45,
     "elapsedInPhaseSeconds": 0
   },
   "obstacles": [
-    { "x": 12, "y": 15, "halfWidth": 0.5, "halfHeight": 0.5 },
-    { "x": 21, "y": 13, "halfWidth": 0.5, "halfHeight": 0.5 },
-    { "x": 16, "y": 20, "halfWidth": 0.5, "halfHeight": 0.5 }
+    {
+      "x": 12,
+      "y": 15,
+      "halfWidth": 0.5,
+      "halfHeight": 0.5
+    },
+    {
+      "x": 21,
+      "y": 13,
+      "halfWidth": 0.5,
+      "halfHeight": 0.5
+    },
+    {
+      "x": 16,
+      "y": 20,
+      "halfWidth": 0.5,
+      "halfHeight": 0.5
+    },
+    {
+      "x": 9,
+      "y": 22,
+      "halfWidth": 0.5,
+      "halfHeight": 0.5
+    },
+    {
+      "x": 25,
+      "y": 10,
+      "halfWidth": 0.5,
+      "halfHeight": 0.5
+    }
   ],
   "enemies": [
+    {
+      "id": "ghoul_1",
+      "archetype": "feral_ghoul",
+      "faction": "Enemy",
+      "x": 14,
+      "y": 22,
+      "patrolOffsetX": 1.5,
+      "patrolOffsetY": 0,
+      "maxHealth": 55,
+      "meleeDamage": 7,
+      "meleeRange": 1.3,
+      "meleeHalfAngleRadians": 1.0,
+      "meleeCooldownSeconds": 0.9,
+      "meleeWindupSeconds": 0.18,
+      "meleeActiveSeconds": 0.1,
+      "meleeRecoverySeconds": 0.2,
+      "staggerHealthThresholdFraction": 0.25,
+      "staggerDurationSeconds": 4,
+      "xpReward": 25,
+      "patrolSpeed": 2.0,
+      "chaseSpeed": 3.0,
+      "aggroRange": 5.0,
+      "leashRange": 8.0,
+      "attackRange": 1.1
+    },
+    {
+      "id": "ghoul_2",
+      "archetype": "feral_ghoul",
+      "faction": "Enemy",
+      "x": 18,
+      "y": 23,
+      "patrolOffsetX": -1.5,
+      "patrolOffsetY": 0,
+      "maxHealth": 55,
+      "meleeDamage": 7,
+      "meleeRange": 1.3,
+      "meleeHalfAngleRadians": 1.0,
+      "meleeCooldownSeconds": 0.9,
+      "meleeWindupSeconds": 0.18,
+      "meleeActiveSeconds": 0.1,
+      "meleeRecoverySeconds": 0.2,
+      "staggerHealthThresholdFraction": 0.25,
+      "staggerDurationSeconds": 4,
+      "xpReward": 25,
+      "patrolSpeed": 2.0,
+      "chaseSpeed": 3.0,
+      "aggroRange": 5.0,
+      "leashRange": 8.0,
+      "attackRange": 1.1
+    },
+    {
+      "id": "ghoul_3",
+      "archetype": "feral_ghoul",
+      "faction": "Enemy",
+      "x": 16,
+      "y": 25,
+      "patrolOffsetX": 0,
+      "patrolOffsetY": -1.5,
+      "maxHealth": 55,
+      "meleeDamage": 7,
+      "meleeRange": 1.3,
+      "meleeHalfAngleRadians": 1.0,
+      "meleeCooldownSeconds": 0.9,
+      "meleeWindupSeconds": 0.18,
+      "meleeActiveSeconds": 0.1,
+      "meleeRecoverySeconds": 0.2,
+      "staggerHealthThresholdFraction": 0.25,
+      "staggerDurationSeconds": 4,
+      "xpReward": 25,
+      "patrolSpeed": 2.0,
+      "chaseSpeed": 3.0,
+      "aggroRange": 5.0,
+      "leashRange": 8.0,
+      "attackRange": 1.1
+    },
+    {
+      "id": "hound_1",
+      "archetype": "grave_hound",
+      "faction": "Enemy",
+      "x": 20,
+      "y": 21,
+      "patrolOffsetX": -2.0,
+      "patrolOffsetY": 0.5,
+      "maxHealth": 40,
+      "meleeDamage": 8,
+      "meleeRange": 1.4,
+      "meleeHalfAngleRadians": 0.9,
+      "meleeCooldownSeconds": 0.8,
+      "meleeWindupSeconds": 0.12,
+      "meleeActiveSeconds": 0.1,
+      "meleeRecoverySeconds": 0.18,
+      "staggerHealthThresholdFraction": 0.2,
+      "staggerDurationSeconds": 4,
+      "xpReward": 30,
+      "patrolSpeed": 2.8,
+      "chaseSpeed": 4.2,
+      "aggroRange": 7.0,
+      "leashRange": 10.0,
+      "attackRange": 1.2
+    },
     {
       "id": "hunter_1",
       "archetype": "witch_hunter",
       "faction": "Enemy",
-      "x": 19.5,
-      "y": 16,
-      "patrolOffsetX": 0,
-      "patrolOffsetY": 2.5,
-      "maxHealth": 100,
-      "meleeDamage": 10,
-      "meleeRange": 1.6,
-      "meleeHalfAngleRadians": 1.0471976,
-      "meleeCooldownSeconds": 1.2,
-      "meleeWindupSeconds": 0.25,
-      "meleeActiveSeconds": 0.12,
-      "meleeRecoverySeconds": 0.25,
-      "staggerHealthThresholdFraction": 0.2,
-      "staggerDurationSeconds": 5,
-      "xpReward": 60,
-      "patrolSpeed": 1.6,
-      "chaseSpeed": 3.1,
-      "aggroRange": 6,
-      "leashRange": 9,
-      "attackRange": 1.3
-    },
-    {
-      "id": "hunter_2",
-      "archetype": "witch_hunter",
-      "faction": "Enemy",
-      "x": 13,
+      "x": 10,
       "y": 12,
-      "patrolOffsetX": 2.5,
+      "patrolOffsetX": 2.0,
       "patrolOffsetY": 0,
       "maxHealth": 100,
       "meleeDamage": 10,
@@ -58,54 +163,224 @@
       "xpReward": 60,
       "patrolSpeed": 1.6,
       "chaseSpeed": 3.1,
-      "aggroRange": 6,
-      "leashRange": 9,
+      "aggroRange": 6.0,
+      "leashRange": 9.0,
       "attackRange": 1.3
+    },
+    {
+      "id": "hunter_2",
+      "archetype": "witch_hunter",
+      "faction": "Enemy",
+      "x": 8,
+      "y": 15,
+      "patrolOffsetX": 0,
+      "patrolOffsetY": 2.0,
+      "maxHealth": 100,
+      "meleeDamage": 10,
+      "meleeRange": 1.6,
+      "meleeHalfAngleRadians": 1.0471976,
+      "meleeCooldownSeconds": 1.2,
+      "meleeWindupSeconds": 0.25,
+      "meleeActiveSeconds": 0.12,
+      "meleeRecoverySeconds": 0.25,
+      "staggerHealthThresholdFraction": 0.2,
+      "staggerDurationSeconds": 5,
+      "xpReward": 60,
+      "patrolSpeed": 1.6,
+      "chaseSpeed": 3.1,
+      "aggroRange": 6.0,
+      "leashRange": 9.0,
+      "attackRange": 1.3
+    },
+    {
+      "id": "hunter_3",
+      "archetype": "witch_hunter",
+      "faction": "Enemy",
+      "x": 22,
+      "y": 14,
+      "patrolOffsetX": 0,
+      "patrolOffsetY": 2.0,
+      "maxHealth": 100,
+      "meleeDamage": 10,
+      "meleeRange": 1.6,
+      "meleeHalfAngleRadians": 1.0471976,
+      "meleeCooldownSeconds": 1.2,
+      "meleeWindupSeconds": 0.25,
+      "meleeActiveSeconds": 0.12,
+      "meleeRecoverySeconds": 0.25,
+      "staggerHealthThresholdFraction": 0.2,
+      "staggerDurationSeconds": 5,
+      "xpReward": 60,
+      "patrolSpeed": 1.6,
+      "chaseSpeed": 3.1,
+      "aggroRange": 6.0,
+      "leashRange": 9.0,
+      "attackRange": 1.3
+    },
+    {
+      "id": "huntmaster_varr",
+      "archetype": "huntmaster_varr",
+      "faction": "Enemy",
+      "x": 16,
+      "y": 7,
+      "patrolOffsetX": 1.0,
+      "patrolOffsetY": 0,
+      "maxHealth": 220,
+      "meleeDamage": 18,
+      "meleeRange": 1.8,
+      "meleeHalfAngleRadians": 1.0471976,
+      "meleeCooldownSeconds": 1.0,
+      "meleeWindupSeconds": 0.22,
+      "meleeActiveSeconds": 0.14,
+      "meleeRecoverySeconds": 0.24,
+      "staggerHealthThresholdFraction": 0.15,
+      "staggerDurationSeconds": 5,
+      "xpReward": 180,
+      "patrolSpeed": 1.8,
+      "chaseSpeed": 3.4,
+      "aggroRange": 8.0,
+      "leashRange": 12.0,
+      "attackRange": 1.5
     }
   ],
   "npcs": [
     {
-      "id": "elder",
-      "name": "Elder",
-      "dialogueId": "elder_intro",
-      "grantsQuestId": "cull_hunters",
+      "id": "elder_marek",
+      "name": "Elder Marek",
+      "dialogueId": "elder_marek_intro",
+      "grantsQuestId": "awakening_thirst",
       "x": 15.5,
       "y": 14.5,
       "interactRadius": 2.2
+    },
+    {
+      "id": "sister_lyra",
+      "name": "Sister Lyra",
+      "dialogueId": "lyra_side",
+      "grantsQuestId": "last_rites",
+      "x": 9.5,
+      "y": 13.5,
+      "interactRadius": 2.0
+    },
+    {
+      "id": "shrine_echo",
+      "name": "Shrine Echo",
+      "dialogueId": "shrine_echo",
+      "grantsQuestId": "whispers_at_shrine",
+      "x": 24.5,
+      "y": 16.0,
+      "interactRadius": 2.0
     }
   ],
   "quests": [
     {
-      "questId": "cull_hunters",
-      "title": "Cull the Hunters",
-      "description": "Slay the hostile hunters lurking nearby.",
+      "questId": "awakening_thirst",
+      "title": "Awakening Thirst",
+      "description": "Slay a feral ghoul in the graveyard and feed.",
       "objectiveType": "kill",
-      "requiredCount": 2,
+      "requiredCount": 1,
       "targetFaction": "enemy",
-      "rewardXp": 120
+      "rewardXp": 40,
+      "autoActivate": true,
+      "targetId": "feral_ghoul"
     },
     {
-      "questId": "moon_shrine",
-      "title": "Find the Moon Shrine",
-      "description": "Reach the old shrine to the east.",
+      "questId": "cull_hunters",
+      "title": "Cull the Hunters",
+      "description": "Slay 3 witch hunters stalking Vesper.",
+      "objectiveType": "kill",
+      "requiredCount": 3,
+      "targetFaction": "enemy",
+      "rewardXp": 120,
+      "prerequisiteQuestId": "awakening_thirst",
+      "targetId": "witch_hunter"
+    },
+    {
+      "questId": "relic_of_red_moon",
+      "title": "Relic of the Red Moon",
+      "description": "Recover the moon chalice from camp.",
+      "objectiveType": "fetch",
+      "requiredCount": 1,
+      "targetId": "moon_chalice",
+      "rewardXp": 90,
+      "prerequisiteQuestId": "cull_hunters"
+    },
+    {
+      "questId": "whispers_at_shrine",
+      "title": "Whispers at the Shrine",
+      "description": "Reach the old moon shrine to the east.",
       "objectiveType": "explore",
       "requiredCount": 1,
       "targetX": 24,
       "targetY": 16,
       "targetRadius": 2.5,
-      "rewardXp": 80
+      "rewardXp": 80,
+      "prerequisiteQuestId": "relic_of_red_moon"
+    },
+    {
+      "questId": "the_huntmaster",
+      "title": "The Huntmaster",
+      "description": "Slay Huntmaster Varr in the chapel ruins.",
+      "objectiveType": "kill",
+      "requiredCount": 1,
+      "targetFaction": "enemy",
+      "rewardXp": 220,
+      "prerequisiteQuestId": "whispers_at_shrine",
+      "targetId": "huntmaster_varr"
+    },
+    {
+      "questId": "last_rites",
+      "title": "Last Rites",
+      "description": "Find the burial token in the graveyard.",
+      "objectiveType": "fetch",
+      "requiredCount": 1,
+      "targetId": "burial_token",
+      "rewardXp": 60
     }
   ],
   "dialogues": [
     {
-      "dialogueId": "elder_intro",
-      "speaker": "Elder",
+      "dialogueId": "elder_marek_intro",
+      "speaker": "Elder Marek",
       "lines": [
-        "The night is thin here, vampire.",
-        "Hunters stalk the road. End them.",
-        "Then seek the moon shrine to the east."
+        "You wake with ash in your lungs and a covenant in your blood.",
+        "Thirst is not a curse, fledgling. It is the chain that keeps you alive.",
+        "A ghoul crawls from the graveyard. Feed, and remember your name."
       ],
-      "grantsQuestId": "cull_hunters"
+      "grantsQuestId": "awakening_thirst"
+    },
+    {
+      "dialogueId": "lyra_side",
+      "speaker": "Sister Lyra",
+      "lines": [
+        "I should run from you... but my brother did not get a burial.",
+        "Bring his token from the graveyard. I will pray you stay human a little longer."
+      ],
+      "grantsQuestId": "last_rites"
+    },
+    {
+      "dialogueId": "shrine_echo",
+      "speaker": "Shrine Echo",
+      "lines": [
+        "The moon remembers every oath written in blood.",
+        "When the moon turns red, even hunters become prey.",
+        "Find the chalice, then face the Huntmaster in the chapel ruins."
+      ],
+      "grantsQuestId": ""
+    }
+  ],
+  "pickups": [
+    {
+      "id": "pickup_moon_chalice",
+      "itemId": "moon_chalice",
+      "x": 8.5,
+      "y": 11.5
+    },
+    {
+      "id": "pickup_burial_token",
+      "itemId": "burial_token",
+      "x": 20.5,
+      "y": 24.5
     }
   ]
 }

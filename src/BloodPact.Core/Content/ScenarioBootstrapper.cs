@@ -57,6 +57,13 @@ public static class ScenarioBootstrapper
             CreateNpc(entities, npc);
         }
 
+        foreach (var pickup in scenario.Pickups)
+        {
+            entities.Create(
+                new PositionComponent { Value = pickup.Position },
+                new QuestItemPickupComponent { ItemId = pickup.ItemId, Collected = false });
+        }
+
         foreach (var enemy in scenario.Enemies)
         {
             CreateEnemy(entities, enemy);
@@ -176,7 +183,7 @@ public static class ScenarioBootstrapper
             new HealthComponent { Current = enemy.MaxHealth, Max = enemy.MaxHealth },
             new PendingDamageComponent(),
             new FactionComponent { Value = enemy.Faction },
-            new QuestKillTargetComponent { Faction = enemy.Faction, Counted = false },
+            new QuestKillTargetComponent { Faction = enemy.Faction, TargetId = enemy.Id, Archetype = enemy.Archetype, Counted = false },
             new MeleeAttackComponent
             {
                 Damage = enemy.MeleeDamage,

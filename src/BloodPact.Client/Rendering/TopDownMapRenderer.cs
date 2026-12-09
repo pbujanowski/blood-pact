@@ -34,10 +34,13 @@ public sealed class TopDownMapRenderer : IDisposable
         new QueryDescription().WithAll<PositionComponent, AabbColliderComponent>();
     private readonly QueryDescription _actorQuery =
         new QueryDescription().WithAll<PositionComponent, HealthComponent, FactionComponent, AnimationComponent>();
+    private readonly QueryDescription _pickupQuery =
+        new QueryDescription().WithAll<PositionComponent, QuestItemPickupComponent>();
     private readonly List<RenderProxy> _renderQueue = new();
     private readonly Comparison<RenderProxy> _depthComparison = (left, right) => left.Depth.CompareTo(right.Depth);
     private readonly ForEach _collectObstacle;
     private readonly ForEach _collectActor;
+    private readonly ForEach _collectPickup;
 
     private readonly SpriteBatch _spriteBatch;
     private readonly Texture2D[] _grassTextures;
@@ -72,6 +75,7 @@ public sealed class TopDownMapRenderer : IDisposable
 
         _collectObstacle = CollectObstacle;
         _collectActor = CollectActor;
+        _collectPickup = CollectPickup;
     }
 
     public void Draw(
@@ -90,6 +94,7 @@ public sealed class TopDownMapRenderer : IDisposable
         try
         {
             world.Query(in _obstacleQuery, _collectObstacle);
+            world.Query(in _pickupQuery, _collectPickup);
             world.Query(in _actorQuery, _collectActor);
         }
         finally
@@ -113,6 +118,10 @@ public sealed class TopDownMapRenderer : IDisposable
             if (item.IsObstacle)
             {
                 DrawObstacle(item.Position, item.HalfExtents);
+            }
+            else if (item.IsPickup)
+            {
+                DrawPickup(item.Position);
             }
             else
             {
@@ -152,6 +161,24 @@ public sealed class TopDownMapRenderer : IDisposable
             Position = position,
             HalfExtents = halfExtents,
             Depth = TopDownMath.GetDepth(position + new NumericsVector2(0f, halfExtents.Y))
+        });
+    }
+
+    private void CollectPickup(Entity entity)
+    {
+        var world = _activeWorld!;
+        var pickup = world.Get<QuestItemPickupComponent>(entity);
+        if (pickup.Collected)
+        {
+            return;
+        }
+
+        var position = world.Get<PositionComponent>(entity).Value;
+        _renderQueue.Add(new RenderProxy
+        {
+            IsPickup = true,
+            Position = position,
+            Depth = TopDownMath.GetDepth(position) - 0.05f
         });
     }
 
@@ -229,6 +256,15 @@ public sealed class TopDownMapRenderer : IDisposable
                 _spriteBatch.Draw(texture, destination, tileColor);
             }
         }
+    }
+
+    private void DrawPickup(NumericsVector2 worldPosition)
+    {
+        var center = TopDownMath.WorldToScreen(worldPosition, TileSize) + TileSize * 0.5f;
+        var bounds = new Rectangle((int)MathF.Round(center.X - 6f), (int)MathF.Round(center.Y - 10f), 12, 16);
+        _spriteBatch.Draw(_solidTexture, bounds, new Color(110, 30, 38));
+        _spriteBatch.Draw(_solidTexture, new Rectangle(bounds.X + 2, bounds.Y + 2, 8, 10), new Color(180, 60, 72));
+        _spriteBatch.Draw(_solidTexture, new Rectangle(bounds.X + 4, bounds.Y + 4, 4, 3), new Color(220, 180, 190));
     }
 
     private void DrawObstacle(NumericsVector2 worldPosition, NumericsVector2 halfExtents)
@@ -402,6 +438,7 @@ public sealed class TopDownMapRenderer : IDisposable
     private struct RenderProxy
     {
         public bool IsObstacle;
+        public bool IsPickup;
         public bool IsEnemy;
         public NumericsVector2 Position;
         public NumericsVector2 HalfExtents;

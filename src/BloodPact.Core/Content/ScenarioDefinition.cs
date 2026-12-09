@@ -13,6 +13,7 @@ public sealed record ScenarioDefinition(
     IReadOnlyList<ObstacleDefinition> Obstacles,
     IReadOnlyList<EnemySpawnDefinition> Enemies,
     IReadOnlyList<NpcSpawnDefinition> Npcs,
+    IReadOnlyList<PickupDefinition> Pickups,
     IReadOnlyList<QuestDefinition> Quests,
     IReadOnlyList<DialogueDefinition> Dialogues);
 
@@ -50,3 +51,8 @@ public sealed record NpcSpawnDefinition(
     string GrantsQuestId,
     Vector2 Position,
     float InteractRadius);
+
+public sealed record PickupDefinition(
+    string Id,
+    string ItemId,
+    Vector2 Position);

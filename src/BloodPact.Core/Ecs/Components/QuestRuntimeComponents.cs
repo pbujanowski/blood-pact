@@ -3,6 +3,8 @@ namespace BloodPact.Core.Ecs.Components;
 public struct QuestKillTargetComponent
 {
     public Faction Faction;
+    public string TargetId;
+    public string Archetype;
     public bool Counted;
 }
 
