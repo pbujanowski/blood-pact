@@ -41,10 +41,10 @@ public static class ProgressionMenuBuilder
         var points = CreateText(world, UiScreen.CharacterSheet, "POINTS 0", UiAnchor.Center, new Vector2(-150f, -96f), new Vector2(180f, 16f), 102, Muted, 1.5f, false);
         var hint = CreateText(world, UiScreen.CharacterSheet, "C CLOSE  ENTER ALLOCATE", UiAnchor.Center, new Vector2(0f, 154f), new Vector2(420f, 16f), 102, Muted, 1f, true);
 
-        var strRow = CreateAttributeRow(world, UiScreen.CharacterSheet, "STR",  -40f, ActionAllocateStrength);
-        var dexRow = CreateAttributeRow(world, UiScreen.CharacterSheet, "DEX",   0f, ActionAllocateDexterity);
-        var vitRow = CreateAttributeRow(world, UiScreen.CharacterSheet, "VIT",  40f, ActionAllocateVitality);
-        var bldRow = CreateAttributeRow(world, UiScreen.CharacterSheet, "BLD",  80f, ActionAllocateBloodPotency);
+        var strRow = CreateAttributeRow(world, UiScreen.CharacterSheet, "STR", -40f, ActionAllocateStrength);
+        var dexRow = CreateAttributeRow(world, UiScreen.CharacterSheet, "DEX", 0f, ActionAllocateDexterity);
+        var vitRow = CreateAttributeRow(world, UiScreen.CharacterSheet, "VIT", 40f, ActionAllocateVitality);
+        var bldRow = CreateAttributeRow(world, UiScreen.CharacterSheet, "BLD", 80f, ActionAllocateBloodPotency);
         var occRow = CreateAttributeRow(world, UiScreen.CharacterSheet, "OCC", 120f, ActionAllocateOccultism);
 
         // Vertical navigation.
@@ -77,8 +77,8 @@ public static class ProgressionMenuBuilder
 
         // Column headers.
         CreateText(world, UiScreen.PowerTree, "CRIMSON", UiAnchor.Center, new Vector2(-190f, -110f), new Vector2(140f, 16f), 102, new UiColor(200, 90, 100), 1.5f, true);
-        CreateText(world, UiScreen.PowerTree, "SHADOW",  UiAnchor.Center, new Vector2(0f, -110f),    new Vector2(140f, 16f), 102, new UiColor(120, 140, 210), 1.5f, true);
-        CreateText(world, UiScreen.PowerTree, "BEAST",   UiAnchor.Center, new Vector2(190f, -110f),  new Vector2(140f, 16f), 102, new UiColor(180, 150, 90), 1.5f, true);
+        CreateText(world, UiScreen.PowerTree, "SHADOW", UiAnchor.Center, new Vector2(0f, -110f), new Vector2(140f, 16f), 102, new UiColor(120, 140, 210), 1.5f, true);
+        CreateText(world, UiScreen.PowerTree, "BEAST", UiAnchor.Center, new Vector2(190f, -110f), new Vector2(140f, 16f), 102, new UiColor(180, 150, 90), 1.5f, true);
 
         var entries = new List<PowerNodeUi>();
         var byBranch = new Dictionary<VampiricBranch, List<Entity>>

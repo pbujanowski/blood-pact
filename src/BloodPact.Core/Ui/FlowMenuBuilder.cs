@@ -49,8 +49,8 @@ public static class FlowMenuBuilder
         CreateText(world, UiScreen.MainMenu, "BLOOD PACT", UiAnchor.Center, new Vector2(0f, -130f), new Vector2(420f, 36f), 202, Accent, 3f, true);
         CreateText(world, UiScreen.MainMenu, "A VAMPIRE ACTION RPG", UiAnchor.Center, new Vector2(0f, -92f), new Vector2(420f, 18f), 202, Muted, 2f, true);
 
-        var newGame = CreateMenuButton(world, UiScreen.MainMenu, ActionNewGame, "NEW GAME",  -10f);
-        var options = CreateMenuButton(world, UiScreen.MainMenu, ActionOptions, "OPTIONS",  40f);
+        var newGame = CreateMenuButton(world, UiScreen.MainMenu, ActionNewGame, "NEW GAME", -10f);
+        var options = CreateMenuButton(world, UiScreen.MainMenu, ActionOptions, "OPTIONS", 40f);
         var exit = CreateMenuButton(world, UiScreen.MainMenu, ActionExit, "EXIT GAME", 90f);
 
         LinkVertical(world, newGame.Button, options.Button);

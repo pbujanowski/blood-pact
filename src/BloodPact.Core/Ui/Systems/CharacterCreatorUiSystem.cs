@@ -622,7 +622,8 @@ public sealed class CharacterCreatorUiSystem
     }
 
     private static string HumanizeId(string id)
-    {        if (string.IsNullOrEmpty(id))
+    {
+        if (string.IsNullOrEmpty(id))
         {
             return string.Empty;
         }
