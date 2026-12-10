@@ -19,6 +19,7 @@ using BloodPact.Core.World;
 using BloodPact.Data;
 using Microsoft.Xna.Framework;
 using NumericsVector2 = System.Numerics.Vector2;
+using BloodPact.Core.Persistence;
 
 namespace BloodPact.Client;
 
@@ -67,6 +68,7 @@ public sealed class Game1 : Game
     private ProceduralCharacterTextures? _characterTextures;
     private LayeredCharacterRenderer? _layeredCharacterRenderer;
     private CharacterCreatorConfig? _creatorConfig;
+    private JsonWorldSaveStore? _worldSaveStore;
 
     public Game1()
     {
@@ -108,6 +110,13 @@ public sealed class Game1 : Game
             CharacterCreatorUiBuilder.Create(_uiWorld, creatorConfig),
             creationSystem,
             _flow);
+
+        var saveService = new PlayerSaveService(creatorConfig);
+        var savePath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "BloodPact",
+            "savegame.json");
+        _worldSaveStore = new JsonWorldSaveStore(savePath, saveService);
 
         _inputService.AttachToWindow(Window);
 
@@ -374,6 +383,15 @@ public sealed class Game1 : Game
             integerScale: 5);
     }
 
+    private void SaveActivePlayer()
+    {
+        if (_hasSession && _worldSaveStore is not null && _gameplayWorld.Entities.IsAlive(_player))
+        {
+            var save = new PlayerSaveService(_creatorConfig!).CaptureWorldSave(_gameplayWorld.Entities, _player);
+            _worldSaveStore.SaveAsync(save).AsTask().GetAwaiter().GetResult();
+        }
+    }
+
     private void StartNewSession()
     {
         _gameplayWorld.Dispose();
@@ -401,6 +419,8 @@ public sealed class Game1 : Game
 
     private void EndSessionToMainMenu()
     {
+        SaveActivePlayer();
+
         ResetGameplayWorld();
         _dialogueSystem = null;
         _worldMap = null;
@@ -639,6 +659,8 @@ public sealed class Game1 : Game
 
     protected override void UnloadContent()
     {
+        SaveActivePlayer();
+
         _uiRenderer?.Dispose();
         _layeredCharacterRenderer?.Dispose();
         _characterTextures?.Dispose();
