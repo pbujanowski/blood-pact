@@ -1,0 +1,141 @@
+{
+  "baseUnspentPoints": 5,
+  "maxStartingAttribute": 10,
+  "bloodlines": [
+    {
+      "id": "aristocrat",
+      "nameKey": "bloodline_aristocrat_name",
+      "descriptionKey": "bloodline_aristocrat_description",
+      "startingPowerBranch": "Crimson",
+      "startingPowerId": "blood_lance",
+      "attributeBonuses": {
+        "strength": 1,
+        "dexterity": 0,
+        "vitality": 1,
+        "bloodPotency": 2,
+        "occultism": 1
+      },
+      "passiveModifierId": "passive_aristocrat"
+    },
+    {
+      "id": "nightstalker",
+      "nameKey": "bloodline_nightstalker_name",
+      "descriptionKey": "bloodline_nightstalker_description",
+      "startingPowerBranch": "Shadow",
+      "startingPowerId": "mist_step",
+      "attributeBonuses": {
+        "strength": 0,
+        "dexterity": 2,
+        "vitality": 1,
+        "bloodPotency": 1,
+        "occultism": 1
+      },
+      "passiveModifierId": "passive_nightstalker"
+    },
+    {
+      "id": "feral",
+      "nameKey": "bloodline_feral_name",
+      "descriptionKey": "bloodline_feral_description",
+      "startingPowerBranch": "Beast",
+      "startingPowerId": "claws_frenzy",
+      "attributeBonuses": {
+        "strength": 2,
+        "dexterity": 1,
+        "vitality": 2,
+        "bloodPotency": 0,
+        "occultism": 0
+      },
+      "passiveModifierId": "passive_feral"
+    }
+  ],
+  "darkFlaws": [
+    {
+      "id": "insatiable_thirst",
+      "nameKey": "flaw_insatiable_thirst_name",
+      "bonusPoints": 2,
+      "penaltyModifierId": "flaw_insatiable_thirst"
+    },
+    {
+      "id": "lunar_curse",
+      "nameKey": "flaw_lunar_curse_name",
+      "bonusPoints": 2,
+      "penaltyModifierId": "flaw_lunar_curse"
+    },
+    {
+      "id": "tainted_visage",
+      "nameKey": "flaw_tainted_visage_name",
+      "bonusPoints": 2,
+      "penaltyModifierId": "flaw_tainted_visage"
+    }
+  ],
+  "appearanceOptions": {
+    "skinTones": [
+      "#F2D6C4FF",
+      "#E0B99BFF",
+      "#C79A78FF",
+      "#A9744FFF",
+      "#7E5236FF",
+      "#D9C2B0FF",
+      "#B08A76FF",
+      "#8C6A55FF"
+    ],
+    "hairColors": [
+      "#1A1418FF",
+      "#2E2230FF",
+      "#4A3428FF",
+      "#6E4B2AFF",
+      "#A8895BFF",
+      "#D8D2C6FF",
+      "#7A2B2BFF",
+      "#3A4A3CFF"
+    ],
+    "eyeColors": [
+      "#B3121FFF",
+      "#D9A521FF",
+      "#2FA37AFF",
+      "#3C6FD1FF",
+      "#9B4BD6FF",
+      "#E8E2D0FF"
+    ],
+    "cloakColors": [
+      "#2B0F16FF",
+      "#1A1A24FF",
+      "#22301FFF",
+      "#3B2A1AFF",
+      "#4A1E2BFF",
+      "#0F2026FF"
+    ],
+    "hairStyleKeys": [
+      "hair_none",
+      "hair_long",
+      "hair_hood"
+    ],
+    "cloakStyleKeys": [
+      "cloak_tattered",
+      "cloak_noble",
+      "cloak_mantle"
+    ]
+  },
+  "randomGothicNames": [
+    "Alaric",
+    "Carmilla",
+    "Vespera",
+    "Malakor",
+    "Seraphina",
+    "Draven",
+    "Morrigan",
+    "Lucian",
+    "Lilith",
+    "Kaelen",
+    "Isolde",
+    "Vladislav",
+    "Nyx",
+    "Thalia",
+    "Razvan",
+    "Ophelia",
+    "Corvin",
+    "Selene",
+    "Dorian",
+    "Elspeth"
+  ]
+}
