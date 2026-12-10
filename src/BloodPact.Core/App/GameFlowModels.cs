@@ -4,7 +4,8 @@ public enum GameFlowState : byte
 {
     MainMenu = 0,
     Playing = 1,
-    Paused = 2
+    Paused = 2,
+    CharacterCreator = 3
 }
 
 public enum MenuScreen : byte

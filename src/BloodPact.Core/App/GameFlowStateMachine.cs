@@ -11,6 +11,7 @@ public sealed class GameFlowStateMachine
     public bool ExitRequested { get; private set; }
     public bool NewGameRequested { get; private set; }
     public bool ReturnToMainMenuRequested { get; private set; }
+    public bool CharacterCreatorResetRequested { get; private set; }
 
     public GameFlowStateMachine(GameSettings? settings = null)
     {
@@ -29,6 +30,51 @@ public sealed class GameFlowStateMachine
     {
         ArgumentNullException.ThrowIfNull(settings);
         Settings = settings.Normalized();
+    }
+
+    /// <summary>Enters the character creator from the main menu and requests a fresh builder.</summary>
+    public void BeginCharacterCreator()
+    {
+        State = GameFlowState.CharacterCreator;
+        ActiveMenu = MenuScreen.None;
+        NewGameRequested = false;
+        ExitRequested = false;
+        CharacterCreatorResetRequested = true;
+    }
+
+    /// <summary>Completes the pact and requests a brand new gameplay session.</summary>
+    public void ConfirmPact()
+    {
+        if (State != GameFlowState.CharacterCreator)
+        {
+            return;
+        }
+
+        State = GameFlowState.Playing;
+        ActiveMenu = MenuScreen.None;
+        OptionsReturnMenu = MenuScreen.PauseMenu;
+        NewGameRequested = true;
+        ExitRequested = false;
+    }
+
+    /// <summary>Leaves the character creator, returning to the main menu and clearing builder state.</summary>
+    public void CancelCharacterCreator()
+    {
+        if (State != GameFlowState.CharacterCreator)
+        {
+            return;
+        }
+
+        State = GameFlowState.MainMenu;
+        ActiveMenu = MenuScreen.MainMenu;
+        OptionsReturnMenu = MenuScreen.MainMenu;
+        CharacterCreatorResetRequested = true;
+    }
+
+    /// <summary>Clears the pending builder reset once the creator has consumed it.</summary>
+    public void AcknowledgeCharacterCreatorReset()
+    {
+        CharacterCreatorResetRequested = false;
     }
 
     public void StartNewGame()
@@ -106,7 +152,7 @@ public sealed class GameFlowStateMachine
         switch (action)
         {
             case MenuAction.NewGame:
-                StartNewGame();
+                BeginCharacterCreator();
                 break;
             case MenuAction.Resume:
                 Resume();
@@ -115,7 +161,11 @@ public sealed class GameFlowStateMachine
                 OpenOptions();
                 break;
             case MenuAction.Back:
-                if (ActiveMenu == MenuScreen.Options)
+                if (State == GameFlowState.CharacterCreator)
+                {
+                    CancelCharacterCreator();
+                }
+                else if (ActiveMenu == MenuScreen.Options)
                 {
                     BackFromOptions();
                 }

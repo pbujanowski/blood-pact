@@ -3,6 +3,7 @@ using BloodPact.Client.Input;
 using BloodPact.Client.Rendering;
 using BloodPact.Client.Settings;
 using BloodPact.Core.App;
+using BloodPact.Core.CharacterCreation;
 using BloodPact.Core.Ecs;
 using BloodPact.Core.Ecs.Components;
 using BloodPact.Core.Ecs.Systems;
@@ -55,6 +56,7 @@ public sealed class Game1 : Game
     private ProgressionMenuSystem? _progressionMenuSystem;
     private QuestDialogueUiSystem? _questDialogueUiSystem;
     private FlowMenuSystem? _flowMenuSystem;
+    private CharacterCreatorUiSystem? _characterCreatorUiSystem;
     private GameFlowStateMachine _flow = new();
 
     private Entity _player;
@@ -95,6 +97,15 @@ public sealed class Game1 : Game
             FlowMenuBuilder.CreateMainMenu(_uiWorld),
             FlowMenuBuilder.CreatePauseMenu(_uiWorld),
             FlowMenuBuilder.CreateOptionsMenu(_uiWorld));
+
+        var creatorConfig = CharacterCreatorConfigStore.Load();
+        var creationSystem = new CharacterCreationSystem(creatorConfig);
+        _characterCreatorUiSystem = new CharacterCreatorUiSystem(
+            CharacterCreatorUiBuilder.Create(_uiWorld, creatorConfig),
+            creationSystem,
+            _flow);
+
+        _inputService.AttachToWindow(Window);
 
         base.Initialize();
     }
@@ -144,12 +155,15 @@ public sealed class Game1 : Game
         _uiLayoutSystem.Update(_uiWorld.Entities, layoutWidth, layoutHeight);
 
         var scaledInput = ScaleInputForUi(input, uiScale);
+        _characterCreatorUiSystem?.Update(_uiWorld.Entities, scaledInput);
         _uiNavigationSystem.Update(_uiWorld.Entities, scaledInput);
 
         if (_flow.IsGameplayActive && _hasSession)
         {
             _progressionMenuSystem?.ConsumeClicks(_uiWorld.Entities, _gameplayWorld.Entities, _player);
         }
+
+        _characterCreatorUiSystem?.ConsumeClicks(_uiWorld.Entities);
 
         var before = _flow.Settings;
         var updated = _flowMenuSystem?.ConsumeClicks(_uiWorld.Entities, _flow) ?? before;
@@ -324,6 +338,9 @@ public sealed class Game1 : Game
         _dialogueSystem = session.DialogueSystem;
         _worldMap = scenario.World;
         _mapRenderer?.SetWorldMap(scenario.World);
+
+        _characterCreatorUiSystem?.TryApplyCompletedBuild(_gameplayWorld.Entities, _player);
+        _characterCreatorUiSystem?.RefreshVisibility(_uiWorld.Entities);
 
         var playerPosition = _gameplayWorld.Entities.Get<PositionComponent>(_player).Value;
         var initialScreenPosition = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
@@ -573,6 +590,7 @@ public sealed class Game1 : Game
     {
         _uiRenderer?.Dispose();
         _mapRenderer?.Dispose();
+        _inputService.DetachFromWindow();
         base.UnloadContent();
     }
 

@@ -9,4 +9,6 @@ public readonly record struct InputFrame(
     float ZoomAxis,
     float ZoomSteps,
     GameAction HeldActions,
-    GameAction PressedActions);
+    GameAction PressedActions,
+    char? TypedChar = null,
+    bool BackspacePressed = false);

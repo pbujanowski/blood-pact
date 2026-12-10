@@ -9,7 +9,8 @@ public enum UiScreen : byte
     Dialogue = 4,
     MainMenu = 5,
     PauseMenu = 6,
-    OptionsMenu = 7
+    OptionsMenu = 7,
+    CharacterCreator = 8
 }
 
 public struct UiScreenTagComponent

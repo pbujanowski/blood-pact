@@ -8,12 +8,58 @@ namespace BloodPact.Client.Input;
 
 public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.One) : IInputService
 {
+    private const int MaxBufferedCharacters = 64;
+
+    private readonly Queue<char> _typedCharacters = new();
     private GameAction _previousActions;
     private int _previousScrollWheelValue;
+    private bool _previousBackspaceDown;
+    private GameWindow? _window;
 
     public bool InvertAimY { get; set; }
 
     public InputFrame Current { get; private set; }
+
+    /// <summary>Subscribes to window text input so the creator can receive typed characters.</summary>
+    public void AttachToWindow(GameWindow window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        if (ReferenceEquals(_window, window))
+        {
+            return;
+        }
+
+        DetachFromWindow();
+        _window = window;
+        _window.TextInput += OnTextInput;
+    }
+
+    public void DetachFromWindow()
+    {
+        if (_window is null)
+        {
+            return;
+        }
+
+        _window.TextInput -= OnTextInput;
+        _window = null;
+    }
+
+    private void OnTextInput(object? sender, TextInputEventArgs args)
+    {
+        if (_typedCharacters.Count >= MaxBufferedCharacters)
+        {
+            return;
+        }
+
+        var character = args.Character;
+        if (char.IsControl(character))
+        {
+            return;
+        }
+
+        _typedCharacters.Enqueue(character);
+    }
 
     public void Update()
     {
@@ -69,6 +115,11 @@ public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.O
         _previousScrollWheelValue = mouse.ScrollWheelValue;
         var zoomSteps = scrollDelta / 120f;
 
+        var backspaceDown = keyboard.IsKeyDown(Keys.Back);
+        var backspacePressed = backspaceDown && !_previousBackspaceDown;
+        _previousBackspaceDown = backspaceDown;
+        char? typedChar = _typedCharacters.Count > 0 ? _typedCharacters.Dequeue() : null;
+
         Current = new InputFrame(
             movement,
             aimDirection,
@@ -76,7 +127,9 @@ public sealed class MonoGameInputService(PlayerIndex playerIndex = PlayerIndex.O
             zoomAxis,
             zoomSteps,
             heldActions,
-            pressedActions);
+            pressedActions,
+            typedChar,
+            backspacePressed);
         _previousActions = heldActions;
     }
 
