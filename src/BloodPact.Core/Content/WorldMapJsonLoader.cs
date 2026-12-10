@@ -67,9 +67,9 @@ public static class WorldMapJsonLoader
 
             for (var i = 0; i < TileIds.Length; i++)
             {
-                if (TileIds[i] < 0)
+                if (!TileCatalog.IsDefined(TileIds[i]))
                 {
-                    throw new InvalidDataException($"Chunk ({X},{Y}) contains a negative tile ID.");
+                    throw new InvalidDataException($"Chunk ({X},{Y}) contains invalid tile ID {TileIds[i]}.");
                 }
             }
 

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using BloodPact.Core.Ecs.Components;
 using BloodPact.Core.Quests;
+using BloodPact.Core.World;
 
 namespace BloodPact.Core.Content;
 
@@ -90,6 +91,15 @@ public static class ScenarioJsonLoader
                 {
                     throw new InvalidDataException("Player spawn must be inside world bounds.");
                 }
+
+                EnsureInsideWorld(enemies.Select(e => (e.Position, $"Enemy '{e.Id}'")), bounds);
+                EnsureInsideWorld(npcs.Select(n => (n.Position, $"NPC '{n.Id}'")), bounds);
+                EnsureInsideWorld(pickups.Select(p => (p.Position, $"Pickup '{p.Id}'")), bounds);
+                EnsureInsideWorld(props.Select(p => (p.Position, $"Prop '{p.Id}'")), bounds);
+                EnsureWalkable(world, spawn, "Player spawn");
+                EnsureWalkable(world, npcs.Select(n => (n.Position, $"NPC '{n.Id}'")));
+                EnsureWalkable(world, pickups.Select(p => (p.Position, $"Pickup '{p.Id}'")));
+                EnsureWalkable(world, enemies.Select(e => (e.Position, $"Enemy '{e.Id}'")));
             }
 
             return new ScenarioDefinition(
@@ -106,6 +116,40 @@ public static class ScenarioJsonLoader
                 quests,
                 dialogues,
                 world);
+        }
+
+        private static void EnsureInsideWorld(
+            IEnumerable<(Vector2 Position, string Label)> placements,
+            (float MinX, float MinY, float MaxX, float MaxY) bounds)
+        {
+            foreach (var (position, label) in placements)
+            {
+                if (position.X < bounds.MinX || position.Y < bounds.MinY ||
+                    position.X >= bounds.MaxX || position.Y >= bounds.MaxY)
+                {
+                    throw new InvalidDataException($"{label} must be inside world bounds.");
+                }
+            }
+        }
+
+        private static void EnsureWalkable(
+            WorldMapDefinition world,
+            IEnumerable<(Vector2 Position, string Label)> placements)
+        {
+            foreach (var (position, label) in placements)
+            {
+                var tileX = (int)MathF.Floor(position.X);
+                var tileY = (int)MathF.Floor(position.Y);
+                if (world.TryGetTile(tileX, tileY, out var tileId) && BloodPact.Core.World.TileCatalog.IsBlocked(tileId))
+                {
+                    throw new InvalidDataException($"{label} cannot be placed on a blocked tile.");
+                }
+            }
+        }
+
+        private static void EnsureWalkable(WorldMapDefinition world, Vector2 position, string label)
+        {
+            EnsureWalkable(world, [(position, label)]);
         }
 
         private static void EnsureUnique(IEnumerable<string> ids, string kind)
@@ -338,8 +382,8 @@ public static class ScenarioJsonLoader
                 throw new InvalidDataException($"Chunk ({X},{Y}) must contain exactly {expected} tile IDs.");
             for (var i = 0; i < TileIds.Length; i++)
             {
-                if (TileIds[i] < 0)
-                    throw new InvalidDataException($"Chunk ({X},{Y}) contains a negative tile ID.");
+                if (!BloodPact.Core.World.TileCatalog.IsDefined(TileIds[i]))
+                    throw new InvalidDataException($"Chunk ({X},{Y}) contains invalid tile ID {TileIds[i]}.");
             }
             return new BloodPact.Core.World.ChunkData(X, Y, TileIds.ToArray());
         }

@@ -14,6 +14,7 @@ using BloodPact.Core.TopDown;
 using BloodPact.Core.Ui;
 using BloodPact.Core.Ui.Components;
 using BloodPact.Core.Ui.Systems;
+using BloodPact.Core.World;
 using BloodPact.Data;
 using Microsoft.Xna.Framework;
 using NumericsVector2 = System.Numerics.Vector2;
@@ -58,6 +59,7 @@ public sealed class Game1 : Game
 
     private Entity _player;
     private bool _hasSession;
+    private WorldMapDefinition? _worldMap;
     private TopDownMapRenderer? _mapRenderer;
     private UiRenderer? _uiRenderer;
 
@@ -208,7 +210,7 @@ public sealed class Game1 : Game
                 world.Set(_player, new VelocityComponent());
             }
 
-            _collisionSystem.Update(world, elapsedSeconds);
+            _collisionSystem.Update(world, elapsedSeconds, _worldMap, TileCatalog.IsBlockedPredicate);
             _movementSystem.Update(world, elapsedSeconds);
 
             var playerPosition = ClampToMapBounds(world.Get<PositionComponent>(_player).Value);
@@ -320,6 +322,7 @@ public sealed class Game1 : Game
         _gameplayWorld = session.World;
         _player = session.Player;
         _dialogueSystem = session.DialogueSystem;
+        _worldMap = scenario.World;
         _mapRenderer?.SetWorldMap(scenario.World);
 
         var playerPosition = _gameplayWorld.Entities.Get<PositionComponent>(_player).Value;
@@ -332,6 +335,8 @@ public sealed class Game1 : Game
     {
         ResetGameplayWorld();
         _dialogueSystem = null;
+        _worldMap = null;
+        _mapRenderer?.SetWorldMap(null);
         _player = default;
         _hasSession = false;
         SetHudVisible(false);

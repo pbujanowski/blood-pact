@@ -53,4 +53,18 @@ public sealed class WorldMapJsonLoaderTests
         var ex = Assert.Throws<InvalidDataException>(() => WorldMapJsonLoader.Deserialize(json));
         Assert.Contains("duplicate", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void Deserialize_WhenChunkContainsUnknownTileId_ThrowsInvalidDataException()
+    {
+        var tiles = Enumerable.Repeat(0, 1024).ToArray();
+        tiles[0] = 99;
+        var json = "{" +
+                   "\"name\":\"Bad\"," +
+                   "\"chunkWidth\":32,\"chunkHeight\":32," +
+                   "\"chunks\":[{\"x\":0,\"y\":0,\"tileIds\":[" + string.Join(',', tiles) + "]}]}";
+
+        var ex = Assert.Throws<InvalidDataException>(() => WorldMapJsonLoader.Deserialize(json));
+        Assert.Contains("tile ID", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
 }

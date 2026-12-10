@@ -1,36 +1,30 @@
 # Agent Instructions — Blood Pact
 
-This repository contains **Blood Pact**, a dark gothic orthographic top-down 2D Vampire Action-RPG built with **.NET 10**, **MonoGame (DesktopGL)**, and **Arch ECS**.
+Top-down 2D Vampire Action-RPG built with **.NET 10**, **MonoGame (DesktopGL)**, and **Arch ECS**.
 
-Read [copilot-instructions.md](.github/copilot-instructions.md) and the project docs before making architectural or gameplay changes:
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — ECS architecture, coordinate math, rendering, chunking, UI, and input abstraction
-- [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) — Core loop, Blood Pool, Moon Phases, attributes, and controls
-- [docs/ROADMAP_AND_TESTING.md](docs/ROADMAP_AND_TESTING.md) — Phased implementation checklist and testing standards
-- [docs/ART_AUDIO_AI_PIPELINE.md](docs/ART_AUDIO_AI_PIPELINE.md) — Pixel-art and audio guidelines
+## Context & Token Optimization Rules
+- **DO NOT** read `docs/*.md` or `.github/copilot-instructions.md` unless explicitly instructed in the prompt or when resolving an architectural conflict.
+- **Be concise:** Output zero conversational filler, preambles, or step-by-step explanations. Execute tool calls directly.
+- **Targeted reads:** Only read files directly relevant to the requested task.
 
 ## Build & Test Commands
-
 ```bash
-# Ensure dotnet is on PATH (MonoGame's mgcb task invokes `dotnet mgcb`)
-export PATH="$HOME/.dotnet:$PATH"
-dotnet build BloodPact.sln
-dotnet test BloodPact.sln
-dotnet run --project src/BloodPact.Client/BloodPact.Client.csproj
+export PATH="HOME/.dotnet:PATH"
+dotnet build BloodPact.sln --nologo -v q
+dotnet test BloodPact.sln --nologo -v q
 ```
 
-## Critical Coding & Architecture Rules
-
-1. **Strict ECS Separation:**
-   - Components (`src/BloodPact.Core/Ecs/Components/`) MUST be plain data `struct`s with zero methods or MonoGame references.
-   - Systems (`src/BloodPact.Core/Ecs/Systems/`) contain all update logic, cache `QueryDescription` and `ForEach` delegates, validate inputs/component bounds, and guard against overlapping `Update()` calls.
+## Critical Architecture Rules
+1. **Strict ECS (`Arch`):**
+   - Components (`src/BloodPact.Core/Ecs/Components/`): Plain data `struct`s ONLY. Zero methods, zero MonoGame types.
+   - Systems (`src/BloodPact.Core/Ecs/Systems/`): All logic lives here. Cache `QueryDescription` and `ForEach` delegates. Validate bounds and guard against overlapping `Update()` calls.
 2. **Core Decoupling:**
-   - `BloodPact.Core` MUST NOT reference `Microsoft.Xna.Framework` or MonoGame graphics/input types. Use `System.Numerics.Vector2` in Core and map to MonoGame types only in `BloodPact.Client`.
-3. **Minimal GC Pressure:**
-   - Reuse buffers/lists inside systems and renderers; avoid per-frame heap allocations inside `Update()` and `Draw()`.
+   - `BloodPact.Core` MUST NOT reference `Microsoft.Xna.Framework`. Use `System.Numerics.Vector2` in Core; map to MonoGame types only in `BloodPact.Client`.
+3. **Zero GC Pressure:**
+   - Pre-allocate and reuse collections/buffers in systems and renderers. No heap allocations inside `Update()` or `Draw()`.
 4. **Input Abstraction:**
-   - Never poll `Keyboard`, `Mouse`, or `GamePad` in `BloodPact.Core`. Map hardware inputs to `GameAction` / `InputFrame` in `MonoGameInputService`.
-5. **Testing & Documentation:**
-   - Every new ECS system or Core mechanic requires headless `xUnit` unit tests in `tests/BloodPact.Core.Tests/` following `MethodOrSystem_StateUnderTest_ExpectedBehavior`.
-   - Keep `docs/ARCHITECTURE.md` and `docs/ROADMAP_AND_TESTING.md` updated as milestones are completed.
-6. **Workflow & Reporting:**
-   - After finishing a unit of work or milestone, always provide a suggested Git commit message matching the repository's imperative style.
+   - Never poll hardware input in `BloodPact.Core`. Use `GameAction` / `InputFrame` mapped via `MonoGameInputService`.
+5. **Testing:**
+   - Add headless `xUnit` tests in `tests/BloodPact.Core.Tests/` for every new system or Core mechanic using naming convention: `MethodOrSystem_StateUnderTest_ExpectedBehavior`.
+6. **Completion Output:**
+   - End your response ONLY with the test pass/fail summary and a suggested imperative Git commit message.

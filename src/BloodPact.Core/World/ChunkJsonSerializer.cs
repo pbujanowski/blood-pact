@@ -47,9 +47,9 @@ public static class ChunkJsonSerializer
 
         for (var index = 0; index < chunk.TileIds.Length; index++)
         {
-            if (chunk.TileIds[index] < 0)
+            if (!TileCatalog.IsDefined(chunk.TileIds[index]))
             {
-                throw new InvalidDataException("Tile IDs must be non-negative.");
+                throw new InvalidDataException($"Tile ID {chunk.TileIds[index]} is not defined.");
             }
         }
     }

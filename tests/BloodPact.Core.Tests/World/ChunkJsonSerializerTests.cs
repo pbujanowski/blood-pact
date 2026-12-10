@@ -9,7 +9,7 @@ public sealed class ChunkJsonSerializerTests
     public void Deserialize_WhenChunkWasSerialized_RestoresCoordinatesAndTiles()
     {
         var tileIds = Enumerable.Range(0, ChunkData.TileCount)
-            .Select(index => index % 7)
+            .Select(index => index % (TileCatalog.Wall + 1))
             .ToArray();
         var chunk = new ChunkData(-2, 3, tileIds);
 
@@ -41,6 +41,16 @@ public sealed class ChunkJsonSerializerTests
     {
         var tileIds = new int[ChunkData.TileCount];
         tileIds[ChunkData.TileCount - 1] = -1;
+        var chunk = new ChunkData(0, 0, tileIds);
+
+        Assert.Throws<InvalidDataException>(() => ChunkJsonSerializer.Serialize(chunk));
+    }
+
+    [Fact]
+    public void Serialize_WhenTileIdIsUndefined_ThrowsInvalidDataException()
+    {
+        var tileIds = new int[ChunkData.TileCount];
+        tileIds[0] = TileCatalog.Wall + 1;
         var chunk = new ChunkData(0, 0, tileIds);
 
         Assert.Throws<InvalidDataException>(() => ChunkJsonSerializer.Serialize(chunk));

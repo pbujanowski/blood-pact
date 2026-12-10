@@ -123,7 +123,7 @@ public sealed class TopDownMapRenderer : IDisposable
             SamplerState.PointClamp,
             transformMatrix: transform);
 
-        DrawGroundTiles();
+        DrawGroundTiles(camera, viewport);
 
         foreach (var item in _renderQueue)
         {
@@ -246,15 +246,22 @@ public sealed class TopDownMapRenderer : IDisposable
         });
     }
 
-    private void DrawGroundTiles()
+    private void DrawGroundTiles(FollowCamera camera, Viewport viewport)
     {
         if (_worldMap is not null)
         {
             var bounds = _worldMap.GetWorldBounds();
-            var minX = (int)bounds.MinX;
-            var minY = (int)bounds.MinY;
-            var maxX = (int)bounds.MaxX;
-            var maxY = (int)bounds.MaxY;
+            var topLeft = camera.ScreenToWorld(Vector2.Zero, viewport);
+            var bottomRight = camera.ScreenToWorld(new Vector2(viewport.Width, viewport.Height), viewport);
+            var visibleMinX = (int)MathF.Floor(MathF.Min(topLeft.X, bottomRight.X) / TilePixels) - 1;
+            var visibleMaxX = (int)MathF.Ceiling(MathF.Max(topLeft.X, bottomRight.X) / TilePixels) + 1;
+            var visibleMinY = (int)MathF.Floor(MathF.Min(topLeft.Y, bottomRight.Y) / TilePixels) - 1;
+            var visibleMaxY = (int)MathF.Ceiling(MathF.Max(topLeft.Y, bottomRight.Y) / TilePixels) + 1;
+
+            var minX = Math.Max((int)bounds.MinX, visibleMinX);
+            var minY = Math.Max((int)bounds.MinY, visibleMinY);
+            var maxX = Math.Min((int)bounds.MaxX, visibleMaxX);
+            var maxY = Math.Min((int)bounds.MaxY, visibleMaxY);
             for (var tileY = minY; tileY < maxY; tileY++)
             {
                 for (var tileX = minX; tileX < maxX; tileX++)
@@ -264,14 +271,16 @@ public sealed class TopDownMapRenderer : IDisposable
                         continue;
                     }
 
-                    var isPath = tileId == 1;
-                    var isStone = tileId == 2 || tileId == 4;
+                    var isWall = tileId == TileCatalog.Wall;
+                    var isPath = tileId == TileCatalog.Path;
+                    var isStone = tileId == TileCatalog.StoneFloor || tileId == TileCatalog.ChapelFloor;
                     var palette = isStone ? PathPalette : (isPath ? PathPalette : GrassPalette);
-                    var textureSet = isStone ? _pathTextures : (isPath ? _pathTextures : _grassTextures);
+                    var textureSet = isStone || isWall ? _pathTextures : (isPath ? _pathTextures : _grassTextures);
                     var variationIndex = Math.Abs(tileX * 7 + tileY * 11) % palette.Length;
                     var color = isStone ? new Color(96, 92, 102) : palette[variationIndex];
-                    if (tileId == 3) color = new Color(78, 58, 52);
-                    if (tileId == 4) color = new Color(90, 84, 96);
+                    if (tileId == TileCatalog.GraveSoil) color = new Color(78, 58, 52);
+                    if (tileId == TileCatalog.ChapelFloor) color = new Color(90, 84, 96);
+                    if (isWall) color = new Color(30, 27, 36);
                     var texture = textureSet[Math.Abs(tileX * 3 + tileY * 5) % textureSet.Length];
                     var screenPosition = TopDownMath.WorldToScreen(new NumericsVector2(tileX, tileY), TileSize);
                     _spriteBatch.Draw(texture, new Rectangle((int)screenPosition.X, (int)screenPosition.Y, TilePixels, TilePixels), color);
