@@ -1,0 +1,248 @@
+using BloodPact.Core.CharacterCreation;
+using BloodPact.Core.Ecs.Components;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace BloodPact.Client.Rendering;
+
+/// <summary>
+/// Draws a layered vampire actor (body, eyes, hair, cloak) using the procedural
+/// grayscale sheets and the colours stored in <see cref="CharacterAppearanceComponent"/>.
+/// The draw path is allocation-free and relies on integer scaling with point sampling.
+/// </summary>
+public sealed class LayeredCharacterRenderer : IDisposable
+{
+    /// <summary>Sub-offset applied per layer so depth ordering stays deterministic.</summary>
+    public const float LayerDepthOffset = 0.0001f;
+
+    private readonly ProceduralCharacterTextures _textures;
+    private readonly Color[] _skinColors;
+    private readonly Color[] _hairColors;
+    private readonly Color[] _eyeColors;
+    private readonly Color[] _cloakColors;
+    private readonly string[] _hairStyleKeys;
+    private readonly string[] _cloakStyleKeys;
+    private readonly SpriteBatch _previewBatch;
+
+    public LayeredCharacterRenderer(
+        GraphicsDevice graphicsDevice,
+        ProceduralCharacterTextures textures,
+        AppearanceOptions appearanceOptions)
+    {
+        ArgumentNullException.ThrowIfNull(graphicsDevice);
+        _textures = textures ?? throw new ArgumentNullException(nameof(textures));
+        ArgumentNullException.ThrowIfNull(appearanceOptions);
+
+        _skinColors = ToColors(appearanceOptions.SkinTones);
+        _hairColors = ToColors(appearanceOptions.HairColors);
+        _eyeColors = ToColors(appearanceOptions.EyeColors);
+        _cloakColors = ToColors(appearanceOptions.CloakColors);
+        _hairStyleKeys = ToKeys(appearanceOptions.HairStyleKeys);
+        _cloakStyleKeys = ToKeys(appearanceOptions.CloakStyleKeys);
+        _previewBatch = new SpriteBatch(graphicsDevice);
+    }
+
+    public static float GetLayerDepth(float worldDepth, int layerIndex)
+    {
+        return worldDepth + layerIndex * LayerDepthOffset;
+    }
+
+    /// <summary>
+    /// Draws a layered actor into an already-begun sprite batch.
+    /// Layer order is explicit so no per-frame sorting allocations are required.
+    /// </summary>
+    public void Draw(
+        SpriteBatch spriteBatch,
+        in AnimationComponent animation,
+        in CharacterAppearanceComponent appearance,
+        Vector2 groundAnchor,
+        float scale,
+        float worldDepth,
+        Color tint)
+    {
+        ArgumentNullException.ThrowIfNull(spriteBatch);
+
+        var source = ProceduralCharacterTextures.GetSourceRectangle(animation);
+        var origin = new Vector2(
+            ProceduralCharacterTextures.FrameSize * 0.5f,
+            ProceduralCharacterTextures.FrameSize - 1f);
+
+        var skinColor = Multiply(GetColor(_skinColors, appearance.SkinColorIndex), tint);
+        var hairColor = Multiply(GetColor(_hairColors, appearance.HairColorIndex), tint);
+        var eyeColor = Multiply(GetColor(_eyeColors, appearance.EyeColorIndex), tint);
+        var cloakColor = Multiply(GetColor(_cloakColors, appearance.CloakColorIndex), tint);
+        var hairSheet = _textures.GetHairSheet(GetKey(_hairStyleKeys, appearance.HairStyleIndex));
+        var cloakSheet = _textures.GetCloakSheet(GetKey(_cloakStyleKeys, appearance.CloakStyleIndex));
+
+        // Back-facing actors draw the cloak over the hair so the cape reads as a single
+        // silhouette; front-facing actors let the hair fall over the collar instead.
+        var backFacing = IsBackFacing(animation.Direction);
+        var layer = 0;
+
+        DrawLayer(spriteBatch, _textures.BodySheet, groundAnchor, source, skinColor, scale, origin, worldDepth, layer++);
+
+        if (!backFacing)
+        {
+            DrawLayer(spriteBatch, _textures.EyesSheet, groundAnchor, source, eyeColor, scale, origin, worldDepth, layer++);
+            if (cloakSheet is not null)
+            {
+                DrawLayer(spriteBatch, cloakSheet, groundAnchor, source, cloakColor, scale, origin, worldDepth, layer++);
+            }
+
+            if (hairSheet is not null)
+            {
+                DrawLayer(spriteBatch, hairSheet, groundAnchor, source, hairColor, scale, origin, worldDepth, layer++);
+            }
+        }
+        else
+        {
+            if (hairSheet is not null)
+            {
+                DrawLayer(spriteBatch, hairSheet, groundAnchor, source, hairColor, scale, origin, worldDepth, layer++);
+            }
+
+            if (cloakSheet is not null)
+            {
+                DrawLayer(spriteBatch, cloakSheet, groundAnchor, source, cloakColor, scale, origin, worldDepth, layer++);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Draws the creator preview inside the supplied screen-space bounds using an
+    /// integer scale and a looping two-frame idle breath.
+    /// </summary>
+    public void DrawPreview(
+        Rectangle bounds,
+        Direction8 direction,
+        in CharacterAppearanceComponent appearance,
+        float totalSeconds,
+        int integerScale)
+    {
+        var frameCount = ProceduralCharacterTextures.IdleFrameCount;
+        var frameIndex = frameCount > 0
+            ? (int)(MathF.Max(0f, totalSeconds) * 1.6f) % frameCount
+            : 0;
+
+        var animation = new AnimationComponent
+        {
+            State = AnimationState.Idle,
+            Direction = direction,
+            FrameIndex = frameIndex,
+            FrameTimer = 0f
+        };
+
+        var scale = Math.Max(1, integerScale);
+        var anchor = new Vector2(
+            bounds.X + bounds.Width * 0.5f,
+            bounds.Y + bounds.Height * 0.82f);
+
+        _previewBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
+        Draw(_previewBatch, animation, appearance, anchor, scale, 0f, Color.White);
+        _previewBatch.End();
+    }
+
+    public void Dispose()
+    {
+        _previewBatch.Dispose();
+    }
+
+    private static void DrawLayer(
+        SpriteBatch spriteBatch,
+        Texture2D texture,
+        Vector2 position,
+        Rectangle source,
+        Color color,
+        float scale,
+        Vector2 origin,
+        float worldDepth,
+        int layerIndex)
+    {
+        // SpriteBatch expects layerDepth in [0, 1]; the world-space depth plus the
+        // tiny per-layer offset is normalised without changing relative ordering.
+        var layerDepth = Math.Clamp(GetLayerDepth(worldDepth, layerIndex) * 0.0001f, 0f, 1f);
+        spriteBatch.Draw(
+            texture,
+            position,
+            source,
+            color,
+            0f,
+            origin,
+            scale,
+            SpriteEffects.None,
+            layerDepth);
+    }
+
+    private static bool IsBackFacing(Direction8 direction)
+    {
+        return direction is Direction8.North or Direction8.NorthEast or Direction8.NorthWest;
+    }
+
+    private static Color GetColor(Color[] colors, int index)
+    {
+        if (colors.Length == 0)
+        {
+            return Color.White;
+        }
+
+        var wrapped = index % colors.Length;
+        if (wrapped < 0)
+        {
+            wrapped += colors.Length;
+        }
+
+        return colors[wrapped];
+    }
+
+    private static string? GetKey(string[] keys, int index)
+    {
+        if (keys.Length == 0)
+        {
+            return null;
+        }
+
+        var wrapped = index % keys.Length;
+        if (wrapped < 0)
+        {
+            wrapped += keys.Length;
+        }
+
+        return keys[wrapped];
+    }
+
+    private static Color Multiply(Color color, Color tint)
+    {
+        return new Color(
+            (byte)(color.R * tint.R / 255),
+            (byte)(color.G * tint.G / 255),
+            (byte)(color.B * tint.B / 255),
+            (byte)(color.A * tint.A / 255));
+    }
+
+    private static Color[] ToColors(IReadOnlyList<uint> values)
+    {
+        var result = new Color[values.Count];
+        for (var i = 0; i < values.Count; i++)
+        {
+            var rgba = values[i];
+            result[i] = new Color(
+                (byte)(rgba >> 24),
+                (byte)(rgba >> 16),
+                (byte)(rgba >> 8),
+                (byte)rgba);
+        }
+
+        return result;
+    }
+
+    private static string[] ToKeys(IReadOnlyList<string> values)
+    {
+        var result = new string[values.Count];
+        for (var i = 0; i < values.Count; i++)
+        {
+            result[i] = values[i];
+        }
+
+        return result;
+    }
+}

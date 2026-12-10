@@ -271,6 +271,47 @@ public sealed class CharacterCreatorFlowTests
     }
 
     [Fact]
+    public void ConsumeClicks_PreviewDirectionButtons_RotateAndWrapEightWayPreview()
+    {
+        using var uiWorld = new UiWorld();
+        var (ui, system, flow) = CreateHarness(uiWorld);
+        flow.BeginCharacterCreator();
+        system.Update(uiWorld.Entities, default);
+
+        Assert.Equal(Direction8.South, system.PreviewDirection);
+
+        Click(uiWorld, system, ui.PreviewNextButton);
+        Assert.Equal(Direction8.SouthWest, system.PreviewDirection);
+
+        Click(uiWorld, system, ui.PreviewPreviousButton);
+        Assert.Equal(Direction8.South, system.PreviewDirection);
+
+        for (var i = 0; i < 8; i++)
+        {
+            Click(uiWorld, system, ui.PreviewNextButton);
+        }
+
+        Assert.Equal(Direction8.South, system.PreviewDirection);
+    }
+
+    [Fact]
+    public void Update_WhenCreatorBecomesActive_ResetsPreviewDirectionToSouth()
+    {
+        using var uiWorld = new UiWorld();
+        var (ui, system, flow) = CreateHarness(uiWorld);
+        flow.BeginCharacterCreator();
+        system.Update(uiWorld.Entities, default);
+        Click(uiWorld, system, ui.PreviewNextButton);
+
+        flow.CancelCharacterCreator();
+        system.Update(uiWorld.Entities, default);
+        flow.BeginCharacterCreator();
+        system.Update(uiWorld.Entities, default);
+
+        Assert.Equal(Direction8.South, system.PreviewDirection);
+    }
+
+    [Fact]
     public void TryApplyCompletedBuild_AfterConfirm_AppliesIdentityToPlayer()
     {
         using var uiWorld = new UiWorld();

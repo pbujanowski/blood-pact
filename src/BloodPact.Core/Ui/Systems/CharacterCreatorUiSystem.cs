@@ -109,6 +109,7 @@ public sealed class CharacterCreatorUiSystem
     public CharacterBuilderStateComponent Builder => _builder;
     public CharacterIdentityComponent Identity => _identity;
     public CharacterAppearanceComponent Appearance => _appearance;
+    public Direction8 PreviewDirection { get; private set; } = Direction8.South;
     public bool HasCompletedBuild => _hasCompletedBuild;
 
     /// <summary>Clears the in-progress build, its name buffer and UI labels.</summary>
@@ -117,6 +118,7 @@ public sealed class CharacterCreatorUiSystem
         _builder = _creation.CreateInitialBuilderState();
         _identity = _creation.CreateInitialIdentity();
         _appearance = _creation.CreateInitialAppearance();
+        PreviewDirection = Direction8.South;
         _nameLength = 0;
         _labelsDirty = true;
     }
@@ -438,6 +440,14 @@ public sealed class CharacterCreatorUiSystem
             return;
         }
 
+        if (actionId is CharacterCreatorUiBuilder.ActionPreviewDirectionPrevious
+            or CharacterCreatorUiBuilder.ActionPreviewDirectionNext)
+        {
+            var delta = actionId == CharacterCreatorUiBuilder.ActionPreviewDirectionNext ? 1 : -1;
+            PreviewDirection = RotateDirection(PreviewDirection, delta);
+            return;
+        }
+
         if (actionId is CharacterCreatorUiBuilder.ActionBloodlinePrevious or CharacterCreatorUiBuilder.ActionBloodlineNext)
         {
             _creation.CycleBloodline(
@@ -600,9 +610,19 @@ public sealed class CharacterCreatorUiSystem
             : HumanizeId(keys[index]);
     }
 
-    private static string HumanizeId(string id)
+    private static Direction8 RotateDirection(Direction8 direction, int delta)
     {
-        if (string.IsNullOrEmpty(id))
+        var next = ((int)direction + delta) % 8;
+        if (next < 0)
+        {
+            next += 8;
+        }
+
+        return (Direction8)next;
+    }
+
+    private static string HumanizeId(string id)
+    {        if (string.IsNullOrEmpty(id))
         {
             return string.Empty;
         }

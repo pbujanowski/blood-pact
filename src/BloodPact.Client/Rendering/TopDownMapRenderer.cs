@@ -49,14 +49,16 @@ public sealed class TopDownMapRenderer : IDisposable
     private readonly Texture2D[] _pathTextures;
     private readonly CharacterSpriteAtlas _playerAtlas;
     private readonly CharacterSpriteAtlas _enemyAtlas;
+    private readonly LayeredCharacterRenderer _layeredCharacterRenderer;
     private readonly Texture2D _solidTexture;
 
     private ArchWorld? _activeWorld;
     private float _elapsedTotalSeconds;
 
-    public TopDownMapRenderer(GraphicsDevice graphicsDevice)
+    public TopDownMapRenderer(GraphicsDevice graphicsDevice, LayeredCharacterRenderer layeredCharacterRenderer)
     {
         ArgumentNullException.ThrowIfNull(graphicsDevice);
+        _layeredCharacterRenderer = layeredCharacterRenderer ?? throw new ArgumentNullException(nameof(layeredCharacterRenderer));
 
         _spriteBatch = new SpriteBatch(graphicsDevice);
         _grassTextures =
@@ -229,12 +231,16 @@ public sealed class TopDownMapRenderer : IDisposable
             }
         }
 
+        var hasAppearance = world.Has<CharacterAppearanceComponent>(entity);
+
         _renderQueue.Add(new RenderProxy
         {
             IsObstacle = false,
             IsEnemy = faction == Faction.Enemy,
             Position = position,
             Animation = animation,
+            HasAppearance = hasAppearance,
+            Appearance = hasAppearance ? world.Get<CharacterAppearanceComponent>(entity) : default,
             Health = health.Current,
             MaxHealth = health.Max,
             IsDashing = isDashing,
@@ -331,8 +337,6 @@ public sealed class TopDownMapRenderer : IDisposable
 
     private void DrawActor(RenderProxy actor)
     {
-        var atlas = actor.IsEnemy ? _enemyAtlas : _playerAtlas;
-        var sourceRectangle = atlas.GetSourceRectangle(actor.Animation);
         var groundAnchor = GetGroundAnchor(actor.Position);
 
         var tint = Color.White;
@@ -346,16 +350,32 @@ public sealed class TopDownMapRenderer : IDisposable
             tint = new Color(255, (byte)(120 * pulse), (byte)(120 * pulse));
         }
 
-        _spriteBatch.Draw(
-            atlas.Texture,
-            groundAnchor,
-            sourceRectangle,
-            tint,
-            0f,
-            new Vector2(CharacterSpriteAtlas.FrameWidth * 0.5f, CharacterSpriteAtlas.FrameHeight - 1f),
-            ActorSpriteScale,
-            SpriteEffects.None,
-            0f);
+        if (actor.HasAppearance)
+        {
+            _layeredCharacterRenderer.Draw(
+                _spriteBatch,
+                actor.Animation,
+                actor.Appearance,
+                groundAnchor,
+                ActorSpriteScale,
+                actor.Depth,
+                tint);
+        }
+        else
+        {
+            var atlas = actor.IsEnemy ? _enemyAtlas : _playerAtlas;
+            var sourceRectangle = atlas.GetSourceRectangle(actor.Animation);
+            _spriteBatch.Draw(
+                atlas.Texture,
+                groundAnchor,
+                sourceRectangle,
+                tint,
+                0f,
+                new Vector2(CharacterSpriteAtlas.FrameWidth * 0.5f, CharacterSpriteAtlas.FrameHeight - 1f),
+                ActorSpriteScale,
+                SpriteEffects.None,
+                0f);
+        }
 
         if (actor.IsEnemy)
         {
@@ -493,6 +513,8 @@ public sealed class TopDownMapRenderer : IDisposable
         public NumericsVector2 Position;
         public NumericsVector2 HalfExtents;
         public AnimationComponent Animation;
+        public bool HasAppearance;
+        public CharacterAppearanceComponent Appearance;
         public float Health;
         public float MaxHealth;
         public bool IsDashing;

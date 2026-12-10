@@ -28,6 +28,8 @@ public static class CharacterCreatorUiBuilder
     public const string ActionConfirmPact = "cc.confirm";
     public const string ActionBack = "cc.back";
     public const string ActionNameField = "cc.namefield";
+    public const string ActionPreviewDirectionPrevious = "cc.preview.prev";
+    public const string ActionPreviewDirectionNext = "cc.preview.next";
 
     private static readonly string[] TabTitles =
     [
@@ -267,6 +269,15 @@ public static class CharacterCreatorUiBuilder
         var previewLabel = CreateText(world, "CHARACTER PREVIEW", UiAnchor.Center,
             new Vector2(380f, -230f), new Vector2(260f, 18f), 306, Muted, 1f, true);
 
+        var previewPrevious = CreateButton(world, ActionPreviewDirectionPrevious, UiAnchor.Center,
+            new Vector2(220f, -150f), new Vector2(28f, 32f), 305);
+        var previewNext = CreateButton(world, ActionPreviewDirectionNext, UiAnchor.Center,
+            new Vector2(540f, -150f), new Vector2(28f, 32f), 305);
+        var previewPreviousLabel = CreateText(world, "<", UiAnchor.Center,
+            new Vector2(220f, -150f), new Vector2(28f, 20f), 306, Text, 1.2f, true);
+        var previewNextLabel = CreateText(world, ">", UiAnchor.Center,
+            new Vector2(540f, -150f), new Vector2(28f, 20f), 306, Text, 1.2f, true);
+
         var summaryText = CreateText(world, string.Empty, UiAnchor.Center,
             new Vector2(380f, 60f), new Vector2(320f, 200f), 306, Text, 1.1f, false);
 
@@ -281,6 +292,8 @@ public static class CharacterCreatorUiBuilder
 
         LinkVertical(world, confirmButton, backButton);
         LinkVertical(world, backButton, confirmButton);
+        LinkHorizontal(world, previewPrevious, previewNext);
+        LinkVertical(world, previewNext, confirmButton);
 
         // --- Navigation: tabs <-> their contents, right panel actions -------------
         var firstFocusablePerTab = new[]
@@ -331,7 +344,11 @@ public static class CharacterCreatorUiBuilder
             tabs,
             attributeRows,
             appearanceRows,
-            previewLabel);
+            previewLabel,
+            previewPrevious,
+            previewNext,
+            previewPreviousLabel,
+            previewNextLabel);
     }
 
     public static string GetTabActionId(int tabIndex) => $"{ActionTabPrefix}{tabIndex}";
@@ -546,7 +563,11 @@ public readonly record struct CharacterCreatorUi(
     CharacterCreatorTabUi[] Tabs,
     CharacterCreatorAttributeRowUi[] AttributeRows,
     CharacterCreatorAppearanceRowUi[] AppearanceRows,
-    Entity PreviewLabel);
+    Entity PreviewLabel,
+    Entity PreviewPreviousButton,
+    Entity PreviewNextButton,
+    Entity PreviewPreviousLabel,
+    Entity PreviewNextLabel);
 
 public readonly record struct CharacterCreatorTabUi(
     int Index,

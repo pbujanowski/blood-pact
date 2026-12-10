@@ -64,6 +64,9 @@ public sealed class Game1 : Game
     private WorldMapDefinition? _worldMap;
     private TopDownMapRenderer? _mapRenderer;
     private UiRenderer? _uiRenderer;
+    private ProceduralCharacterTextures? _characterTextures;
+    private LayeredCharacterRenderer? _layeredCharacterRenderer;
+    private CharacterCreatorConfig? _creatorConfig;
 
     public Game1()
     {
@@ -99,6 +102,7 @@ public sealed class Game1 : Game
             FlowMenuBuilder.CreateOptionsMenu(_uiWorld));
 
         var creatorConfig = CharacterCreatorConfigStore.Load();
+        _creatorConfig = creatorConfig;
         var creationSystem = new CharacterCreationSystem(creatorConfig);
         _characterCreatorUiSystem = new CharacterCreatorUiSystem(
             CharacterCreatorUiBuilder.Create(_uiWorld, creatorConfig),
@@ -112,7 +116,13 @@ public sealed class Game1 : Game
 
     protected override void LoadContent()
     {
-        _mapRenderer = new TopDownMapRenderer(GraphicsDevice);
+        _characterTextures = new ProceduralCharacterTextures(GraphicsDevice);
+        _layeredCharacterRenderer = new LayeredCharacterRenderer(
+            GraphicsDevice,
+            _characterTextures,
+            _creatorConfig?.AppearanceOptions
+                ?? throw new InvalidOperationException("Character creator configuration was not loaded."));
+        _mapRenderer = new TopDownMapRenderer(GraphicsDevice, _layeredCharacterRenderer);
         _uiRenderer = new UiRenderer(GraphicsDevice);
         base.LoadContent();
     }
@@ -320,7 +330,48 @@ public sealed class Game1 : Game
         }
 
         _uiRenderer?.Draw(_uiWorld.Entities, _flow.Settings.Video.UiScalePercent / 100f);
+        DrawCharacterPreview((float)gameTime.TotalGameTime.TotalSeconds);
         base.Draw(gameTime);
+    }
+
+    private void DrawCharacterPreview(float totalSeconds)
+    {
+        if (_flow.State != GameFlowState.CharacterCreator ||
+            _layeredCharacterRenderer is null ||
+            _characterCreatorUiSystem is null)
+        {
+            return;
+        }
+
+        var world = _uiWorld.Entities;
+        var previewEntity = _characterCreatorUiSystem.Ui.PreviewAnchor;
+        if (previewEntity == Entity.Null ||
+            !world.IsAlive(previewEntity) ||
+            !world.Has<UiTransformComponent>(previewEntity))
+        {
+            return;
+        }
+
+        var transform = world.Get<UiTransformComponent>(previewEntity);
+        if (!transform.IsVisible)
+        {
+            return;
+        }
+
+        var uiScale = Math.Clamp(_flow.Settings.Video.UiScalePercent / 100f, 0.5f, 2f);
+        var bounds = transform.ComputedBounds;
+        var screenBounds = new Rectangle(
+            (int)MathF.Round(bounds.X * uiScale),
+            (int)MathF.Round(bounds.Y * uiScale),
+            (int)MathF.Round(bounds.Width * uiScale),
+            (int)MathF.Round(bounds.Height * uiScale));
+
+        _layeredCharacterRenderer.DrawPreview(
+            screenBounds,
+            _characterCreatorUiSystem.PreviewDirection,
+            _characterCreatorUiSystem.Appearance,
+            totalSeconds,
+            integerScale: 5);
     }
 
     private void StartNewSession()
@@ -589,6 +640,8 @@ public sealed class Game1 : Game
     protected override void UnloadContent()
     {
         _uiRenderer?.Dispose();
+        _layeredCharacterRenderer?.Dispose();
+        _characterTextures?.Dispose();
         _mapRenderer?.Dispose();
         _inputService.DetachFromWindow();
         base.UnloadContent();
