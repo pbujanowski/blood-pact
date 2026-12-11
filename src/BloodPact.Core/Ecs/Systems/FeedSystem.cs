@@ -165,7 +165,19 @@ public sealed class FeedSystem
         }
 
         feed.RecoveryRemainingSeconds = feed.RecoverySeconds;
-        AudioEvents?.Enqueue(SfxKey.FeedBite);
+        if (AudioEvents is not null)
+        {
+            if (world.Has<CharacterIdentityComponent>(entity))
+            {
+                AudioEvents.EnqueueVocal(
+                    SfxKey.FeedBite,
+                    world.Get<CharacterIdentityComponent>(entity).Gender);
+            }
+            else
+            {
+                AudioEvents.Enqueue(SfxKey.FeedBite);
+            }
+        }
     }
 
     private bool TryFindClosestTarget(

@@ -95,7 +95,7 @@ public sealed class ProceduralAudioBank : IDisposable
         }
     }
 
-    public void PlaySfx(SfxKey key)
+    public void PlaySfx(SfxKey key, float pitchOffset = 0f)
     {
         if (_disposed || (byte)key > (byte)SfxKey.UiClick)
         {
@@ -109,6 +109,7 @@ public sealed class ProceduralAudioBank : IDisposable
         var instance = voices[index];
         instance.Stop();
         instance.Volume = _sfxGain;
+        instance.Pitch = float.IsFinite(pitchOffset) ? Math.Clamp(pitchOffset, -1f, 1f) : 0f;
         instance.Play();
     }
 

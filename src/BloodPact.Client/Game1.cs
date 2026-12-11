@@ -218,9 +218,9 @@ public sealed class Game1 : Game
 
     private void DrainAudioEvents()
     {
-        while (_gameplayWorld.AudioEvents.TryDequeue(out var key))
+        while (_gameplayWorld.AudioEvents.TryDequeue(out var key, out var pitchOffset))
         {
-            _audioBank?.PlaySfx(key);
+            _audioBank?.PlaySfx(key, pitchOffset);
         }
     }
 
@@ -411,14 +411,13 @@ public sealed class Game1 : Game
             (int)MathF.Round(bounds.Width * uiScale),
             (int)MathF.Round(bounds.Height * uiScale));
 
-        var previewScale = screenBounds.Width >= 144 && screenBounds.Height >= 176 ? 4 : 3;
         _layeredCharacterRenderer.DrawPreview(
             screenBounds,
             _characterCreatorUiSystem.PreviewDirection,
             _characterCreatorUiSystem.Appearance,
             _characterCreatorUiSystem.Identity.Gender,
             totalSeconds,
-            integerScale: previewScale);
+            integerScale: 4);
     }
 
     private void SaveActivePlayer()

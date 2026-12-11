@@ -14,6 +14,9 @@ public sealed class LayeredCharacterRenderer : IDisposable
 {
     /// <summary>Sub-offset applied per layer so depth ordering stays deterministic.</summary>
     public const float LayerDepthOffset = 0.0001f;
+    private const float PreviewIdleSeconds = 2.4f;
+    private const float PreviewWalkSeconds = 2.4f;
+    private const float PreviewCycleSeconds = PreviewIdleSeconds + PreviewWalkSeconds;
 
     private readonly ProceduralCharacterTextures _textures;
     private readonly Color[] _skinColors;
@@ -113,7 +116,8 @@ public sealed class LayeredCharacterRenderer : IDisposable
 
     /// <summary>
     /// Draws the creator preview inside the supplied screen-space bounds using an
-    /// integer scale and a looping two-frame idle breath.
+    /// integer scale. The preview alternates a looping idle breath with a short
+    /// walk cycle so the full silhouette, hair and cloak are visible while customizing.
     /// </summary>
     public void DrawPreview(
         Rectangle bounds,
@@ -123,14 +127,16 @@ public sealed class LayeredCharacterRenderer : IDisposable
         float totalSeconds,
         int integerScale)
     {
-        var frameCount = ProceduralCharacterTextures.IdleFrameCount;
-        var frameIndex = frameCount > 0
-            ? (int)(MathF.Max(0f, totalSeconds) * 1.6f) % frameCount
-            : 0;
+        var elapsed = MathF.Max(0f, totalSeconds);
+        var cycle = elapsed % PreviewCycleSeconds;
+        var walking = cycle >= PreviewIdleSeconds;
+        var frameIndex = walking
+            ? (int)((cycle - PreviewIdleSeconds) * 5f) % ProceduralCharacterTextures.WalkFrameCount
+            : (int)(elapsed * 1.6f) % ProceduralCharacterTextures.IdleFrameCount;
 
         var animation = new AnimationComponent
         {
-            State = AnimationState.Idle,
+            State = walking ? AnimationState.Walk : AnimationState.Idle,
             Direction = direction,
             FrameIndex = frameIndex,
             FrameTimer = 0f

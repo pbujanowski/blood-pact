@@ -271,7 +271,15 @@ public sealed class EnemyAiSystem
             key = SfxKey.HunterShout;
         }
 
-        AudioEvents.Enqueue(key);
+        if (key == SfxKey.HunterShout && world.Has<CharacterIdentityComponent>(entity))
+        {
+            AudioEvents.EnqueueVocal(key, world.Get<CharacterIdentityComponent>(entity).Gender);
+        }
+        else
+        {
+            AudioEvents.Enqueue(key);
+        }
+
         ai.BarkCooldownRemaining = BarkCooldownSeconds;
     }
 
