@@ -43,6 +43,22 @@ public static class ScenarioBootstrapper
             }
         }
 
+        foreach (var roofZone in scenario.BuildingRoofZones ?? [])
+        {
+            entities.Create(new BuildingRoofZoneComponent
+            {
+                BuildingId = roofZone.BuildingId,
+                MinX = MathF.Min(roofZone.Min.X, roofZone.Max.X),
+                MinY = MathF.Min(roofZone.Min.Y, roofZone.Max.Y),
+                MaxX = MathF.Max(roofZone.Min.X, roofZone.Max.X),
+                MaxY = MathF.Max(roofZone.Min.Y, roofZone.Max.Y),
+                RevealMargin = roofZone.RevealMargin,
+                CurrentAlpha = 1f,
+                TargetAlpha = 1f,
+                Initialized = true
+            });
+        }
+
         foreach (var quest in scenario.Quests)
         {
             entities.Create(new QuestComponent

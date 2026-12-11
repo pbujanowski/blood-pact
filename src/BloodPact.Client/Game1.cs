@@ -53,6 +53,7 @@ public sealed class Game1 : Game
     private readonly ProgressionSystem _progressionSystem = new();
     private readonly QuestSystem _questSystem = new();
     private readonly PickupSystem _pickupSystem = new();
+    private readonly RoofVisibilitySystem _roofVisibilitySystem = new();
     private DialogueSystem? _dialogueSystem;
     private readonly UiLayoutSystem _uiLayoutSystem = new();
     private readonly UiNavigationSystem _uiNavigationSystem = new();
@@ -285,6 +286,7 @@ public sealed class Game1 : Game
             world.Set(_player, new PositionComponent { Value = playerPosition });
 
             UpdateCamera(playerPosition, input, elapsedSeconds);
+            _roofVisibilitySystem.Update(world, playerPosition, elapsedSeconds);
 
             _meleeAttackSystem.Update(world, elapsedSeconds);
             _feedSystem.Update(world, elapsedSeconds);

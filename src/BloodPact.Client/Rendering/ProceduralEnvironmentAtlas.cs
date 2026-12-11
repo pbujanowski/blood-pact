@@ -16,6 +16,7 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
 {
     private const int Seed = 1337;
     private const int AtlasPadding = 1;
+    private const int TileBorder = 1;
 
     private static readonly Color OutlineColor = GothicPalette.Ink;
     private static readonly Color SlateDark = GothicPalette.ShadowMid;
@@ -58,10 +59,11 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
 
         var columns = Math.Max(tiles.Length, props.Length);
         var cellWidth = Math.Max(GetMaxWidth(tiles), GetMaxWidth(props));
-        var tileRowHeight = GetMaxHeight(tiles);
+        var cellPitch = cellWidth + TileBorder * 2 + AtlasPadding;
+        var tileRowHeight = GetMaxHeight(tiles) + TileBorder * 2;
         var propRowHeight = GetMaxHeight(props);
 
-        var atlasWidth = Math.Max(1, columns * (cellWidth + AtlasPadding));
+        var atlasWidth = Math.Max(1, columns * cellPitch + AtlasPadding);
         var atlasHeight = AtlasPadding + tileRowHeight + AtlasPadding + propRowHeight + AtlasPadding;
         var pixels = new Color[atlasWidth * atlasHeight];
 
@@ -69,12 +71,13 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
         {
             var entry = tiles[index];
             var source = new Rectangle(
-                AtlasPadding + index * (cellWidth + AtlasPadding),
-                AtlasPadding,
+                AtlasPadding + index * cellPitch + TileBorder,
+                AtlasPadding + TileBorder,
                 entry.FrameWidth,
                 entry.FrameHeight);
             _sources[entry.Key] = source;
             RenderTile(entry.Key, pixels, atlasWidth, source);
+            ExtrudeEdges(pixels, atlasWidth, source, TileBorder);
         }
 
         var propRowY = AtlasPadding + tileRowHeight + AtlasPadding;
@@ -82,7 +85,7 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
         {
             var entry = props[index];
             var source = new Rectangle(
-                AtlasPadding + index * (cellWidth + AtlasPadding),
+                AtlasPadding + index * cellPitch + TileBorder,
                 propRowY,
                 entry.FrameWidth,
                 entry.FrameHeight);
@@ -200,6 +203,15 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
                 break;
             case "tile_wooden_plank":
                 RenderWoodenPlank(pixels, stride, rect);
+                break;
+            case "tile_roof_slate":
+                RenderRoofSlate(pixels, stride, rect);
+                break;
+            case "tile_roof_thatch":
+                RenderRoofThatch(pixels, stride, rect);
+                break;
+            case "tile_wall_front_facade":
+                RenderWallFrontFacade(pixels, stride, rect);
                 break;
             default:
                 RenderCobblestone(pixels, stride, rect);
@@ -648,6 +660,135 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
         }
     }
 
+    private static void RenderRoofSlate(Color[] pixels, int stride, Rectangle rect)
+    {
+        const int shingleWidth = 16;
+        const int shingleHeight = 8;
+
+        for (var y = 0; y < rect.Height; y++)
+        {
+            var wrappedY = y & 31;
+            var row = wrappedY / shingleHeight;
+            var offset = (row & 1) * (shingleWidth / 2);
+            for (var x = 0; x < rect.Width; x++)
+            {
+                var wrappedX = x & 31;
+                var shiftedX = (wrappedX + offset) & 31;
+                var localX = shiftedX % shingleWidth;
+                var localY = wrappedY % shingleHeight;
+                Color color;
+
+                if (localX == 0 || localY == 0)
+                {
+                    color = OutlineColor;
+                }
+                else
+                {
+                    var cellHash = Hash(shiftedX / shingleWidth, row, 91);
+                    var baseColor = (cellHash & 1u) == 0 ? SlateDark : Shade(SlateMid, -18);
+                    color = Shade(baseColor, (int)(Noise01(wrappedX, wrappedY, 92) * 12f) - 6);
+                    if (localY == 1)
+                    {
+                        color = Mix(color, Moonlight, 0.5f);
+                    }
+                    else if (localY == shingleHeight - 1)
+                    {
+                        color = Mix(color, ShadowColor, 0.55f);
+                    }
+                    else if (localX == shingleWidth - 1)
+                    {
+                        color = Mix(color, ShadowColor, 0.4f);
+                    }
+                }
+
+                WritePixel(pixels, stride, rect, x, y, color);
+            }
+        }
+    }
+
+    private static void RenderRoofThatch(Color[] pixels, int stride, Rectangle rect)
+    {
+        const int strawHeight = 4;
+
+        for (var y = 0; y < rect.Height; y++)
+        {
+            var wrappedY = y & 31;
+            var localY = wrappedY % strawHeight;
+            for (var x = 0; x < rect.Width; x++)
+            {
+                var wrappedX = x & 31;
+                var color = Shade(
+                    (wrappedY / strawHeight & 1) == 0 ? WoodMid : WoodDark,
+                    (int)(Noise01(wrappedX, wrappedY, 101) * 20f) - 10);
+
+                if (localY == 0)
+                {
+                    color = Mix(color, WoodLight, 0.55f);
+                }
+                else if (localY == strawHeight - 1)
+                {
+                    color = Mix(color, OutlineColor, 0.5f);
+                }
+                else if ((Hash(wrappedX, wrappedY, 102) % 19u) == 0)
+                {
+                    color = Mix(color, Gold, 0.35f);
+                }
+
+                if ((Hash(wrappedX / 2, wrappedY / 2, 103) % 23u) == 0)
+                {
+                    color = Mix(color, MossDark, 0.45f);
+                }
+
+                WritePixel(pixels, stride, rect, x, y, color);
+            }
+        }
+    }
+
+    private static void RenderWallFrontFacade(Color[] pixels, int stride, Rectangle rect)
+    {
+        const int beamHeight = 8;
+
+        for (var y = 0; y < rect.Height; y++)
+        {
+            var wrappedY = y & 31;
+            for (var x = 0; x < rect.Width; x++)
+            {
+                var wrappedX = x & 31;
+                var color = Shade(SlateMid, (int)(Noise01(wrappedX, wrappedY, 111) * 10f) - 5);
+
+                // Dark timber frame: base beam, top beam and vertical studs.
+                if (wrappedY >= 30 || wrappedY < 2 || wrappedX < 2 || wrappedX > 29 ||
+                    (wrappedX >= 14 && wrappedX <= 16))
+                {
+                    color = wrappedX == 0 || wrappedY == 0
+                        ? OutlineColor
+                        : WoodDark;
+                }
+                else if (wrappedY == 2 || wrappedX == 2)
+                {
+                    color = Mix(color, Moonlight, 0.3f);
+                }
+                else if (wrappedY == beamHeight && wrappedX > 3 && wrappedX < 12)
+                {
+                    color = WoodMid;
+                }
+
+                // Small shuttered window cut into the plaster.
+                if (wrappedX >= 6 && wrappedX <= 11 && wrappedY >= 12 && wrappedY <= 22)
+                {
+                    var pane = (wrappedX & 1) == 0 && (wrappedY & 1) == 0;
+                    color = pane ? EmberCore : ShadowColor;
+                    if (wrappedX == 6 || wrappedX == 11 || wrappedY == 12 || wrappedY == 22)
+                    {
+                        color = WoodDark;
+                    }
+                }
+
+                WritePixel(pixels, stride, rect, x, y, color);
+            }
+        }
+    }
+
     private static void RenderGravestone(Color[] pixels, int stride, Rectangle rect)
     {
         FillRect(pixels, stride, rect, 3, 41, 26, 4, ShadowColor);
@@ -863,6 +1004,20 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
         FillRect(pixels, stride, rect, 14, 14, 4, 4, Gold);
         FillRect(pixels, stride, rect, 15, 15, 2, 2, GothicPalette.EmberCore);
         SetPixel(pixels, stride, rect, 9, 9, Moonlight);
+    }
+
+    private static void ExtrudeEdges(Color[] pixels, int stride, Rectangle rect, int border)
+    {
+        for (var y = -border; y < rect.Height + border; y++)
+        {
+            var sourceY = Math.Clamp(y, 0, rect.Height - 1);
+            for (var x = -border; x < rect.Width + border; x++)
+            {
+                var sourceX = Math.Clamp(x, 0, rect.Width - 1);
+                pixels[(rect.Y + y) * stride + rect.X + x] =
+                    pixels[(rect.Y + sourceY) * stride + rect.X + sourceX];
+            }
+        }
     }
 
     private static void WritePixel(Color[] pixels, int stride, Rectangle rect, int x, int y, Color color)

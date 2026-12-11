@@ -17,7 +17,14 @@ public sealed record ScenarioDefinition(
     IReadOnlyList<PropDefinition> Props,
     IReadOnlyList<QuestDefinition> Quests,
     IReadOnlyList<DialogueDefinition> Dialogues,
-    WorldMapDefinition? World = null);
+    WorldMapDefinition? World = null,
+    IReadOnlyList<BuildingRoofZoneDefinition>? BuildingRoofZones = null);
+
+public sealed record BuildingRoofZoneDefinition(
+    int BuildingId,
+    Vector2 Min,
+    Vector2 Max,
+    float RevealMargin = 1.25f);
 
 public sealed record ObstacleDefinition(
     Vector2 Position,

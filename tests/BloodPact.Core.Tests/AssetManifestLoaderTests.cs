@@ -79,7 +79,7 @@ public sealed class AssetManifestLoaderTests
     {
         var manifest = AssetManifestLoader.Load(LocateShippedManifest());
 
-        Assert.Equal(10, manifest.Tiles.Count);
+        Assert.Equal(13, manifest.Tiles.Count);
         Assert.Equal(8, manifest.Props.Count);
         Assert.Equal(4, manifest.Enemies.Count);
         Assert.Equal(3, manifest.Pickups.Count);

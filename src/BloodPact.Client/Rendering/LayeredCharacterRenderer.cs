@@ -13,7 +13,7 @@ namespace BloodPact.Client.Rendering;
 public sealed class LayeredCharacterRenderer : IDisposable
 {
     /// <summary>Sub-offset applied per layer so depth ordering stays deterministic.</summary>
-    public const float LayerDepthOffset = 0.0001f;
+    public const float LayerDepthOffset = 0.001f;
     private const float PreviewIdleSeconds = 2.4f;
     private const float PreviewWalkSeconds = 2.4f;
     private const float PreviewCycleSeconds = PreviewIdleSeconds + PreviewWalkSeconds;
@@ -168,9 +168,9 @@ public sealed class LayeredCharacterRenderer : IDisposable
         float worldDepth,
         int layerIndex)
     {
-        // SpriteBatch expects layerDepth in [0, 1]; the world-space depth plus the
-        // tiny per-layer offset is normalised without changing relative ordering.
-        var layerDepth = Math.Clamp(GetLayerDepth(worldDepth, layerIndex) * 0.0001f, 0f, 1f);
+        // The renderer passes a depth already normalised into [0.1, 0.8]; the tiny
+        // per-layer offset keeps body, eyes, cloak and hair ordered inside the actor.
+        var layerDepth = Math.Clamp(GetLayerDepth(worldDepth, layerIndex), 0f, 1f);
         spriteBatch.Draw(
             texture,
             position,

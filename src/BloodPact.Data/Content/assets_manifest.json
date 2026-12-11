@@ -9,7 +9,10 @@
     "tile_chapel_bloodstone": { "frameWidth": 32, "frameHeight": 32 },
     "tile_ruined_wall": { "frameWidth": 32, "frameHeight": 32 },
     "tile_water_dark": { "frameWidth": 32, "frameHeight": 32 },
-    "tile_wooden_plank": { "frameWidth": 32, "frameHeight": 32 }
+    "tile_wooden_plank": { "frameWidth": 32, "frameHeight": 32 },
+    "tile_roof_slate": { "frameWidth": 32, "frameHeight": 32 },
+    "tile_roof_thatch": { "frameWidth": 32, "frameHeight": 32 },
+    "tile_wall_front_facade": { "frameWidth": 32, "frameHeight": 32 }
   },
   "Props": {
     "prop_gravestone": { "frameWidth": 32, "frameHeight": 48 },

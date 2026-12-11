@@ -29,13 +29,17 @@ public sealed class TopDownMapRenderer : IDisposable
         new QueryDescription().WithAll<PositionComponent, QuestItemPickupComponent>();
     private readonly QueryDescription _propQuery =
         new QueryDescription().WithAll<PositionComponent, PropComponent>();
+    private readonly QueryDescription _roofQuery =
+        new QueryDescription().WithAll<BuildingRoofZoneComponent>();
     private readonly List<RenderProxy> _renderQueue = new();
+    private readonly List<RoofProxy> _roofZones = new();
     private WorldMapDefinition? _worldMap;
     private readonly Comparison<RenderProxy> _depthComparison = (left, right) => left.Depth.CompareTo(right.Depth);
     private readonly ForEach _collectObstacle;
     private readonly ForEach _collectActor;
     private readonly ForEach _collectPickup;
     private readonly ForEach _collectProp;
+    private readonly ForEach _collectRoof;
 
     private readonly SpriteBatch _spriteBatch;
     private readonly ProceduralEnvironmentAtlas _environmentAtlas;
@@ -72,6 +76,7 @@ public sealed class TopDownMapRenderer : IDisposable
         _collectActor = CollectActor;
         _collectPickup = CollectPickup;
         _collectProp = CollectProp;
+        _collectRoof = CollectRoof;
     }
 
     public void SetWorldMap(WorldMapDefinition? worldMap)
@@ -96,6 +101,7 @@ public sealed class TopDownMapRenderer : IDisposable
         _elapsedTotalSeconds = totalSeconds;
         _activeWorld = world;
         _renderQueue.Clear();
+        _roofZones.Clear();
 
         _atmosphereTint = MoonCycleSystem.TryGetActivePhase(world, out var moonPhase) &&
                           moonPhase == MoonPhase.BloodMoon
@@ -108,6 +114,7 @@ public sealed class TopDownMapRenderer : IDisposable
             world.Query(in _propQuery, _collectProp);
             world.Query(in _pickupQuery, _collectPickup);
             world.Query(in _actorQuery, _collectActor);
+            world.Query(in _roofQuery, _collectRoof);
         }
         finally
         {
@@ -117,14 +124,24 @@ public sealed class TopDownMapRenderer : IDisposable
         _renderQueue.Sort(_depthComparison);
 
         var transform = camera.CreateTransform(viewport);
+
+        // Pass 1: ground and floor tiles never occlude actors because they are
+        // drawn in their own batch and no layer depth is used here.
         _spriteBatch.Begin(
             SpriteSortMode.Deferred,
             BlendState.AlphaBlend,
             SamplerState.PointClamp,
             transformMatrix: transform);
-
         DrawGroundTiles(camera, viewport);
+        _spriteBatch.End();
 
+        // Pass 2: props, obstacles, pickups, player, NPCs and enemies, sorted by
+        // world Y into the normalised [0.1, 0.8] depth band and drawn in full alpha.
+        _spriteBatch.Begin(
+            SpriteSortMode.Deferred,
+            BlendState.AlphaBlend,
+            SamplerState.PointClamp,
+            transformMatrix: transform);
         foreach (var item in _renderQueue)
         {
             if (item.IsProp)
@@ -146,6 +163,18 @@ public sealed class TopDownMapRenderer : IDisposable
         }
 
         _spriteBatch.End();
+
+        // Pass 3: building roof overlay, after every standing entity.
+        if (_roofZones.Count > 0)
+        {
+            _spriteBatch.Begin(
+                SpriteSortMode.Deferred,
+                BlendState.AlphaBlend,
+                SamplerState.PointClamp,
+                transformMatrix: transform);
+            DrawRoofOverlays();
+            _spriteBatch.End();
+        }
     }
 
     public void Dispose()
@@ -227,7 +256,7 @@ public sealed class TopDownMapRenderer : IDisposable
             IsObstacle = true,
             Position = position,
             HalfExtents = halfExtents,
-            Depth = TopDownMath.GetDepth(position + new NumericsVector2(0f, halfExtents.Y))
+            Depth = NormalizeDepth(position.Y + halfExtents.Y)
         });
     }
 
@@ -250,7 +279,7 @@ public sealed class TopDownMapRenderer : IDisposable
             PropTexture = hasSprite ? _environmentAtlas.Texture : null,
             PropSource = source,
             Position = position,
-            Depth = TopDownMath.GetDepth(position) + 0.01f
+            Depth = NormalizeDepth(position.Y) + 0.01f
         });
     }
 
@@ -275,7 +304,7 @@ public sealed class TopDownMapRenderer : IDisposable
             SpriteTexture = hasSprite ? sheet!.Texture : null,
             SpriteSource = hasSprite ? sheet!.SourceRectangle : default,
             Position = position,
-            Depth = TopDownMath.GetDepth(position) - 0.05f
+            Depth = NormalizeDepth(position.Y) - 0.05f
         });
     }
 
@@ -341,8 +370,70 @@ public sealed class TopDownMapRenderer : IDisposable
             StaggerRatio = staggerRatio,
             HasActiveSlash = hasActiveSlash,
             SlashDirection = slashDirection,
-            Depth = TopDownMath.GetDepth(position)
+            Depth = NormalizeDepth(position.Y)
         });
+    }
+
+    private void CollectRoof(Entity entity)
+    {
+        var zone = _activeWorld!.Get<BuildingRoofZoneComponent>(entity);
+        _roofZones.Add(new RoofProxy
+        {
+            BuildingId = zone.BuildingId,
+            MinX = zone.MinX,
+            MinY = zone.MinY,
+            MaxX = zone.MaxX,
+            MaxY = zone.MaxY,
+            Alpha = Math.Clamp(zone.CurrentAlpha, 0f, 1f)
+        });
+    }
+
+    private float NormalizeDepth(float worldY)
+    {
+        var bounds = GetWorldBounds();
+        var span = MathF.Max(1f, bounds.MaxY - bounds.MinY);
+        var normalized = Math.Clamp((worldY - bounds.MinY) / span, 0f, 1f);
+        return 0.1f + 0.7f * normalized;
+    }
+
+    private void DrawRoofOverlays()
+    {
+        foreach (var roof in _roofZones)
+        {
+            var alpha = (byte)Math.Clamp(roof.Alpha * 255f, 0f, 255f);
+            if (alpha == 0)
+            {
+                continue;
+            }
+
+            var roofKey = (roof.BuildingId & 1) == 0 ? "tile_roof_thatch" : "tile_roof_slate";
+            if (!_environmentAtlas.TryGetSource(roofKey, out var source))
+            {
+                continue;
+            }
+
+            var tint = new Color(_atmosphereTint.R, _atmosphereTint.G, _atmosphereTint.B, alpha);
+            var minX = (int)MathF.Floor(roof.MinX);
+            var minY = (int)MathF.Floor(roof.MinY);
+            var maxX = (int)MathF.Ceiling(roof.MaxX);
+            var maxY = (int)MathF.Ceiling(roof.MaxY);
+            for (var tileY = minY; tileY < maxY; tileY++)
+            {
+                for (var tileX = minX; tileX < maxX; tileX++)
+                {
+                    var screenPosition = TopDownMath.WorldToScreen(new NumericsVector2(tileX, tileY), TileSize);
+                    _spriteBatch.Draw(
+                        _environmentAtlas.Texture,
+                        new Rectangle((int)screenPosition.X, (int)screenPosition.Y, TilePixels, TilePixels),
+                        source,
+                        tint,
+                        0f,
+                        Vector2.Zero,
+                        SpriteEffects.None,
+                        0.9f);
+                }
+            }
+        }
     }
 
     private void DrawGroundTiles(FollowCamera camera, Viewport viewport)
@@ -624,6 +715,16 @@ public sealed class TopDownMapRenderer : IDisposable
         var verticalPath = tileY < mapSize / 2 && Math.Abs(tileX - mapSize / 2) <= 1;
         var horizontalPath = tileX >= mapSize / 2 && Math.Abs(tileY - mapSize / 2) <= 1;
         return verticalPath || horizontalPath;
+    }
+
+    private struct RoofProxy
+    {
+        public int BuildingId;
+        public float MinX;
+        public float MinY;
+        public float MaxX;
+        public float MaxY;
+        public float Alpha;
     }
 
     private struct RenderProxy

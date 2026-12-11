@@ -42,10 +42,13 @@ public sealed class FollowCamera
 
     public Matrix CreateTransform(Viewport viewport)
     {
+        // Snap the world-space camera target, then round the final screen-space
+        // translation so PointClamp sampling never lands on a sub-pixel offset.
         var pixelAlignedPosition = new Vector2(MathF.Round(Position.X), MathF.Round(Position.Y));
-        return Matrix.CreateTranslation(-pixelAlignedPosition.X, -pixelAlignedPosition.Y, 0f) *
-               Matrix.CreateScale(_zoom, _zoom, 1f) *
-               Matrix.CreateTranslation(viewport.Width * 0.5f, viewport.Height * 0.5f, 0f);
+        var translationX = MathF.Round(viewport.Width * 0.5f - pixelAlignedPosition.X * _zoom);
+        var translationY = MathF.Round(viewport.Height * 0.5f - pixelAlignedPosition.Y * _zoom);
+        return Matrix.CreateScale(_zoom, _zoom, 1f) *
+               Matrix.CreateTranslation(translationX, translationY, 0f);
     }
 
     public Vector2 ScreenToWorld(Vector2 screenPosition, Viewport viewport)

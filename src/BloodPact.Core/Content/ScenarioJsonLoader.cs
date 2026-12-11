@@ -33,6 +33,7 @@ public static class ScenarioJsonLoader
         public List<NpcDto>? Npcs { get; set; }
         public List<PickupDto>? Pickups { get; set; }
         public List<PropDto>? Props { get; set; }
+        public List<RoofZoneDto>? BuildingRoofZones { get; set; }
         public List<QuestDto>? Quests { get; set; }
         public List<DialogueDto>? Dialogues { get; set; }
         public WorldDto? World { get; set; }
@@ -48,6 +49,7 @@ public static class ScenarioJsonLoader
             var npcs = (Npcs ?? []).Select(n => n.ToDefinition()).ToList();
             var pickups = (Pickups ?? []).Select(p => p.ToDefinition()).ToList();
             var props = (Props ?? []).Select(p => p.ToDefinition()).ToList();
+            var buildingRoofZones = (BuildingRoofZones ?? []).Select(z => z.ToDefinition()).ToList();
             var quests = (Quests ?? []).Select(q => q.ToDefinition()).ToList();
             var dialogues = (Dialogues ?? []).Select(d => d.ToDefinition()).ToList();
             var world = World?.ToDefinition();
@@ -115,7 +117,8 @@ public static class ScenarioJsonLoader
                 props,
                 quests,
                 dialogues,
-                world);
+                world,
+                buildingRoofZones);
         }
 
         private static void EnsureInsideWorld(
@@ -390,6 +393,25 @@ public static class ScenarioJsonLoader
                     throw new InvalidDataException($"Chunk ({X},{Y}) contains invalid tile ID {TileIds[i]}.");
             }
             return new BloodPact.Core.World.ChunkData(X, Y, TileIds.ToArray());
+        }
+    }
+
+    private sealed class RoofZoneDto
+    {
+        public int BuildingId { get; set; }
+        public float MinX { get; set; }
+        public float MinY { get; set; }
+        public float MaxX { get; set; }
+        public float MaxY { get; set; }
+        public float RevealMargin { get; set; } = 1.25f;
+
+        public BuildingRoofZoneDefinition ToDefinition()
+        {
+            if (!Finite(MinX) || !Finite(MinY) || !Finite(MaxX) || !Finite(MaxY) || !Finite(RevealMargin) || RevealMargin < 0f)
+                throw new InvalidDataException($"Roof zone {BuildingId} has invalid bounds or margin.");
+            if (MinX == MaxX || MinY == MaxY)
+                throw new InvalidDataException($"Roof zone {BuildingId} must have a non-zero footprint.");
+            return new BuildingRoofZoneDefinition(BuildingId, new Vector2(MinX, MinY), new Vector2(MaxX, MaxY), RevealMargin);
         }
     }
 
