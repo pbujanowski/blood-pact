@@ -62,6 +62,12 @@ public sealed class AnimationSystem
         ref var animation = ref world.Get<AnimationComponent>(entity);
         var clip = world.Get<AnimationClipComponent>(entity);
 
+        // One-shot combat, dash, feed and hurt states are owned by AnimationStateSystem.
+        if (animation.State is not (AnimationState.Idle or AnimationState.Walk))
+        {
+            return;
+        }
+
         if (!IsFinite(velocity))
         {
             throw new InvalidDataException("Animation velocity must be finite.");

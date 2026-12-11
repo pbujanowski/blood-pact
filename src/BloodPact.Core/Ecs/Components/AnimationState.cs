@@ -3,5 +3,11 @@ namespace BloodPact.Core.Ecs.Components;
 public enum AnimationState : byte
 {
     Idle,
-    Walk
+    Walk,
+    AttackWindup,
+    AttackStrike,
+    AttackRecovery,
+    MistDash,
+    FeedBite,
+    Hurt
 }

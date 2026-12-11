@@ -1,3 +1,4 @@
+using BloodPact.Core.Ecs;
 using BloodPact.Core.Ecs.Components;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -14,9 +15,9 @@ namespace BloodPact.Client.Rendering;
 public sealed class ProceduralEntityTextures : IDisposable
 {
     public const int DirectionCount = 8;
-    public const int IdleFrameCount = 2;
-    public const int WalkFrameCount = 4;
-    public const int ColumnsPerDirection = IdleFrameCount + WalkFrameCount;
+    public const int IdleFrameCount = AnimationStateLayout.IdleFrameCount;
+    public const int WalkFrameCount = AnimationStateLayout.WalkFrameCount;
+    public const int ColumnsPerDirection = AnimationStateLayout.ColumnCount;
     public const int PickupFrameSize = 32;
 
     private static readonly Color OutlineColor = GothicPalette.Ink;
@@ -95,9 +96,13 @@ public sealed class ProceduralEntityTextures : IDisposable
             var direction = (Direction8)directionIndex;
             for (var column = 0; column < ColumnsPerDirection; column++)
             {
-                var walking = column >= IdleFrameCount;
-                var frameIndex = walking ? column - IdleFrameCount : column;
-                var bob = GetFrameBob(walking, frameIndex);
+                var state = AnimationStateLayout.GetStateAtColumn(column);
+                var frameIndex = AnimationStateLayout.GetFrameIndexAtColumn(column);
+                var walking = state == AnimationState.Walk;
+                var poseFrame = walking ? frameIndex : 0;
+                var bob = state == AnimationState.MistDash
+                    ? 0
+                    : GetFrameBob(walking, walking ? frameIndex : Math.Min(frameIndex, IdleFrameCount - 1));
                 var frame = new FrameCanvas(
                     pixels,
                     sheetWidth,
@@ -106,22 +111,30 @@ public sealed class ProceduralEntityTextures : IDisposable
                     frameWidth,
                     frameHeight);
 
+                if (state == AnimationState.MistDash)
+                {
+                    DrawMistOverlay(in frame, direction, frameIndex);
+                    ApplyOutline(pixels, sheetWidth, frame);
+                    continue;
+                }
+
                 switch (textureKey)
                 {
                     case "enemy_feral_ghoul":
-                        DrawFeralGhoul(in frame, direction, walking, frameIndex, bob);
+                        DrawFeralGhoul(in frame, direction, walking, poseFrame, bob);
                         break;
                     case "enemy_grave_hound":
-                        DrawGraveHound(in frame, direction, walking, frameIndex, bob);
+                        DrawGraveHound(in frame, direction, walking, poseFrame, bob);
                         break;
                     case "enemy_witch_hunter":
-                        DrawWitchHunter(in frame, direction, walking, frameIndex, bob);
+                        DrawWitchHunter(in frame, direction, walking, poseFrame, bob);
                         break;
                     case "enemy_huntmaster_varr":
-                        DrawHuntmasterVarr(in frame, direction, walking, frameIndex, bob);
+                        DrawHuntmasterVarr(in frame, direction, walking, poseFrame, bob);
                         break;
                 }
 
+                ApplyActionPose(in frame, textureKey, direction, state, frameIndex);
                 ApplyOutline(pixels, sheetWidth, frame);
             }
         }
@@ -135,7 +148,8 @@ public sealed class ProceduralEntityTextures : IDisposable
             frameHeight,
             DirectionCount,
             IdleFrameCount,
-            WalkFrameCount));
+            WalkFrameCount,
+            hasActionFrames: true));
     }
 
     private void RegisterPickup(GraphicsDevice graphicsDevice, string textureKey)
@@ -168,6 +182,84 @@ public sealed class ProceduralEntityTextures : IDisposable
             1,
             1,
             0));
+    }
+
+    private static void DrawMistOverlay(in FrameCanvas frame, Direction8 direction, int frameIndex)
+    {
+        var facingX = GetFacingX(direction);
+        var trailLength = 5 + frameIndex * 2;
+        var mistMid = new Color(GothicPalette.ShadowMid.R, GothicPalette.ShadowMid.G, GothicPalette.ShadowMid.B, (byte)150);
+        var mistDeep = new Color(GothicPalette.ShadowDeep.R, GothicPalette.ShadowDeep.G, GothicPalette.ShadowDeep.B, (byte)95);
+
+        // Two trailing afterimage wisps behind the elongated silhouette.
+        for (var step = 0; step < trailLength; step += 2)
+        {
+            frame.Fill(9 - step, 12 + step, 7, 16 - step, mistDeep);
+            frame.Fill(17 - step, 15 + step, 6, 12 - step, mistDeep);
+        }
+
+        frame.Fill(10, 6 + frameIndex, 11, 8, mistMid);
+        frame.Fill(8, 14 + frameIndex, 15, 12, mistMid);
+        frame.Fill(7 + facingX, 26, 17, 3, mistDeep);
+    }
+
+    private static void ApplyActionPose(
+        in FrameCanvas frame,
+        string textureKey,
+        Direction8 direction,
+        AnimationState state,
+        int frameIndex)
+    {
+        var facingX = GetFacingX(direction);
+        var side = facingX == 0 ? 1 : facingX;
+        var (offsetX, offsetY) = state switch
+        {
+            AnimationState.AttackWindup => (-side * (1 + frameIndex), 0),
+            AnimationState.AttackStrike => (side * (2 + frameIndex), -1),
+            AnimationState.AttackRecovery => (side * (1 - frameIndex), 0),
+            AnimationState.FeedBite => (side * 2, 1),
+            AnimationState.Hurt => (-side * 2, 1),
+            _ => (0, 0)
+        };
+
+        frame.Shift(offsetX, offsetY);
+
+        switch (state)
+        {
+            case AnimationState.AttackStrike:
+                switch (textureKey)
+                {
+                    case "enemy_feral_ghoul":
+                        var clawX = 15 + side * (10 + frameIndex);
+                        frame.Fill(clawX, 19, 4, 3, ClawColor);
+                        frame.Fill(clawX + (side > 0 ? 3 : 0), 18, 2, 5, ClawTip);
+                        break;
+                    case "enemy_grave_hound":
+                        frame.Fill(15 + side * 12, 19, 5, 3, ClawTip);
+                        break;
+                    default:
+                        // Silver blade thrust shared by hunter archetypes.
+                        frame.Line(15 + side * 3, 21, 15 + side * (17 + frameIndex), 19, Silver);
+                        frame.Fill(15 + side * 3, 20, 4, 2, SilverDark);
+                        break;
+                }
+
+                break;
+            case AnimationState.AttackWindup:
+                if (textureKey is "enemy_witch_hunter" or "enemy_huntmaster_varr")
+                {
+                    frame.Line(15 - side * 3, 21, 15 - side * 12, 15, Silver);
+                }
+                else
+                {
+                    frame.Fill(15 - side * 10, 20, 4, 3, ClawColor);
+                }
+
+                break;
+            case AnimationState.FeedBite:
+                frame.Fill(15 + side * (8 + frameIndex), 15, 3, 9, ClawTip);
+                break;
+        }
     }
 
     private static int GetFrameBob(bool walking, int frameIndex)
@@ -594,6 +686,51 @@ public sealed class ProceduralEntityTextures : IDisposable
                 for (var px = x; px < x + width; px++)
                 {
                     Set(px, py, color);
+                }
+            }
+        }
+
+        public void Shift(int offsetX, int offsetY)
+        {
+            if (offsetX == 0 && offsetY == 0)
+            {
+                return;
+            }
+
+            var buffer = new Color[Width * Height];
+            for (var y = 0; y < Height; y++)
+            {
+                for (var x = 0; x < Width; x++)
+                {
+                    buffer[y * Width + x] = _pixels[(OriginY + y) * _stride + OriginX + x];
+                }
+            }
+
+            for (var y = 0; y < Height; y++)
+            {
+                for (var x = 0; x < Width; x++)
+                {
+                    _pixels[(OriginY + y) * _stride + OriginX + x] = default;
+                }
+            }
+
+            for (var y = 0; y < Height; y++)
+            {
+                var targetY = y + offsetY;
+                if (targetY < 0 || targetY >= Height)
+                {
+                    continue;
+                }
+
+                for (var x = 0; x < Width; x++)
+                {
+                    var targetX = x + offsetX;
+                    if (targetX < 0 || targetX >= Width)
+                    {
+                        continue;
+                    }
+
+                    _pixels[(OriginY + targetY) * _stride + OriginX + targetX] = buffer[y * Width + x];
                 }
             }
         }

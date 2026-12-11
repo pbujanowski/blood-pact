@@ -1,3 +1,4 @@
+using BloodPact.Core.Ecs;
 using BloodPact.Core.Ecs.Components;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -16,7 +17,8 @@ public sealed class EntitySpriteSheet
         int frameHeight,
         int directionCount,
         int idleFrameCount,
-        int walkFrameCount)
+        int walkFrameCount,
+        bool hasActionFrames = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(textureKey);
         ArgumentNullException.ThrowIfNull(texture);
@@ -28,6 +30,7 @@ public sealed class EntitySpriteSheet
         DirectionCount = directionCount;
         IdleFrameCount = idleFrameCount;
         WalkFrameCount = walkFrameCount;
+        HasActionFrames = hasActionFrames;
     }
 
     public string TextureKey { get; }
@@ -44,6 +47,8 @@ public sealed class EntitySpriteSheet
 
     public int WalkFrameCount { get; }
 
+    public bool HasActionFrames { get; }
+
     public Rectangle SourceRectangle => new(0, 0, FrameWidth, FrameHeight);
 
     public Rectangle GetSourceRectangle(AnimationComponent animation)
@@ -54,9 +59,11 @@ public sealed class EntitySpriteSheet
         }
 
         var row = Math.Clamp((int)animation.Direction, 0, DirectionCount - 1);
-        var column = animation.State == AnimationState.Walk
-            ? IdleFrameCount + Math.Clamp(animation.FrameIndex, 0, WalkFrameCount - 1)
-            : Math.Clamp(animation.FrameIndex, 0, IdleFrameCount - 1);
+        var column = HasActionFrames
+            ? AnimationStateLayout.GetColumn(animation.State, animation.FrameIndex)
+            : animation.State == AnimationState.Walk
+                ? IdleFrameCount + Math.Clamp(animation.FrameIndex, 0, WalkFrameCount - 1)
+                : Math.Clamp(animation.FrameIndex, 0, IdleFrameCount - 1);
 
         return new Rectangle(column * FrameWidth, row * FrameHeight, FrameWidth, FrameHeight);
     }

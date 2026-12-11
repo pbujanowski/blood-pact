@@ -1,5 +1,5 @@
 <h1>
-  <img src="src/BloodPact.Client/Icon.png" alt="Blood Pact Icon" width="32" height="32" align="absmiddle" />
+  <img src="src/BloodPact.Client/Icon.bmp" alt="Blood Pact Icon" width="32" height="32" align="absmiddle" />
   Blood Pact
 </h1>
 

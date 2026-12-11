@@ -43,6 +43,7 @@ public sealed class Game1 : Game
     private readonly EnemyAiSystem _enemyAiSystem = new();
     private readonly DashSystem _dashSystem = new();
     private readonly AnimationSystem _animationSystem = new();
+    private readonly AnimationStateSystem _animationStateSystem = new();
     private readonly CollisionSystem _collisionSystem = new();
     private readonly MovementSystem _movementSystem = new();
     private readonly MeleeAttackSystem _meleeAttackSystem = new();
@@ -273,6 +274,7 @@ public sealed class Game1 : Game
             }
 
             _animationSystem.Update(world, elapsedSeconds);
+            _animationStateSystem.Update(world, elapsedSeconds);
 
             if (playerIsDashing)
             {

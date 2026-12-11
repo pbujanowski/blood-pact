@@ -18,7 +18,12 @@ public sealed class LayeredCharacterRenderer : IDisposable
     private const float PreviewWalkSeconds = 2.4f;
     private const float PreviewCycleSeconds = PreviewIdleSeconds + PreviewWalkSeconds;
 
+    private const float PixelsPerWorldUnit = 32f;
+    private static readonly Color CrimsonClaw = new((byte)255, (byte)66, (byte)88);
+    private static readonly Color MistCrimson = new((byte)214, (byte)32, (byte)64);
+
     private readonly ProceduralCharacterTextures _textures;
+    private readonly ProceduralSlashArc _slashArcs;
     private readonly Color[] _skinColors;
     private readonly Color[] _hairColors;
     private readonly Color[] _eyeColors;
@@ -42,6 +47,7 @@ public sealed class LayeredCharacterRenderer : IDisposable
         _cloakColors = ToColors(appearanceOptions.CloakColors);
         _hairStyleKeys = ToKeys(appearanceOptions.HairStyleKeys);
         _cloakStyleKeys = ToKeys(appearanceOptions.CloakStyleKeys);
+        _slashArcs = new ProceduralSlashArc(graphicsDevice);
         _previewBatch = new SpriteBatch(graphicsDevice);
     }
 
@@ -62,11 +68,18 @@ public sealed class LayeredCharacterRenderer : IDisposable
         Vector2 groundAnchor,
         float scale,
         float worldDepth,
-        Color tint)
+        Color tint,
+        in MeleeAttackComponent attack = default,
+        Color slashColor = default)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
 
         var source = ProceduralCharacterTextures.GetSourceRectangle(animation);
+        var mistDash = animation.State == AnimationState.MistDash;
+        if (mistDash)
+        {
+            tint = Multiply(MistCrimson, tint);
+        }
         var origin = new Vector2(
             ProceduralCharacterTextures.FrameWidth * 0.5f,
             ProceduralCharacterTextures.FrameHeight - 1f);
@@ -75,19 +88,26 @@ public sealed class LayeredCharacterRenderer : IDisposable
         var hairColor = Multiply(GetColor(_hairColors, appearance.HairColorIndex), tint);
         var eyeColor = Multiply(GetColor(_eyeColors, appearance.EyeColorIndex), tint);
         var cloakColor = Multiply(GetColor(_cloakColors, appearance.CloakColorIndex), tint);
-        var hairSheet = _textures.GetHairSheet(gender, GetKey(_hairStyleKeys, appearance.HairStyleIndex));
-        var cloakSheet = _textures.GetCloakSheet(gender, GetKey(_cloakStyleKeys, appearance.CloakStyleIndex));
+        var hairSheet = mistDash ? null : _textures.GetHairSheet(gender, GetKey(_hairStyleKeys, appearance.HairStyleIndex));
+        var cloakSheet = mistDash ? null : _textures.GetCloakSheet(gender, GetKey(_cloakStyleKeys, appearance.CloakStyleIndex));
         var bodySheet = _textures.GetBodySheet(gender);
         var eyesSheet = _textures.GetEyesSheet(gender);
+        var weaponSheet = _textures.GetWeaponSheet(gender);
+        var attackActive = attack.Phase != MeleeAttackPhase.Idle;
 
         // Back-facing actors draw the cloak over the hair so the cape reads as a single
         // silhouette; front-facing actors let the hair fall over the collar instead.
         var backFacing = IsBackFacing(animation.Direction);
         var layer = 0;
 
-        DrawLayer(spriteBatch, bodySheet, groundAnchor, source, skinColor, scale, origin, worldDepth, layer++);
+        DrawLayer(spriteBatch, bodySheet, groundAnchor, source, mistDash ? tint : skinColor, scale, origin, worldDepth, layer++);
 
-        if (!backFacing)
+        if (attackActive && !mistDash)
+        {
+            DrawLayer(spriteBatch, weaponSheet, groundAnchor, source, Multiply(CrimsonClaw, tint), scale, origin, worldDepth, layer++);
+        }
+
+        if (!backFacing && !mistDash)
         {
             DrawLayer(spriteBatch, eyesSheet, groundAnchor, source, eyeColor, scale, origin, worldDepth, layer++);
             if (cloakSheet is not null)
@@ -100,7 +120,7 @@ public sealed class LayeredCharacterRenderer : IDisposable
                 DrawLayer(spriteBatch, hairSheet, groundAnchor, source, hairColor, scale, origin, worldDepth, layer++);
             }
         }
-        else
+        else if (!mistDash)
         {
             if (hairSheet is not null)
             {
@@ -112,6 +132,56 @@ public sealed class LayeredCharacterRenderer : IDisposable
                 DrawLayer(spriteBatch, cloakSheet, groundAnchor, source, cloakColor, scale, origin, worldDepth, layer++);
             }
         }
+
+        if (attack.Phase == MeleeAttackPhase.Active && animation.State == AnimationState.AttackStrike)
+        {
+            var color = slashColor.A == 0 ? CrimsonClaw : slashColor;
+            DrawSlashArc(spriteBatch, groundAnchor, attack.ActiveDirection, attack.Range, attack.HalfAngleRadians, color, scale);
+        }
+    }
+
+    /// <summary>
+    /// Draws a crescent slash whose radius follows the melee range and whose span
+    /// follows the melee half angle, so the visual arc matches the hit test.
+    /// </summary>
+    public void DrawSlashArc(
+        SpriteBatch spriteBatch,
+        Vector2 groundAnchor,
+        Vector2 direction,
+        float range,
+        float halfAngleRadians,
+        Color color,
+        float spriteScale)
+    {
+        ArgumentNullException.ThrowIfNull(spriteBatch);
+
+        if (!float.IsFinite(range) || range <= 0f ||
+            !float.IsFinite(halfAngleRadians) || halfAngleRadians <= 0f ||
+            !float.IsFinite(direction.X) || !float.IsFinite(direction.Y) ||
+            !float.IsFinite(spriteScale) || spriteScale <= 0f)
+        {
+            return;
+        }
+
+        var directionLengthSquared = direction.LengthSquared();
+        if (directionLengthSquared <= float.Epsilon)
+        {
+            return;
+        }
+
+        var arc = _slashArcs.GetArc(halfAngleRadians);
+        var scale = range * PixelsPerWorldUnit * spriteScale / ProceduralSlashArc.OuterRadius;
+        var center = groundAnchor + new Vector2(0f, -20f * spriteScale);
+        spriteBatch.Draw(
+            arc,
+            center,
+            null,
+            color,
+            MathF.Atan2(direction.Y, direction.X),
+            new Vector2(ProceduralSlashArc.TextureSize * 0.5f),
+            scale,
+            SpriteEffects.None,
+            0f);
     }
 
     /// <summary>
@@ -154,6 +224,7 @@ public sealed class LayeredCharacterRenderer : IDisposable
 
     public void Dispose()
     {
+        _slashArcs.Dispose();
         _previewBatch.Dispose();
     }
 

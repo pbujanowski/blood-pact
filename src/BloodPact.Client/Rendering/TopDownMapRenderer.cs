@@ -334,17 +334,11 @@ public sealed class TopDownMapRenderer : IDisposable
             staggerRatio = Math.Clamp(stagger.RemainingSeconds / stagger.DurationSeconds, 0f, 1f);
         }
 
-        var hasActiveSlash = false;
-        var slashDirection = NumericsVector2.UnitX;
-        if (world.Has<MeleeAttackComponent>(entity))
-        {
-            var attack = world.Get<MeleeAttackComponent>(entity);
-            if (attack.Phase == MeleeAttackPhase.Active)
-            {
-                hasActiveSlash = true;
-                slashDirection = attack.ActiveDirection;
-            }
-        }
+        var hasAttack = world.Has<MeleeAttackComponent>(entity);
+        var attack = hasAttack ? world.Get<MeleeAttackComponent>(entity) : default;
+        var dashDirection = world.Has<DashComponent>(entity)
+            ? world.Get<DashComponent>(entity).Direction
+            : NumericsVector2.Zero;
 
         var hasAppearance = world.Has<CharacterAppearanceComponent>(entity);
         var gender = world.Has<CharacterIdentityComponent>(entity)
@@ -366,10 +360,12 @@ public sealed class TopDownMapRenderer : IDisposable
             Health = health.Current,
             MaxHealth = health.Max,
             IsDashing = isDashing,
+            DashDirection = dashDirection,
             IsStaggered = isStaggered,
             StaggerRatio = staggerRatio,
-            HasActiveSlash = hasActiveSlash,
-            SlashDirection = slashDirection,
+            HasAttack = hasAttack,
+            Attack = attack,
+            UsesSilverWeapon = hasSprite && IsSilverWeaponKey(sheet?.TextureKey),
             Depth = NormalizeDepth(position.Y)
         });
     }
@@ -588,6 +584,31 @@ public sealed class TopDownMapRenderer : IDisposable
             tint = Multiply(new Color(255, (byte)(120 * pulse), (byte)(120 * pulse)), _atmosphereTint);
         }
 
+        var slashColor = actor.UsesSilverWeapon
+            ? new Color((byte)214, (byte)236, (byte)255, (byte)230)
+            : new Color((byte)255, (byte)66, (byte)88, (byte)230);
+
+        if (actor.IsDashing && actor.HasSprite && actor.SpriteTexture is not null)
+        {
+            // Two trailing mist afterimages behind the stretched dash silhouette.
+            var origin = new Vector2(actor.SpriteSource.Width * 0.5f, actor.SpriteSource.Height - 1f);
+            for (var ghostIndex = 2; ghostIndex >= 1; ghostIndex--)
+            {
+                var offset = actor.DashDirection * (-ghostIndex * 6f);
+                var ghostTint = Multiply(tint, new Color((byte)255, (byte)255, (byte)255, (byte)(40 + ghostIndex * 35)));
+                _spriteBatch.Draw(
+                    actor.SpriteTexture,
+                    groundAnchor + new Vector2(offset.X, offset.Y),
+                    actor.SpriteSource,
+                    ghostTint,
+                    0f,
+                    origin,
+                    ActorSpriteScale,
+                    SpriteEffects.None,
+                    0f);
+            }
+        }
+
         if (actor.HasSprite && actor.SpriteTexture is not null)
         {
             _spriteBatch.Draw(
@@ -600,6 +621,18 @@ public sealed class TopDownMapRenderer : IDisposable
                 ActorSpriteScale,
                 SpriteEffects.None,
                 0f);
+
+            if (actor.HasAttack && actor.Attack.Phase == MeleeAttackPhase.Active)
+            {
+                _layeredCharacterRenderer.DrawSlashArc(
+                    _spriteBatch,
+                    groundAnchor,
+                    actor.Attack.ActiveDirection,
+                    actor.Attack.Range,
+                    actor.Attack.HalfAngleRadians,
+                    slashColor,
+                    ActorSpriteScale);
+            }
         }
         else if (actor.HasAppearance)
         {
@@ -611,7 +644,9 @@ public sealed class TopDownMapRenderer : IDisposable
                 groundAnchor,
                 ActorSpriteScale,
                 actor.Depth,
-                tint);
+                tint,
+                actor.Attack,
+                slashColor);
         }
         else
         {
@@ -627,6 +662,18 @@ public sealed class TopDownMapRenderer : IDisposable
                 FallbackSpriteScale,
                 SpriteEffects.None,
                 0f);
+
+            if (actor.HasAttack && actor.Attack.Phase == MeleeAttackPhase.Active)
+            {
+                _layeredCharacterRenderer.DrawSlashArc(
+                    _spriteBatch,
+                    groundAnchor,
+                    actor.Attack.ActiveDirection,
+                    actor.Attack.Range,
+                    actor.Attack.HalfAngleRadians,
+                    slashColor,
+                    FallbackSpriteScale);
+            }
         }
 
         if (actor.IsEnemy)
@@ -634,13 +681,13 @@ public sealed class TopDownMapRenderer : IDisposable
             DrawEnemyBars(groundAnchor, actor.Health, actor.MaxHealth, actor.IsStaggered, actor.StaggerRatio);
         }
 
-        if (actor.HasActiveSlash)
-        {
-            var slashColor = actor.IsEnemy
-                ? new Color(190, 240, 140, 220)
-                : new Color(255, 205, 184, 230);
-            DrawSlash(groundAnchor, actor.SlashDirection, slashColor);
-        }
+    }
+
+    private static bool IsSilverWeaponKey(string? textureKey)
+    {
+        return textureKey is not null &&
+               (textureKey.StartsWith("enemy_witch_hunter", StringComparison.Ordinal) ||
+                textureKey.StartsWith("enemy_huntmaster", StringComparison.Ordinal));
     }
 
     private void DrawEnemyBars(
@@ -677,21 +724,6 @@ public sealed class TopDownMapRenderer : IDisposable
                     new Color(230, 62, 88));
             }
         }
-    }
-
-    private void DrawSlash(Vector2 groundAnchor, NumericsVector2 direction, Color color)
-    {
-        var center = groundAnchor + new Vector2(direction.X * 6f, direction.Y * 6f - 20f);
-        _spriteBatch.Draw(
-            _solidTexture,
-            center,
-            null,
-            color,
-            MathF.Atan2(direction.Y, direction.X),
-            new Vector2(0f, 0.5f),
-            new Vector2(18f, 4f),
-            SpriteEffects.None,
-            0f);
     }
 
     private static Vector2 GetGroundAnchor(NumericsVector2 worldPosition)
@@ -750,8 +782,10 @@ public sealed class TopDownMapRenderer : IDisposable
         public bool IsDashing;
         public bool IsStaggered;
         public float StaggerRatio;
-        public bool HasActiveSlash;
-        public NumericsVector2 SlashDirection;
+        public bool HasAttack;
+        public MeleeAttackComponent Attack;
+        public bool UsesSilverWeapon;
+        public NumericsVector2 DashDirection;
         public float Depth;
     }
 }

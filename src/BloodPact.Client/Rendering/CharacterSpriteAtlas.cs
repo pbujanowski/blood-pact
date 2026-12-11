@@ -65,9 +65,13 @@ public sealed class CharacterSpriteAtlas : IDisposable
     public Rectangle GetSourceRectangle(AnimationComponent animation)
     {
         var row = Math.Clamp((int)animation.Direction, 0, DirectionCount - 1);
+        // The fallback atlas only carries idle and walk clips, so action states reuse
+        // the first walk frame instead of reading a missing cell.
         var column = animation.State == AnimationState.Walk
             ? IdleFrameCount + Math.Clamp(animation.FrameIndex, 0, WalkFrameCount - 1)
-            : Math.Clamp(animation.FrameIndex, 0, IdleFrameCount - 1);
+            : animation.State == AnimationState.Idle
+                ? Math.Clamp(animation.FrameIndex, 0, IdleFrameCount - 1)
+                : IdleFrameCount;
 
         return new Rectangle(
             column * FrameWidth,

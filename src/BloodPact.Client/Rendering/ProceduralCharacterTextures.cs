@@ -1,3 +1,4 @@
+using BloodPact.Core.Ecs;
 using BloodPact.Core.Ecs.Components;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -17,9 +18,9 @@ public sealed class ProceduralCharacterTextures : IDisposable
     public const int FrameWidth = 32;
     public const int FrameHeight = 40;
     public const int DirectionCount = 8;
-    public const int IdleFrameCount = 2;
-    public const int WalkFrameCount = 4;
-    public const int ColumnsPerDirection = IdleFrameCount + WalkFrameCount;
+    public const int IdleFrameCount = AnimationStateLayout.IdleFrameCount;
+    public const int WalkFrameCount = AnimationStateLayout.WalkFrameCount;
+    public const int ColumnsPerDirection = AnimationStateLayout.ColumnCount;
     public const int SheetWidth = FrameWidth * ColumnsPerDirection;
     public const int SheetHeight = FrameHeight * DirectionCount;
 
@@ -32,6 +33,7 @@ public sealed class ProceduralCharacterTextures : IDisposable
 
     private readonly Texture2D[] _bodySheets = new Texture2D[2];
     private readonly Texture2D[] _eyesSheets = new Texture2D[2];
+    private readonly Texture2D[] _weaponSheets = new Texture2D[2];
     private readonly Dictionary<string, Texture2D>[] _hairSheets =
     [
         new(StringComparer.OrdinalIgnoreCase),
@@ -52,6 +54,7 @@ public sealed class ProceduralCharacterTextures : IDisposable
             var index = GetGenderIndex(gender);
             _bodySheets[index] = CreateSheet(graphicsDevice, LayerKind.Body, styleKey: null, gender);
             _eyesSheets[index] = CreateSheet(graphicsDevice, LayerKind.Eyes, styleKey: null, gender);
+            _weaponSheets[index] = CreateSheet(graphicsDevice, LayerKind.Weapon, styleKey: null, gender);
 
             foreach (var key in new[] { "hair_none", "hair_long", "hair_hood" })
             {
@@ -68,6 +71,8 @@ public sealed class ProceduralCharacterTextures : IDisposable
     public Texture2D GetBodySheet(CharacterGender gender) => _bodySheets[GetGenderIndex(gender)];
 
     public Texture2D GetEyesSheet(CharacterGender gender) => _eyesSheets[GetGenderIndex(gender)];
+
+    public Texture2D GetWeaponSheet(CharacterGender gender) => _weaponSheets[GetGenderIndex(gender)];
 
     public Texture2D? GetHairSheet(CharacterGender gender, string? styleKey)
     {
@@ -86,9 +91,7 @@ public sealed class ProceduralCharacterTextures : IDisposable
     public static Rectangle GetSourceRectangle(AnimationComponent animation)
     {
         var row = Math.Clamp((int)animation.Direction, 0, DirectionCount - 1);
-        var column = animation.State == AnimationState.Walk
-            ? IdleFrameCount + Math.Clamp(animation.FrameIndex, 0, WalkFrameCount - 1)
-            : Math.Clamp(animation.FrameIndex, 0, IdleFrameCount - 1);
+        var column = AnimationStateLayout.GetColumn(animation.State, animation.FrameIndex);
 
         return new Rectangle(column * FrameWidth, row * FrameHeight, FrameWidth, FrameHeight);
     }
@@ -101,6 +104,11 @@ public sealed class ProceduralCharacterTextures : IDisposable
         }
 
         foreach (var sheet in _eyesSheets)
+        {
+            sheet.Dispose();
+        }
+
+        foreach (var sheet in _weaponSheets)
         {
             sheet.Dispose();
         }
@@ -135,6 +143,7 @@ public sealed class ProceduralCharacterTextures : IDisposable
     {
         Body,
         Eyes,
+        Weapon,
         Hair,
         Cloak
     }
@@ -152,26 +161,50 @@ public sealed class ProceduralCharacterTextures : IDisposable
             var direction = (Direction8)directionIndex;
             for (var column = 0; column < ColumnsPerDirection; column++)
             {
-                var walking = column >= IdleFrameCount;
-                var frameIndex = walking ? column - IdleFrameCount : column;
-                var upperBob = GetUpperBob(walking, frameIndex);
+                var state = AnimationStateLayout.GetStateAtColumn(column);
+                var frameIndex = AnimationStateLayout.GetFrameIndexAtColumn(column);
+                var walking = state == AnimationState.Walk;
+                var poseFrame = walking ? frameIndex : Math.Min(frameIndex, IdleFrameCount - 1);
+                var upperBob = state == AnimationState.MistDash
+                    ? 0
+                    : GetUpperBob(walking, poseFrame);
                 var originX = column * FrameWidth;
                 var originY = directionIndex * FrameHeight;
+
+                // Mist dash renders as a translucent stretched silhouette without the
+                // hair, eye and cloak layers so the afterimage reads as crimson mist.
+                if (state == AnimationState.MistDash)
+                {
+                    if (kind == LayerKind.Body)
+                    {
+                        DrawMistSilhouette(pixels, originX, originY, direction, frameIndex);
+                    }
+
+                    continue;
+                }
 
                 switch (kind)
                 {
                     case LayerKind.Body:
-                        DrawBody(pixels, originX, originY, direction, walking, frameIndex, upperBob, gender);
+                        DrawBody(pixels, originX, originY, direction, walking, walking ? frameIndex : 0, upperBob, gender);
+                        ApplyActionShift(pixels, originX, originY, direction, state, frameIndex);
                         ApplyOutline(pixels, originX, originY);
                         break;
                     case LayerKind.Eyes:
                         DrawEyes(pixels, originX, originY, direction, upperBob, gender);
+                        ApplyActionShift(pixels, originX, originY, direction, state, frameIndex);
+                        break;
+                    case LayerKind.Weapon:
+                        DrawWeapon(pixels, originX, originY, direction, state, frameIndex);
+                        ApplyActionShift(pixels, originX, originY, direction, state, frameIndex);
                         break;
                     case LayerKind.Hair:
                         DrawHair(pixels, originX, originY, direction, upperBob, styleKey, gender);
+                        ApplyActionShift(pixels, originX, originY, direction, state, frameIndex);
                         break;
                     case LayerKind.Cloak:
                         DrawCloak(pixels, originX, originY, direction, upperBob, styleKey, gender);
+                        ApplyActionShift(pixels, originX, originY, direction, state, frameIndex);
                         break;
                 }
             }
@@ -645,6 +678,221 @@ public sealed class ProceduralCharacterTextures : IDisposable
         FillRect(pixels, originX, originY, 16, shoulderY + 10, 3, 1, Dark);
         FillRect(pixels, originX, originY, 21, shoulderY + 10, 3, 1, Dark);
         FillRect(pixels, originX, originY, 13, shoulderY + 4, 1, 5, Deep);
+    }
+
+    private static void DrawWeapon(
+        Color[] pixels,
+        int originX,
+        int originY,
+        Direction8 direction,
+        AnimationState state,
+        int frameIndex)
+    {
+        var facingX = GetFacingX(direction);
+        var side = facingX == 0 ? 1 : facingX;
+        const int armY = 20;
+
+        switch (state)
+        {
+            case AnimationState.AttackWindup:
+                // Claw pulled back behind the shoulder, further back on the second frame.
+                var pullY = armY - frameIndex;
+                var pullX = 15 - side * (9 + frameIndex);
+                FillRect(pixels, originX, originY, pullX, pullY, 7, 2, Bright);
+                FillRect(pixels, originX, originY, pullX - (side > 0 ? 3 : 0), pullY + 1, 3, 1, Light);
+                FillRect(pixels, originX, originY, 15, armY + 1, 5, 2, Mid);
+                break;
+            case AnimationState.AttackStrike:
+                // Full forward lunge: long arm with a silver blade or crimson talons.
+                var reach = 11 + frameIndex * 2;
+                var startX = 15 + side * 3;
+                var endX = startX + side * reach;
+                DrawLine(pixels, originX, originY, startX, armY, endX, armY - 1, Bright);
+                DrawLine(pixels, originX, originY, startX, armY + 1, endX, armY, Mid);
+                FillRect(pixels, originX, originY, Math.Min(endX, endX - (side > 0 ? 2 : -2)), armY - 3, 2, 6, Bright);
+                FillRect(pixels, originX, originY, endX, armY - 1, 3, 1, Light);
+                break;
+            case AnimationState.AttackRecovery:
+                // Follow-through returning towards the shoulder.
+                var backX = 15 + side * (7 - frameIndex * 3);
+                FillRect(pixels, originX, originY, backX, armY, 6, 2, Mid);
+                FillRect(pixels, originX, originY, backX + (side > 0 ? 5 : 0), armY - 2, 2, 5, Light);
+                break;
+            case AnimationState.FeedBite:
+                // Predatory grapple talons driven forward at the victim's throat.
+                var biteX = 15 + side * (8 + frameIndex);
+                FillRect(pixels, originX, originY, biteX, armY - 5, 3, 9, Bright);
+                FillRect(pixels, originX, originY, biteX + (side > 0 ? 2 : -2), armY - 6, 2, 3, Light);
+                break;
+        }
+    }
+
+    private static void DrawMistSilhouette(
+        Color[] pixels,
+        int originX,
+        int originY,
+        Direction8 direction,
+        int frameIndex)
+    {
+        var facingX = GetFacingX(direction);
+        var trailLength = 5 + frameIndex * 2;
+
+        // Trailing wisps behind an elongated, semi-transparent silhouette.
+        for (var step = 0; step < trailLength; step += 2)
+        {
+            var trailX = 9 - step - (facingX < 0 ? -4 : 0);
+            MistFill(pixels, originX, originY, trailX, 12 + step, 7, 16 - step, Deep, 80);
+            MistFill(pixels, originX, originY, trailX + 8, 15 + step, 6, 12 - step, Deep, 70);
+        }
+
+        MistFill(pixels, originX, originY, 10, 6 + frameIndex, 11, 8, Mid, 160);
+        MistFill(pixels, originX, originY, 8, 14 + frameIndex, 15, 12, Mid, 150);
+        MistFill(pixels, originX, originY, 7 + facingX, 26, 17, 3, Deep, 120);
+        MistFill(pixels, originX, originY, 11, 4 + frameIndex, 5, 2, Light, 170);
+    }
+
+    private static void ApplyActionShift(
+        Color[] pixels,
+        int originX,
+        int originY,
+        Direction8 direction,
+        AnimationState state,
+        int frameIndex)
+    {
+        var facingX = GetFacingX(direction);
+        var side = facingX == 0 ? 1 : facingX;
+        var (offsetX, offsetY) = state switch
+        {
+            AnimationState.AttackWindup => (-side * (1 + frameIndex), 0),
+            AnimationState.AttackStrike => (side * (2 + frameIndex), -1),
+            AnimationState.AttackRecovery => (side * (1 - frameIndex), 0),
+            AnimationState.FeedBite => (side * 2, 1),
+            AnimationState.Hurt => (-side * 2, 1),
+            _ => (0, 0)
+        };
+
+        ShiftFrame(pixels, originX, originY, offsetX, offsetY);
+    }
+
+    private static void ShiftFrame(Color[] pixels, int originX, int originY, int offsetX, int offsetY)
+    {
+        if (offsetX == 0 && offsetY == 0)
+        {
+            return;
+        }
+
+        var buffer = new Color[FrameWidth * FrameHeight];
+        for (var y = 0; y < FrameHeight; y++)
+        {
+            for (var x = 0; x < FrameWidth; x++)
+            {
+                buffer[y * FrameWidth + x] = pixels[(originY + y) * SheetWidth + originX + x];
+            }
+        }
+
+        for (var y = 0; y < FrameHeight; y++)
+        {
+            for (var x = 0; x < FrameWidth; x++)
+            {
+                pixels[(originY + y) * SheetWidth + originX + x] = default;
+            }
+        }
+
+        for (var y = 0; y < FrameHeight; y++)
+        {
+            var targetY = y + offsetY;
+            if (targetY < 0 || targetY >= FrameHeight)
+            {
+                continue;
+            }
+
+            for (var x = 0; x < FrameWidth; x++)
+            {
+                var targetX = x + offsetX;
+                if (targetX < 0 || targetX >= FrameWidth)
+                {
+                    continue;
+                }
+
+                pixels[(originY + targetY) * SheetWidth + originX + targetX] = buffer[y * FrameWidth + x];
+            }
+        }
+    }
+
+    private static void DrawLine(
+        Color[] pixels,
+        int originX,
+        int originY,
+        int x0,
+        int y0,
+        int x1,
+        int y1,
+        byte brightness)
+    {
+        var dx = Math.Abs(x1 - x0);
+        var sx = x0 < x1 ? 1 : -1;
+        var dy = -Math.Abs(y1 - y0);
+        var sy = y0 < y1 ? 1 : -1;
+        var error = dx + dy;
+
+        while (true)
+        {
+            SetPixel(pixels, originX, originY, x0, y0, brightness);
+            if (x0 == x1 && y0 == y1)
+            {
+                break;
+            }
+
+            var doubled = 2 * error;
+            if (doubled >= dy)
+            {
+                error += dy;
+                x0 += sx;
+            }
+
+            if (doubled <= dx)
+            {
+                error += dx;
+                y0 += sy;
+            }
+        }
+    }
+
+    private static void MistFill(
+        Color[] pixels,
+        int originX,
+        int originY,
+        int x,
+        int y,
+        int width,
+        int height,
+        byte brightness,
+        byte alpha)
+    {
+        for (var py = y; py < y + height; py++)
+        {
+            for (var px = x; px < x + width; px++)
+            {
+                SetPixelAlpha(pixels, originX, originY, px, py, brightness, alpha);
+            }
+        }
+    }
+
+    private static void SetPixelAlpha(
+        Color[] pixels,
+        int originX,
+        int originY,
+        int x,
+        int y,
+        byte brightness,
+        byte alpha)
+    {
+        if ((uint)x >= FrameWidth || (uint)y >= FrameHeight)
+        {
+            return;
+        }
+
+        pixels[(originY + y) * SheetWidth + originX + x] = new Color(brightness, brightness, brightness, alpha);
     }
 
     private static void ApplyOutline(Color[] pixels, int originX, int originY)
