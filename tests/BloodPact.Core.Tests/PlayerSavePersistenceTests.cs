@@ -51,7 +51,10 @@ public sealed class PlayerSavePersistenceTests
                 EyeColors: [0xD92B3AFF, 0xE5A93BFF],
                 CloakColors: [0x261B29FF, 0x5A1A24FF],
                 HairStyleKeys: ["hair_none", "hair_long", "hair_hood"],
-                CloakStyleKeys: ["cloak_tattered", "cloak_noble", "cloak_mantle"]),
+                CloakStyleKeys: ["cloak_tattered", "cloak_noble", "cloak_mantle"],
+                OutfitStyleKeys: ["aristocrat_coat", "shadow_tunic", "covenant_robes"],
+                FacialDetailKeys: ["clean", "subtle_fangs", "trimmed_beard"],
+                AccessoryKeys: ["none", "silver_circlet", "ruby_amulet"]),
             MaleNames: ["Alaric", "Corvin", "Dorian"],
             FemaleNames: ["Carmilla", "Vespera", "Lenore"]);
     }

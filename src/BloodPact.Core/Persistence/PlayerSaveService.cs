@@ -79,7 +79,10 @@ public sealed class PlayerSaveService
             blood.Max,
             blood.DecayRate,
             unlockedPowers,
-            identity.Gender);
+            identity.Gender,
+            identity.OutfitIndex,
+            identity.FacialDetailIndex,
+            identity.AccessoryIndex);
 
         return new WorldSaveDto(
             CurrentSaveVersion,
@@ -112,7 +115,10 @@ public sealed class PlayerSaveService
             Name = normalizedName,
             BloodlineIndex = player.BloodlineIndex,
             FlawIndex = player.FlawIndex,
-            Gender = player.Gender == CharacterGender.Female ? CharacterGender.Female : CharacterGender.Male
+            Gender = player.Gender == CharacterGender.Female ? CharacterGender.Female : CharacterGender.Male,
+            OutfitIndex = (byte)WrapIndex(player.OutfitIndex, _config.AppearanceOptions.OutfitStyleKeys.Count),
+            FacialDetailIndex = (byte)WrapIndex(player.FacialDetailIndex, _config.AppearanceOptions.FacialDetailKeys.Count),
+            AccessoryIndex = (byte)WrapIndex(player.AccessoryIndex, _config.AppearanceOptions.AccessoryKeys.Count)
         });
 
         var options = _config.AppearanceOptions;

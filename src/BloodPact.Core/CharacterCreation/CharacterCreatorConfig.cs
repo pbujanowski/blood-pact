@@ -36,7 +36,10 @@ public sealed record AppearanceOptions(
     IReadOnlyList<uint> EyeColors,
     IReadOnlyList<uint> CloakColors,
     IReadOnlyList<string> HairStyleKeys,
-    IReadOnlyList<string> CloakStyleKeys);
+    IReadOnlyList<string> CloakStyleKeys,
+    IReadOnlyList<string> OutfitStyleKeys,
+    IReadOnlyList<string> FacialDetailKeys,
+    IReadOnlyList<string> AccessoryKeys);
 
 /// <summary>Validated configuration for the character creation flow.</summary>
 public sealed record CharacterCreatorConfig(

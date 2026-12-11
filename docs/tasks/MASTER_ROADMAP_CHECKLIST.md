@@ -12,7 +12,7 @@
 - [x] **TASK A8:** 32x32 HD Pixel-Art Resolution Upgrade, High-Contrast Gothic Palette & Detail Polish (`docs/tasks/TASK_A8_PALETTE_AND_HD_PIXEL_ART_UPGRADE.md`)
 - [x] **TASK A9:** Camera Pixel-Snapping, Entity Visibility Fix & Dynamic Building Roof Cutaway (`docs/tasks/TASK_A9_PIXEL_SNAP_AND_BUILDING_ROOFS.md`)
 - [x] **TASK A10:** Multi-Frame Combat, Dash, Feed & Hit-Reaction Animations Synced with Hitboxes (`docs/tasks/TASK_A10_COMBAT_AND_MOVEMENT_ANIMATIONS.md`)
-- [ ] **TASK A11:** 32x48 Proportional Human/Vampire Anatomy, Hairstyles & Expanded Character Customization (`docs/tasks/TASK_A11_HUMAN_ANATOMY_AND_EXPANDED_CUSTOMIZATION.md`)
+- [x] **TASK A11:** 32x48 Proportional Human/Vampire Anatomy, Hairstyles & Expanded Character Customization (`docs/tasks/TASK_A11_HUMAN_ANATOMY_AND_EXPANDED_CUSTOMIZATION.md`)
 
 ## Track W: World Expansion (3x2 Vesper Outskirts)
 - [ ] **TASK W1:** World Map Data Model & Loader (`docs/tasks/TASK_W1_WORLD_MAP_MODEL.md`)

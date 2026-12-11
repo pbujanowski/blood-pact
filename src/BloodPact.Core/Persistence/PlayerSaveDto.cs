@@ -12,7 +12,10 @@ public sealed record PlayerSaveDto(
     float MaxBlood,
     float BloodDecayRate,
     uint UnlockedPowerFlags,
-    CharacterGender Gender = CharacterGender.Male);
+    CharacterGender Gender = CharacterGender.Male,
+    byte OutfitIndex = 0,
+    byte FacialDetailIndex = 0,
+    byte AccessoryIndex = 0);
 
 public sealed record CharacterAppearanceSaveDto(
     int SkinColorIndex,

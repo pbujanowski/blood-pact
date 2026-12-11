@@ -247,22 +247,11 @@ public static class ScenarioBootstrapper
 
         if (IsHumanoidArchetype(enemy.Archetype))
         {
-            world.Add(entity, new CharacterIdentityComponent
-            {
-                Name = HumanizeArchetype(enemy.Archetype),
-                BloodlineIndex = 0,
-                FlawIndex = -1,
-                Gender = enemy.Gender
-            });
-            world.Add(entity, new CharacterAppearanceComponent
-            {
-                SkinColorIndex = 0,
-                HairStyleIndex = 1,
-                HairColorIndex = 0,
-                EyeColorIndex = 0,
-                CloakStyleIndex = 0,
-                CloakColorIndex = 0
-            });
+            world.Add(entity, CreateHumanoidIdentity(
+                HumanizeArchetype(enemy.Archetype),
+                enemy.Archetype,
+                enemy.Gender));
+            world.Add(entity, CreateHumanoidAppearance(enemy.Archetype));
         }
     }
 
@@ -288,23 +277,72 @@ public static class ScenarioBootstrapper
                 InteractRadius = npc.InteractRadius,
                 GrantsQuestId = npc.GrantsQuestId
             },
-            new CharacterIdentityComponent
-            {
-                Name = npc.Name,
-                BloodlineIndex = 0,
-                FlawIndex = -1,
-                Gender = npc.Gender
-            },
-            new CharacterAppearanceComponent
-            {
-                SkinColorIndex = 0,
-                HairStyleIndex = 1,
-                HairColorIndex = 0,
-                EyeColorIndex = 0,
-                CloakStyleIndex = 0,
-                CloakColorIndex = 0
-            });
+            CreateHumanoidIdentity(npc.Name, npc.Id, npc.Gender),
+            CreateHumanoidAppearance(npc.Id));
     }
+
+    /// <summary>
+    /// Selects the identity indices for a named humanoid so the shared 32x48
+    /// layered look matches the character's role.
+    /// </summary>
+    private static CharacterIdentityComponent CreateHumanoidIdentity(
+        string name,
+        string id,
+        CharacterGender gender)
+    {
+        var look = ResolveHumanoidLook(id);
+        return new CharacterIdentityComponent
+        {
+            Name = name,
+            BloodlineIndex = 0,
+            FlawIndex = -1,
+            Gender = gender,
+            OutfitIndex = look.Outfit,
+            FacialDetailIndex = look.FacialDetail,
+            AccessoryIndex = look.Accessory
+        };
+    }
+
+    private static CharacterAppearanceComponent CreateHumanoidAppearance(string id)
+    {
+        var look = ResolveHumanoidLook(id);
+        return new CharacterAppearanceComponent
+        {
+            SkinColorIndex = look.SkinColor,
+            HairStyleIndex = look.HairStyle,
+            HairColorIndex = look.HairColor,
+            EyeColorIndex = 0,
+            CloakStyleIndex = look.CloakStyle,
+            CloakColorIndex = look.CloakColor
+        };
+    }
+
+    private static HumanoidLook ResolveHumanoidLook(string id)
+    {
+        // Indices match the configured lists in character_creator.json.
+        return id switch
+        {
+            // trimmed_beard + bone_white hair + covenant_robes
+            "elder_marek" => new HumanoidLook(1, 0, 1, 5, 0, 5, 1),
+            // braided_crown + silver_circlet on the female silhouette
+            "sister_lyra" => new HumanoidLook(0, 4, 1, 2, 1, 1, 3),
+            // hunter_attire + inquisitor_hat
+            "witch_hunter" => new HumanoidLook(1, 5, 0, 4, 4, 0, 5),
+            // high_collar_cape + trimmed_beard captain
+            "huntmaster_varr" => new HumanoidLook(2, 1, 0, 3, 3, 1, 0),
+            _ => new HumanoidLook(0, 1, 0, 1, 0, 0, 0)
+        };
+    }
+
+    private readonly record struct HumanoidLook(
+        int SkinColor,
+        int HairStyle,
+        int HairColor,
+        byte Outfit,
+        byte FacialDetail,
+        byte Accessory,
+        int CloakStyle,
+        int CloakColor = 0);
 
     private static bool IsHumanoidArchetype(string? archetype)
     {

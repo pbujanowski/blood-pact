@@ -102,14 +102,43 @@
       "#2E3042FF"
     ],
     "hairStyleKeys": [
-      "hair_none",
-      "hair_long",
-      "hair_hood"
+      "slicked_noble",
+      "swept_fringe",
+      "long_flowing",
+      "high_ponytail",
+      "braided_crown",
+      "tousled_short",
+      "side_parted",
+      "gothic_bob"
     ],
     "cloakStyleKeys": [
       "cloak_tattered",
       "cloak_noble",
       "cloak_mantle"
+    ],
+    "outfitStyleKeys": [
+      "aristocrat_coat",
+      "shadow_tunic",
+      "gothic_bodice_vest",
+      "high_collar_cape",
+      "hunter_attire",
+      "covenant_robes"
+    ],
+    "facialDetailKeys": [
+      "clean",
+      "subtle_fangs",
+      "noble_goatee",
+      "trimmed_beard",
+      "aristocrat_eyeshadow",
+      "cheek_scar"
+    ],
+    "accessoryKeys": [
+      "none",
+      "silver_circlet",
+      "crimson_cravat",
+      "ruby_amulet",
+      "inquisitor_hat",
+      "shadow_hood"
     ]
   },
   "maleNames": [

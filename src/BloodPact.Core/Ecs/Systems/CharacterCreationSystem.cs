@@ -21,7 +21,10 @@ public enum CharacterAppearanceSlot
     HairColor,
     EyeColor,
     CloakStyle,
-    CloakColor
+    CloakColor,
+    Outfit,
+    FacialDetail,
+    Accessory
 }
 
 /// <summary>
@@ -39,6 +42,19 @@ public sealed class CharacterCreationSystem
     public const float DefaultBloodDecayRate = 0.75f;
 
     private const int NoFlawIndex = -1;
+
+    // Harmonious gender-leaning option sets. Indices are wrapped, so shorter
+    // configuration lists still resolve to a valid option.
+    private static readonly byte[] SharedHairStyles = [0, 1, 5, 6];
+    private static readonly byte[] FemaleHairStyles = [2, 3, 4, 7];
+    private static readonly byte[] SharedFacialDetails = [0, 1, 5];
+    private static readonly byte[] MaleFacialDetails = [2, 3];
+    private static readonly byte[] FemaleFacialDetails = [4];
+    private static readonly byte[] SharedOutfits = [0, 1, 3, 4, 5];
+    private static readonly byte[] FemaleOutfits = [2];
+    private static readonly byte[] SharedAccessories = [0, 1, 2, 5];
+    private static readonly byte[] MaleAccessories = [3, 4];
+    private static readonly byte[] FemaleAccessories = [1, 2];
 
     private readonly CharacterCreatorConfig _config;
     private readonly Random _random;
@@ -77,7 +93,10 @@ public sealed class CharacterCreationSystem
             Name = string.Empty,
             BloodlineIndex = 0,
             FlawIndex = NoFlawIndex,
-            Gender = CharacterGender.Male
+            Gender = CharacterGender.Male,
+            OutfitIndex = 0,
+            FacialDetailIndex = 0,
+            AccessoryIndex = 0
         };
     }
 
@@ -197,6 +216,96 @@ public sealed class CharacterCreationSystem
         index = Wrap(index + direction, GetAppearanceOptionCount(slot));
     }
 
+    /// <summary>
+    /// Routes an appearance selection to the palette component or to the identity
+    /// byte selectors (outfit, facial detail, accessory) that own the newer options.
+    /// </summary>
+    public void CycleAppearance(
+        ref CharacterAppearanceComponent appearance,
+        ref CharacterIdentityComponent identity,
+        CharacterAppearanceSlot slot,
+        int direction)
+    {
+        var options = _config.AppearanceOptions;
+        switch (slot)
+        {
+            case CharacterAppearanceSlot.Outfit:
+                identity.OutfitIndex = CycleByte(identity.OutfitIndex, direction, options.OutfitStyleKeys.Count);
+                return;
+            case CharacterAppearanceSlot.FacialDetail:
+                identity.FacialDetailIndex = CycleByte(identity.FacialDetailIndex, direction, options.FacialDetailKeys.Count);
+                return;
+            case CharacterAppearanceSlot.Accessory:
+                identity.AccessoryIndex = CycleByte(identity.AccessoryIndex, direction, options.AccessoryKeys.Count);
+                return;
+            default:
+                CycleAppearance(ref appearance, slot, direction);
+                return;
+        }
+    }
+
+    /// <summary>
+    /// Randomizes the full appearance, leaning each selector toward choices that
+    /// suit the selected gender so the result reads as a deliberate noble look.
+    /// </summary>
+    public void RandomizeAppearance(
+        ref CharacterAppearanceComponent appearance,
+        ref CharacterIdentityComponent identity)
+    {
+        RandomizeAppearance(ref appearance);
+
+        var female = identity.Gender == CharacterGender.Female;
+        identity.OutfitIndex = Pick(RandomizeOutfitCandidates(female), _config.AppearanceOptions.OutfitStyleKeys.Count);
+        identity.FacialDetailIndex = Pick(RandomizeFacialDetailCandidates(female), _config.AppearanceOptions.FacialDetailKeys.Count);
+        identity.AccessoryIndex = Pick(RandomizeAccessoryCandidates(female), _config.AppearanceOptions.AccessoryKeys.Count);
+
+        appearance.HairStyleIndex = Pick(
+            female ? Merge(SharedHairStyles, FemaleHairStyles) : SharedHairStyles,
+            _config.AppearanceOptions.HairStyleKeys.Count);
+    }
+
+    private static byte[] RandomizeOutfitCandidates(bool female)
+    {
+        return female ? Merge(SharedOutfits, FemaleOutfits) : SharedOutfits;
+    }
+
+    private static byte[] RandomizeFacialDetailCandidates(bool female)
+    {
+        return female
+            ? Merge(SharedFacialDetails, FemaleFacialDetails)
+            : Merge(SharedFacialDetails, MaleFacialDetails);
+    }
+
+    private static byte[] RandomizeAccessoryCandidates(bool female)
+    {
+        return female
+            ? Merge(SharedAccessories, FemaleAccessories)
+            : Merge(SharedAccessories, MaleAccessories);
+    }
+
+    private byte Pick(byte[] candidates, int optionCount)
+    {
+        if (optionCount <= 0 || candidates.Length == 0)
+        {
+            return 0;
+        }
+
+        return (byte)(candidates[_random.Next(candidates.Length)] % optionCount);
+    }
+
+    private static byte[] Merge(byte[] primary, byte[] secondary)
+    {
+        var result = new byte[primary.Length + secondary.Length];
+        primary.CopyTo(result, 0);
+        secondary.CopyTo(result, primary.Length);
+        return result;
+    }
+
+    private static byte CycleByte(byte current, int direction, int optionCount)
+    {
+        return (byte)Wrap(current + direction, optionCount);
+    }
+
     public void RandomizeAppearance(ref CharacterAppearanceComponent appearance)
     {
         appearance.SkinColorIndex = _random.Next(_config.AppearanceOptions.SkinTones.Count);
@@ -239,7 +348,7 @@ public sealed class CharacterCreationSystem
         ref CharacterAppearanceComponent appearance,
         ref CharacterIdentityComponent identity)
     {
-        RandomizeAppearance(ref appearance);
+        RandomizeAppearance(ref appearance, ref identity);
         RandomizeName(ref identity);
     }
 
@@ -398,7 +507,10 @@ public sealed class CharacterCreationSystem
             Name = normalizedName,
             BloodlineIndex = identity.BloodlineIndex,
             FlawIndex = identity.FlawIndex,
-            Gender = identity.Gender
+            Gender = identity.Gender,
+            OutfitIndex = identity.OutfitIndex,
+            FacialDetailIndex = identity.FacialDetailIndex,
+            AccessoryIndex = identity.AccessoryIndex
         });
         SetOrAdd(gameplayWorld, playerEntity, appearance);
     }
@@ -414,6 +526,9 @@ public sealed class CharacterCreationSystem
             CharacterAppearanceSlot.EyeColor => options.EyeColors.Count,
             CharacterAppearanceSlot.CloakStyle => options.CloakStyleKeys.Count,
             CharacterAppearanceSlot.CloakColor => options.CloakColors.Count,
+            CharacterAppearanceSlot.Outfit => options.OutfitStyleKeys.Count,
+            CharacterAppearanceSlot.FacialDetail => options.FacialDetailKeys.Count,
+            CharacterAppearanceSlot.Accessory => options.AccessoryKeys.Count,
             _ => throw new ArgumentOutOfRangeException(nameof(slot))
         };
     }

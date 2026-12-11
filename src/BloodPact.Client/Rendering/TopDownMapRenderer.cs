@@ -341,9 +341,16 @@ public sealed class TopDownMapRenderer : IDisposable
             : NumericsVector2.Zero;
 
         var hasAppearance = world.Has<CharacterAppearanceComponent>(entity);
+        var identity = world.Has<CharacterIdentityComponent>(entity)
+            ? world.Get<CharacterIdentityComponent>(entity)
+            : default;
         var gender = world.Has<CharacterIdentityComponent>(entity)
-            ? world.Get<CharacterIdentityComponent>(entity).Gender
+            ? identity.Gender
             : CharacterGender.Male;
+
+        // Humanoid actors use the proportional 32x48 layer system instead of a
+        // blocky monster sprite, even when they also carry a sprite component.
+        hasSprite = hasSprite && !hasAppearance;
 
         _renderQueue.Add(new RenderProxy
         {
@@ -356,6 +363,7 @@ public sealed class TopDownMapRenderer : IDisposable
             Animation = animation,
             HasAppearance = hasAppearance,
             Appearance = hasAppearance ? world.Get<CharacterAppearanceComponent>(entity) : default,
+            Identity = hasAppearance ? identity : default,
             Gender = gender,
             Health = health.Current,
             MaxHealth = health.Max,
@@ -640,6 +648,7 @@ public sealed class TopDownMapRenderer : IDisposable
                 _spriteBatch,
                 actor.Animation,
                 actor.Appearance,
+                actor.Identity,
                 actor.Gender,
                 groundAnchor,
                 ActorSpriteScale,
@@ -699,7 +708,7 @@ public sealed class TopDownMapRenderer : IDisposable
     {
         var barBounds = new Rectangle(
             (int)groundAnchor.X - 12,
-            (int)groundAnchor.Y - 47,
+            (int)groundAnchor.Y - 55,
             24,
             4);
         _spriteBatch.Draw(_solidTexture, barBounds, new Color(32, 24, 28));
@@ -776,6 +785,7 @@ public sealed class TopDownMapRenderer : IDisposable
         public AnimationComponent Animation;
         public bool HasAppearance;
         public CharacterAppearanceComponent Appearance;
+        public CharacterIdentityComponent Identity;
         public CharacterGender Gender;
         public float Health;
         public float MaxHealth;

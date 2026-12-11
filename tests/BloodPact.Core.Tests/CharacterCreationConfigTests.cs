@@ -57,7 +57,10 @@ public sealed class CharacterCreationConfigTests
         "eyeColors": ["#B3121FFF"],
         "cloakColors": ["#2B0F16FF"],
         "hairStyleKeys": ["hair_none", "hair_long"],
-        "cloakStyleKeys": ["cloak_tattered"]
+        "cloakStyleKeys": ["cloak_tattered"],
+        "outfitStyleKeys": ["aristocrat_coat", "shadow_tunic"],
+        "facialDetailKeys": ["clean", "trimmed_beard"],
+        "accessoryKeys": ["none", "silver_circlet"]
       },
       "randomGothicNames": ["Alaric", "Carmilla"]
     }
@@ -177,5 +180,12 @@ public sealed class CharacterCreationConfigTests
         Assert.NotEmpty(config.AppearanceOptions.CloakColors);
         Assert.NotEmpty(config.AppearanceOptions.HairStyleKeys);
         Assert.NotEmpty(config.AppearanceOptions.CloakStyleKeys);
+        Assert.NotEmpty(config.AppearanceOptions.OutfitStyleKeys);
+        Assert.NotEmpty(config.AppearanceOptions.FacialDetailKeys);
+        Assert.NotEmpty(config.AppearanceOptions.AccessoryKeys);
+        Assert.Equal(8, config.AppearanceOptions.HairStyleKeys.Count);
+        Assert.Equal(6, config.AppearanceOptions.OutfitStyleKeys.Count);
+        Assert.Equal(6, config.AppearanceOptions.FacialDetailKeys.Count);
+        Assert.Equal(6, config.AppearanceOptions.AccessoryKeys.Count);
     }
 }

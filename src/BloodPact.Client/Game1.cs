@@ -135,12 +135,13 @@ public sealed class Game1 : Game
 
     protected override void LoadContent()
     {
-        _characterTextures = new ProceduralCharacterTextures(GraphicsDevice);
+        var appearanceOptions = _creatorConfig?.AppearanceOptions
+            ?? throw new InvalidOperationException("Character creator configuration was not loaded.");
+        _characterTextures = new ProceduralCharacterTextures(GraphicsDevice, appearanceOptions);
         _layeredCharacterRenderer = new LayeredCharacterRenderer(
             GraphicsDevice,
             _characterTextures,
-            _creatorConfig?.AppearanceOptions
-                ?? throw new InvalidOperationException("Character creator configuration was not loaded."));
+            appearanceOptions);
         var manifest = AssetManifestLoader.Load(
             Path.Combine(AppContext.BaseDirectory, "Content", "assets_manifest.json"));
         _environmentAtlas = new ProceduralEnvironmentAtlas(GraphicsDevice, manifest);
@@ -419,9 +420,10 @@ public sealed class Game1 : Game
             screenBounds,
             _characterCreatorUiSystem.PreviewDirection,
             _characterCreatorUiSystem.Appearance,
+            _characterCreatorUiSystem.Identity,
             _characterCreatorUiSystem.Identity.Gender,
             totalSeconds,
-            integerScale: 4);
+            integerScale: 3);
     }
 
     private void SaveActivePlayer()

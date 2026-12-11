@@ -35,6 +35,10 @@ public sealed class CharacterCreatorUiSystem
     private readonly string[] _flawNames;
     private readonly string[] _flawDetails;
     private readonly string[] _appearanceNames;
+    private readonly int _cloakNameOffset;
+    private readonly int _outfitNameOffset;
+    private readonly int _facialNameOffset;
+    private readonly int _accessoryNameOffset;
 
     private readonly char[] _nameBuffer = new char[CharacterCreationSystem.MaxNameLength];
     private readonly StringBuilder _labelBuilder = new(256);
@@ -89,8 +93,11 @@ public sealed class CharacterCreatorUiSystem
         }
 
         var options = config.AppearanceOptions;
-        var appearanceNameCount = options.HairStyleKeys.Count + options.CloakStyleKeys.Count;
-        _appearanceNames = new string[appearanceNameCount];
+        _cloakNameOffset = options.HairStyleKeys.Count;
+        _outfitNameOffset = _cloakNameOffset + options.CloakStyleKeys.Count;
+        _facialNameOffset = _outfitNameOffset + options.OutfitStyleKeys.Count;
+        _accessoryNameOffset = _facialNameOffset + options.FacialDetailKeys.Count;
+        _appearanceNames = new string[_accessoryNameOffset + options.AccessoryKeys.Count];
         var next = 0;
         foreach (var key in options.HairStyleKeys)
         {
@@ -98,6 +105,21 @@ public sealed class CharacterCreatorUiSystem
         }
 
         foreach (var key in options.CloakStyleKeys)
+        {
+            _appearanceNames[next++] = HumanizeId(key);
+        }
+
+        foreach (var key in options.OutfitStyleKeys)
+        {
+            _appearanceNames[next++] = HumanizeId(key);
+        }
+
+        foreach (var key in options.FacialDetailKeys)
+        {
+            _appearanceNames[next++] = HumanizeId(key);
+        }
+
+        foreach (var key in options.AccessoryKeys)
         {
             _appearanceNames[next++] = HumanizeId(key);
         }
@@ -435,7 +457,7 @@ public sealed class CharacterCreatorUiSystem
 
         if (actionId == CharacterCreatorUiBuilder.ActionRandomizeAppearance)
         {
-            _creation.RandomizeAppearance(ref _appearance);
+            _creation.RandomizeAppearance(ref _appearance, ref _identity);
             _labelsDirty = true;
             return;
         }
@@ -500,7 +522,7 @@ public sealed class CharacterCreatorUiSystem
 
         if (CharacterCreatorUiBuilder.TryParseAppearanceAction(actionId, out var appearanceSlot, out var appearanceDirection))
         {
-            _creation.CycleAppearance(ref _appearance, appearanceSlot, appearanceDirection);
+            _creation.CycleAppearance(ref _appearance, ref _identity, appearanceSlot, appearanceDirection);
             _labelsDirty = true;
         }
     }
@@ -539,8 +561,7 @@ public sealed class CharacterCreatorUiSystem
             var index = GetAppearanceIndex(row.Slot);
             var count = GetAppearanceOptionCount(row.Slot, options);
             _labelBuilder.Clear().Append(index + 1).Append('/').Append(count);
-            if (row.Slot == CharacterAppearanceSlot.HairStyle ||
-                row.Slot == CharacterAppearanceSlot.CloakStyle)
+            if (IsNamedOptionSlot(row.Slot))
             {
                 _labelBuilder.Append(' ').Append(GetAppearanceName(row.Slot, index, options));
             }
@@ -589,8 +610,20 @@ public sealed class CharacterCreatorUiSystem
             CharacterAppearanceSlot.EyeColor => _appearance.EyeColorIndex,
             CharacterAppearanceSlot.CloakStyle => _appearance.CloakStyleIndex,
             CharacterAppearanceSlot.CloakColor => _appearance.CloakColorIndex,
+            CharacterAppearanceSlot.Outfit => _identity.OutfitIndex,
+            CharacterAppearanceSlot.FacialDetail => _identity.FacialDetailIndex,
+            CharacterAppearanceSlot.Accessory => _identity.AccessoryIndex,
             _ => 0
         };
+    }
+
+    private static bool IsNamedOptionSlot(CharacterAppearanceSlot slot)
+    {
+        return slot is CharacterAppearanceSlot.HairStyle
+            or CharacterAppearanceSlot.CloakStyle
+            or CharacterAppearanceSlot.Outfit
+            or CharacterAppearanceSlot.FacialDetail
+            or CharacterAppearanceSlot.Accessory;
     }
 
     private static int GetAppearanceOptionCount(CharacterAppearanceSlot slot, AppearanceOptions options)
@@ -603,21 +636,48 @@ public sealed class CharacterCreatorUiSystem
             CharacterAppearanceSlot.EyeColor => options.EyeColors.Count,
             CharacterAppearanceSlot.CloakStyle => options.CloakStyleKeys.Count,
             CharacterAppearanceSlot.CloakColor => options.CloakColors.Count,
+            CharacterAppearanceSlot.Outfit => options.OutfitStyleKeys.Count,
+            CharacterAppearanceSlot.FacialDetail => options.FacialDetailKeys.Count,
+            CharacterAppearanceSlot.Accessory => options.AccessoryKeys.Count,
             _ => 0
         };
     }
 
     private string GetAppearanceName(CharacterAppearanceSlot slot, int index, AppearanceOptions options)
     {
-        var keys = slot == CharacterAppearanceSlot.HairStyle
-            ? options.HairStyleKeys
-            : options.CloakStyleKeys;
+        IReadOnlyList<string> keys;
+        int offset;
+        switch (slot)
+        {
+            case CharacterAppearanceSlot.HairStyle:
+                keys = options.HairStyleKeys;
+                offset = 0;
+                break;
+            case CharacterAppearanceSlot.CloakStyle:
+                keys = options.CloakStyleKeys;
+                offset = _cloakNameOffset;
+                break;
+            case CharacterAppearanceSlot.Outfit:
+                keys = options.OutfitStyleKeys;
+                offset = _outfitNameOffset;
+                break;
+            case CharacterAppearanceSlot.FacialDetail:
+                keys = options.FacialDetailKeys;
+                offset = _facialNameOffset;
+                break;
+            case CharacterAppearanceSlot.Accessory:
+                keys = options.AccessoryKeys;
+                offset = _accessoryNameOffset;
+                break;
+            default:
+                return string.Empty;
+        }
+
         if (index < 0 || index >= keys.Count)
         {
             return string.Empty;
         }
 
-        var offset = slot == CharacterAppearanceSlot.HairStyle ? 0 : options.HairStyleKeys.Count;
         var displayIndex = offset + index;
         return displayIndex >= 0 && displayIndex < _appearanceNames.Length
             ? _appearanceNames[displayIndex]

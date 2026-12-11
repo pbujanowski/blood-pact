@@ -30,6 +30,9 @@ public sealed class LayeredCharacterRenderer : IDisposable
     private readonly Color[] _cloakColors;
     private readonly string[] _hairStyleKeys;
     private readonly string[] _cloakStyleKeys;
+    private readonly string[] _outfitStyleKeys;
+    private readonly string[] _facialDetailKeys;
+    private readonly string[] _accessoryKeys;
     private readonly SpriteBatch _previewBatch;
 
     public LayeredCharacterRenderer(
@@ -47,6 +50,9 @@ public sealed class LayeredCharacterRenderer : IDisposable
         _cloakColors = ToColors(appearanceOptions.CloakColors);
         _hairStyleKeys = ToKeys(appearanceOptions.HairStyleKeys);
         _cloakStyleKeys = ToKeys(appearanceOptions.CloakStyleKeys);
+        _outfitStyleKeys = ToKeys(appearanceOptions.OutfitStyleKeys);
+        _facialDetailKeys = ToKeys(appearanceOptions.FacialDetailKeys);
+        _accessoryKeys = ToKeys(appearanceOptions.AccessoryKeys);
         _slashArcs = new ProceduralSlashArc(graphicsDevice);
         _previewBatch = new SpriteBatch(graphicsDevice);
     }
@@ -64,6 +70,7 @@ public sealed class LayeredCharacterRenderer : IDisposable
         SpriteBatch spriteBatch,
         in AnimationComponent animation,
         in CharacterAppearanceComponent appearance,
+        in CharacterIdentityComponent identity,
         CharacterGender gender,
         Vector2 groundAnchor,
         float scale,
@@ -89,7 +96,11 @@ public sealed class LayeredCharacterRenderer : IDisposable
         var eyeColor = Multiply(GetColor(_eyeColors, appearance.EyeColorIndex), tint);
         var cloakColor = Multiply(GetColor(_cloakColors, appearance.CloakColorIndex), tint);
         var hairSheet = mistDash ? null : _textures.GetHairSheet(gender, GetKey(_hairStyleKeys, appearance.HairStyleIndex));
+        var hairBackSheet = mistDash ? null : _textures.GetHairBackSheet(gender, GetKey(_hairStyleKeys, appearance.HairStyleIndex));
         var cloakSheet = mistDash ? null : _textures.GetCloakSheet(gender, GetKey(_cloakStyleKeys, appearance.CloakStyleIndex));
+        var outfitSheet = mistDash ? null : _textures.GetOutfitSheet(gender, GetKey(_outfitStyleKeys, identity.OutfitIndex));
+        var facialSheet = mistDash ? null : _textures.GetFacialSheet(gender, GetKey(_facialDetailKeys, identity.FacialDetailIndex));
+        var accessorySheet = mistDash ? null : _textures.GetAccessorySheet(gender, GetKey(_accessoryKeys, identity.AccessoryIndex));
         var bodySheet = _textures.GetBodySheet(gender);
         var eyesSheet = _textures.GetEyesSheet(gender);
         var weaponSheet = _textures.GetWeaponSheet(gender);
@@ -100,7 +111,18 @@ public sealed class LayeredCharacterRenderer : IDisposable
         var backFacing = IsBackFacing(animation.Direction);
         var layer = 0;
 
+        // Long hair draws its back mass behind the torso so it never clips the coat.
+        if (hairBackSheet is not null)
+        {
+            DrawLayer(spriteBatch, hairBackSheet, groundAnchor, source, hairColor, scale, origin, worldDepth, layer++);
+        }
+
         DrawLayer(spriteBatch, bodySheet, groundAnchor, source, mistDash ? tint : skinColor, scale, origin, worldDepth, layer++);
+
+        if (outfitSheet is not null)
+        {
+            DrawLayer(spriteBatch, outfitSheet, groundAnchor, source, cloakColor, scale, origin, worldDepth, layer++);
+        }
 
         if (attackActive && !mistDash)
         {
@@ -110,6 +132,11 @@ public sealed class LayeredCharacterRenderer : IDisposable
         if (!backFacing && !mistDash)
         {
             DrawLayer(spriteBatch, eyesSheet, groundAnchor, source, eyeColor, scale, origin, worldDepth, layer++);
+            if (facialSheet is not null)
+            {
+                DrawLayer(spriteBatch, facialSheet, groundAnchor, source, hairColor, scale, origin, worldDepth, layer++);
+            }
+
             if (cloakSheet is not null)
             {
                 DrawLayer(spriteBatch, cloakSheet, groundAnchor, source, cloakColor, scale, origin, worldDepth, layer++);
@@ -131,6 +158,11 @@ public sealed class LayeredCharacterRenderer : IDisposable
             {
                 DrawLayer(spriteBatch, cloakSheet, groundAnchor, source, cloakColor, scale, origin, worldDepth, layer++);
             }
+        }
+
+        if (accessorySheet is not null)
+        {
+            DrawLayer(spriteBatch, accessorySheet, groundAnchor, source, Multiply(Color.White, tint), scale, origin, worldDepth, layer++);
         }
 
         if (attack.Phase == MeleeAttackPhase.Active && animation.State == AnimationState.AttackStrike)
@@ -193,6 +225,7 @@ public sealed class LayeredCharacterRenderer : IDisposable
         Rectangle bounds,
         Direction8 direction,
         in CharacterAppearanceComponent appearance,
+        in CharacterIdentityComponent identity,
         CharacterGender gender,
         float totalSeconds,
         int integerScale)
@@ -218,7 +251,7 @@ public sealed class LayeredCharacterRenderer : IDisposable
             bounds.Y + bounds.Height * 0.82f);
 
         _previewBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
-        Draw(_previewBatch, animation, appearance, gender, anchor, scale, 0f, Color.White);
+        Draw(_previewBatch, animation, appearance, identity, gender, anchor, scale, 0f, Color.White);
         _previewBatch.End();
     }
 

@@ -59,7 +59,10 @@ public static class CharacterCreatorUiBuilder
         CharacterAppearanceSlot.HairColor,
         CharacterAppearanceSlot.EyeColor,
         CharacterAppearanceSlot.CloakStyle,
-        CharacterAppearanceSlot.CloakColor
+        CharacterAppearanceSlot.CloakColor,
+        CharacterAppearanceSlot.Outfit,
+        CharacterAppearanceSlot.FacialDetail,
+        CharacterAppearanceSlot.Accessory
     ];
 
     private static readonly string[] AppearanceLabels =
@@ -69,7 +72,10 @@ public static class CharacterCreatorUiBuilder
         "HAIR COLOR",
         "EYE COLOR",
         "CLOAK STYLE",
-        "CLOAK COLOR"
+        "CLOAK COLOR",
+        "OUTFIT",
+        "FACIAL DETAIL",
+        "ACCESSORY"
     ];
 
     private const int TabContentWidth = 560;
@@ -205,7 +211,7 @@ public static class CharacterCreatorUiBuilder
         for (var i = 0; i < AppearanceSlots.Length; i++)
         {
             var slot = AppearanceSlots[i];
-            var y = -190f + i * 50f;
+            var y = -200f + i * 42f;
             AddRowLabel(world, tabContents[2], AppearanceLabels[i], y);
 
             var previous = CreateButton(world, GetAppearanceActionId(slot, next: false),
@@ -233,10 +239,10 @@ public static class CharacterCreatorUiBuilder
         }
 
         var randomizeAppearance = CreateButton(world, ActionRandomizeAppearance, UiAnchor.Center,
-            new Vector2(-240f, 125f), new Vector2(380f, 36f), 305);
+            new Vector2(-240f, 186f), new Vector2(380f, 36f), 305);
         tabContents[2].Add(randomizeAppearance);
         tabContents[2].Add(CreateText(world, "[ RANDOMIZE APPEARANCE ]", UiAnchor.Center,
-            new Vector2(-240f, 125f), new Vector2(380f, 20f), 306, Text, 1.1f, true));
+            new Vector2(-240f, 186f), new Vector2(380f, 20f), 306, Text, 1.1f, true));
         LinkVertical(world, appearanceRows[^1].PreviousButton, randomizeAppearance);
         LinkVertical(world, appearanceRows[^1].NextButton, randomizeAppearance);
 
@@ -284,13 +290,14 @@ public static class CharacterCreatorUiBuilder
         {
             Anchor = UiAnchor.Center,
             Offset = new Vector2(380f, -150f),
-            Size = new Vector2(280f, 200f),
+            Size = new Vector2(280f, 220f),
             ZOrder = 302,
             IsVisible = false
         });
         world.Get<UiPanelComponent>(previewAnchor).BackgroundColor = PreviewBg;
+        // Panel spans -260..-40 vertically; the title sits 8px below the top border.
         var previewLabel = CreateText(world, "CHARACTER PREVIEW", UiAnchor.Center,
-            new Vector2(380f, -230f), new Vector2(260f, 18f), 306, Muted, 1f, true);
+            new Vector2(380f, -244f), new Vector2(260f, 18f), 306, Muted, 1f, true);
 
         var previewPrevious = CreateButton(world, ActionPreviewDirectionPrevious, UiAnchor.Center,
             new Vector2(220f, -150f), new Vector2(28f, 32f), 305);
@@ -302,7 +309,7 @@ public static class CharacterCreatorUiBuilder
             new Vector2(540f, -150f), new Vector2(28f, 20f), 306, Text, 1.2f, true);
 
         var summaryText = CreateText(world, string.Empty, UiAnchor.Center,
-            new Vector2(380f, 60f), new Vector2(320f, 200f), 306, Text, 1.1f, false);
+            new Vector2(380f, 75f), new Vector2(320f, 200f), 306, Text, 1.1f, false);
 
         var confirmButton = CreateButton(world, ActionConfirmPact, UiAnchor.Center,
             new Vector2(380f, 205f), new Vector2(300f, 40f), 305);

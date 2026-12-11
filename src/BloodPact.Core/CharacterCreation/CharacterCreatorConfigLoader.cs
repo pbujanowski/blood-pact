@@ -248,6 +248,9 @@ public static class CharacterCreatorConfigLoader
         public List<uint>? CloakColors { get; set; }
         public List<string>? HairStyleKeys { get; set; }
         public List<string>? CloakStyleKeys { get; set; }
+        public List<string>? OutfitStyleKeys { get; set; }
+        public List<string>? FacialDetailKeys { get; set; }
+        public List<string>? AccessoryKeys { get; set; }
 
         public AppearanceOptions ToOptions()
         {
@@ -257,7 +260,10 @@ public static class CharacterCreatorConfigLoader
                 RequirePalette(EyeColors, "EyeColors"),
                 RequirePalette(CloakColors, "CloakColors"),
                 RequireKeys(HairStyleKeys, "HairStyleKeys"),
-                RequireKeys(CloakStyleKeys, "CloakStyleKeys"));
+                RequireKeys(CloakStyleKeys, "CloakStyleKeys"),
+                RequireKeys(OutfitStyleKeys, "OutfitStyleKeys"),
+                RequireKeys(FacialDetailKeys, "FacialDetailKeys"),
+                RequireKeys(AccessoryKeys, "AccessoryKeys"));
         }
 
         private static IReadOnlyList<uint> RequirePalette(List<uint>? source, string label)

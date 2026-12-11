@@ -39,7 +39,10 @@ public sealed class CharacterGenderTests
                 EyeColors: [0xD92B3AFF, 0xE5A93BFF],
                 CloakColors: [0x261B29FF, 0x5A1A24FF],
                 HairStyleKeys: ["hair_none", "hair_long", "hair_hood"],
-                CloakStyleKeys: ["cloak_tattered", "cloak_noble", "cloak_mantle"]),
+                CloakStyleKeys: ["cloak_tattered", "cloak_noble", "cloak_mantle"],
+                OutfitStyleKeys: ["aristocrat_coat", "shadow_tunic", "covenant_robes"],
+                FacialDetailKeys: ["clean", "subtle_fangs", "trimmed_beard"],
+                AccessoryKeys: ["none", "silver_circlet", "ruby_amulet"]),
             MaleNames: MaleNames,
             FemaleNames: FemaleNames);
     }
@@ -179,5 +182,80 @@ public sealed class CharacterGenderTests
         saveService.RestorePlayer(targetWorld.Entities, targetPlayer, saveService.Deserialize(json));
 
         Assert.Equal(CharacterGender.Female, targetWorld.Entities.Get<CharacterIdentityComponent>(targetPlayer).Gender);
+    }
+
+    [Fact]
+    public void CycleAppearance_OutfitSelector_WrapsAcrossConfiguredOutfits()
+    {
+        var system = new CharacterCreationSystem(CreateConfig());
+        var appearance = system.CreateInitialAppearance();
+        var identity = system.CreateInitialIdentity();
+
+        for (var i = 0; i < 3; i++)
+        {
+            system.CycleAppearance(ref appearance, ref identity, CharacterAppearanceSlot.Outfit, 1);
+        }
+
+        Assert.Equal(0, identity.OutfitIndex);
+    }
+
+    [Fact]
+    public void CycleAppearance_FacialDetailAndAccessory_SelectExpectedIndexes()
+    {
+        var system = new CharacterCreationSystem(CreateConfig());
+        var appearance = system.CreateInitialAppearance();
+        var identity = system.CreateInitialIdentity();
+
+        system.CycleAppearance(ref appearance, ref identity, CharacterAppearanceSlot.FacialDetail, 2);
+        system.CycleAppearance(ref appearance, ref identity, CharacterAppearanceSlot.Accessory, -1);
+
+        Assert.Equal(2, identity.FacialDetailIndex);
+        Assert.Equal(2, identity.AccessoryIndex);
+    }
+
+    [Fact]
+    public void RandomizeAppearance_WithFemaleGender_AssignsConfiguredIndexes()
+    {
+        var system = new CharacterCreationSystem(CreateConfig(), new Random(2468));
+        var appearance = system.CreateInitialAppearance();
+        var identity = system.CreateInitialIdentity();
+        identity.Gender = CharacterGender.Female;
+
+        system.RandomizeAppearance(ref appearance, ref identity);
+
+        Assert.InRange(identity.OutfitIndex, 0, 2);
+        Assert.InRange(identity.FacialDetailIndex, 0, 2);
+        Assert.InRange(identity.AccessoryIndex, 0, 2);
+    }
+
+    [Fact]
+    public void PlayerSaveService_RoundTrip_PreservesExpandedAppearanceIndexes()
+    {
+        var config = CreateConfig();
+        var creation = new CharacterCreationSystem(config);
+        var saveService = new PlayerSaveService(config);
+
+        using var sourceWorld = new GameplayWorld();
+        var sourcePlayer = sourceWorld.Entities.Create();
+        var builder = creation.CreateInitialBuilderState();
+        var identity = creation.CreateInitialIdentity();
+        var appearance = creation.CreateInitialAppearance();
+        Assert.True(creation.TrySetName(ref builder, ref identity, "Lyra"));
+
+        identity.FacialDetailIndex = 2;
+        identity.OutfitIndex = 1;
+        identity.AccessoryIndex = 2;
+
+        creation.ApplyToPlayerEntity(sourceWorld.Entities, sourcePlayer, in builder, in identity, in appearance);
+        var json = saveService.Serialize(saveService.CaptureWorldSave(sourceWorld.Entities, sourcePlayer));
+
+        using var targetWorld = new GameplayWorld();
+        var targetPlayer = targetWorld.Entities.Create();
+        saveService.RestorePlayer(targetWorld.Entities, targetPlayer, saveService.Deserialize(json));
+
+        var restored = targetWorld.Entities.Get<CharacterIdentityComponent>(targetPlayer);
+        Assert.Equal((byte)1, restored.OutfitIndex);
+        Assert.Equal((byte)2, restored.FacialDetailIndex);
+        Assert.Equal((byte)2, restored.AccessoryIndex);
     }
 }

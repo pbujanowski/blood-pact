@@ -51,7 +51,10 @@ public sealed class CharacterCreationSystemTests
         "eyeColors": ["#B3121FFF", "#2FA37AFF"],
         "cloakColors": ["#2B0F16FF", "#1A1A24FF"],
         "hairStyleKeys": ["hair_none", "hair_long", "hair_hood"],
-        "cloakStyleKeys": ["cloak_tattered", "cloak_noble"]
+        "cloakStyleKeys": ["cloak_tattered", "cloak_noble"],
+        "outfitStyleKeys": ["aristocrat_coat", "shadow_tunic"],
+        "facialDetailKeys": ["clean", "trimmed_beard"],
+        "accessoryKeys": ["none", "silver_circlet"]
       },
       "randomGothicNames": ["Alaric", "Carmilla", "Vespera"]
     }
