@@ -1,0 +1,54 @@
+{
+  "Tiles": {
+    "tile_cobblestone": { "frameWidth": 16, "frameHeight": 16 },
+    "tile_moss_stone": { "frameWidth": 16, "frameHeight": 16 },
+    "tile_dirt_path": { "frameWidth": 16, "frameHeight": 16 },
+    "tile_dead_grass": { "frameWidth": 16, "frameHeight": 16 },
+    "tile_grave_soil": { "frameWidth": 16, "frameHeight": 16 },
+    "tile_crypt_floor": { "frameWidth": 16, "frameHeight": 16 },
+    "tile_chapel_bloodstone": { "frameWidth": 16, "frameHeight": 16 },
+    "tile_ruined_wall": { "frameWidth": 16, "frameHeight": 16 },
+    "tile_water_dark": { "frameWidth": 16, "frameHeight": 16 },
+    "tile_wooden_plank": { "frameWidth": 16, "frameHeight": 16 }
+  },
+  "Props": {
+    "prop_gravestone": { "frameWidth": 16, "frameHeight": 24 },
+    "prop_dead_tree": { "frameWidth": 16, "frameHeight": 24 },
+    "prop_iron_fence": { "frameWidth": 16, "frameHeight": 16 },
+    "prop_brazier_lit": { "frameWidth": 16, "frameHeight": 24 },
+    "prop_hunter_tent": { "frameWidth": 16, "frameHeight": 24 },
+    "prop_barricade": { "frameWidth": 16, "frameHeight": 16 },
+    "prop_blood_altar": { "frameWidth": 16, "frameHeight": 24 },
+    "prop_wooden_crate": { "frameWidth": 16, "frameHeight": 16 }
+  },
+  "Enemies": {
+    "enemy_feral_ghoul": { "frameWidth": 16, "frameHeight": 20, "directionCount": 8, "framesPerDirection": 4 },
+    "enemy_grave_hound": { "frameWidth": 16, "frameHeight": 20, "directionCount": 8, "framesPerDirection": 4 },
+    "enemy_witch_hunter": { "frameWidth": 16, "frameHeight": 24, "directionCount": 8, "framesPerDirection": 4 },
+    "enemy_huntmaster_varr": { "frameWidth": 16, "frameHeight": 24, "directionCount": 8, "framesPerDirection": 4 }
+  },
+  "Pickups": {
+    "item_moon_chalice": { "frameWidth": 16, "frameHeight": 16 },
+    "item_burial_token": { "frameWidth": 16, "frameHeight": 16 },
+    "item_blood_vial": { "frameWidth": 16, "frameHeight": 16 }
+  },
+  "Sfx": {
+    "sfx_melee_slash": { "loop": false },
+    "sfx_melee_hit": { "loop": false },
+    "sfx_mist_dash": { "loop": false },
+    "sfx_feed_bite": { "loop": false },
+    "sfx_blood_frenzy": { "loop": false },
+    "sfx_crimson_lance": { "loop": false },
+    "sfx_shadow_step": { "loop": false },
+    "sfx_beast_howl": { "loop": false },
+    "sfx_ghoul_growl": { "loop": false },
+    "sfx_hunter_shout": { "loop": false },
+    "sfx_quest_complete": { "loop": false },
+    "sfx_ui_click": { "loop": false }
+  },
+  "Music": {
+    "bgm_vesper_night": { "loop": true },
+    "bgm_combat_tension": { "loop": true },
+    "bgm_blood_moon": { "loop": true }
+  }
+}
