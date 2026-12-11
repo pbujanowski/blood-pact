@@ -1,4 +1,7 @@
-# 🩸 Blood Pact
+<h1>
+  <img src="src/BloodPact.Client/Icon.png" alt="Blood Pact Icon" width="32" height="32" align="absmiddle" />
+  Blood Pact
+</h1>
 
 > **A Dark Gothic 2D Isometric Vampire Action-RPG built with MonoGame and C# (.NET 10).**
 
