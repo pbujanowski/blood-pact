@@ -1,5 +1,6 @@
 using System.Threading;
 using Arch.Core;
+using BloodPact.Core.Audio;
 using BloodPact.Core.Ecs.Components;
 using ArchWorld = Arch.Core.World;
 
@@ -38,6 +39,8 @@ public sealed class QuestSystem
         _applyKillCredit = ApplyKillCredit;
         _applyPickupCredit = ApplyPickupCredit;
     }
+
+    public AudioEventBuffer? AudioEvents { get; set; }
 
     public void Update(ArchWorld world, Entity player)
     {
@@ -336,6 +339,7 @@ public sealed class QuestSystem
             xp.PendingXp = (float)pending;
         }
 
+        AudioEvents?.Enqueue(SfxKey.QuestComplete);
         quest.RewardGranted = true;
         quest.State = QuestState.TurnedIn;
     }

@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Threading;
 using Arch.Core;
+using BloodPact.Core.Audio;
 using BloodPact.Core.Ecs.Components;
 using ArchWorld = Arch.Core.World;
 
@@ -20,6 +21,8 @@ public sealed class DashSystem
     {
         _updateDash = UpdateDash;
     }
+
+    public AudioEventBuffer? AudioEvents { get; set; }
 
     public bool Update(ArchWorld world, float elapsedSeconds)
     {
@@ -83,6 +86,7 @@ public sealed class DashSystem
                 dash.RemainingSeconds = dash.DurationSeconds;
                 dash.CooldownRemaining = dash.CooldownSeconds;
                 invulnerability.RemainingSeconds = dash.InvulnerabilitySeconds;
+                AudioEvents?.Enqueue(SfxKey.MistDash);
             }
         }
 

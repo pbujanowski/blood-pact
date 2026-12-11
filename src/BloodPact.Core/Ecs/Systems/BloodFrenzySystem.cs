@@ -1,5 +1,6 @@
 using System.Threading;
 using Arch.Core;
+using BloodPact.Core.Audio;
 using BloodPact.Core.Ecs.Components;
 using ArchWorld = Arch.Core.World;
 
@@ -18,6 +19,8 @@ public sealed class BloodFrenzySystem
     {
         _updateFrenzy = UpdateFrenzy;
     }
+
+    public AudioEventBuffer? AudioEvents { get; set; }
 
     public void Update(ArchWorld world, float elapsedSeconds)
     {
@@ -78,7 +81,13 @@ public sealed class BloodFrenzySystem
             throw new InvalidDataException("Blood frenzy, health, and blood pool values must be finite and within bounds.");
         }
 
+        var wasActive = frenzy.IsActive;
         frenzy.IsActive = bloodPool.Current <= 0f && health.Current > 0f;
+        if (!wasActive && frenzy.IsActive)
+        {
+            AudioEvents?.Enqueue(SfxKey.BloodFrenzy);
+        }
+
         if (!frenzy.IsActive || health.Current <= frenzy.MinimumHealth)
         {
             return;

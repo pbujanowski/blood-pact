@@ -1,8 +1,10 @@
 using Arch.Core;
+using BloodPact.Client.Audio;
 using BloodPact.Client.Input;
 using BloodPact.Client.Rendering;
 using BloodPact.Client.Settings;
 using BloodPact.Core.App;
+using BloodPact.Core.Audio;
 using BloodPact.Core.CharacterCreation;
 using BloodPact.Core.Ecs;
 using BloodPact.Core.Ecs.Components;
@@ -71,6 +73,8 @@ public sealed class Game1 : Game
     private LayeredCharacterRenderer? _layeredCharacterRenderer;
     private CharacterCreatorConfig? _creatorConfig;
     private JsonWorldSaveStore? _worldSaveStore;
+    private ProceduralAudioBank? _audioBank;
+    private AudioSettings _audioSettings = new();
 
     public Game1()
     {
@@ -143,6 +147,8 @@ public sealed class Game1 : Game
             _environmentAtlas,
             _entityTextures);
         _uiRenderer = new UiRenderer(GraphicsDevice);
+        _audioBank = new ProceduralAudioBank();
+        _audioBank.ApplySettings(_audioSettings);
         base.LoadContent();
     }
 
@@ -203,8 +209,17 @@ public sealed class Game1 : Game
         }
 
         HandleFlowRequests();
+        DrainAudioEvents();
 
         base.Update(gameTime);
+    }
+
+    private void DrainAudioEvents()
+    {
+        while (_gameplayWorld.AudioEvents.TryDequeue(out var key))
+        {
+            _audioBank?.PlaySfx(key);
+        }
     }
 
     private void UpdateGameplay(float elapsedSeconds, InputFrame input)
@@ -419,6 +434,7 @@ public sealed class Game1 : Game
         _dialogueSystem = session.DialogueSystem;
         _worldMap = scenario.World;
         _mapRenderer?.SetWorldMap(scenario.World);
+        BindAudioEvents();
 
         _characterCreatorUiSystem?.TryApplyCompletedBuild(_gameplayWorld.Entities, _player);
         _characterCreatorUiSystem?.RefreshVisibility(_uiWorld.Entities);
@@ -457,6 +473,16 @@ public sealed class Game1 : Game
     {
         _gameplayWorld.Dispose();
         _gameplayWorld = new GameplayWorld();
+        BindAudioEvents();
+    }
+
+    private void BindAudioEvents()
+    {
+        _meleeAttackSystem.AudioEvents = _gameplayWorld.AudioEvents;
+        _dashSystem.AudioEvents = _gameplayWorld.AudioEvents;
+        _feedSystem.AudioEvents = _gameplayWorld.AudioEvents;
+        _bloodFrenzySystem.AudioEvents = _gameplayWorld.AudioEvents;
+        _questSystem.AudioEvents = _gameplayWorld.AudioEvents;
     }
 
     private void ApplySettings(GameSettings settings, bool applyWindowMode)
@@ -474,10 +500,8 @@ public sealed class Game1 : Game
 
         _inputService.InvertAimY = normalized.Controls.InvertAimY;
 
-        // Audio pipeline is not implemented yet; master volume is applied to MonoGame's global mixer.
-        Microsoft.Xna.Framework.Audio.SoundEffect.MasterVolume = normalized.Audio.Muted
-            ? 0f
-            : Math.Clamp(normalized.Audio.MasterVolume / 100f, 0f, 1f);
+        _audioSettings = normalized.Audio;
+        _audioBank?.ApplySettings(_audioSettings);
     }
 
     private void SaveSettings(GameSettings settings)
@@ -674,6 +698,7 @@ public sealed class Game1 : Game
         SaveActivePlayer();
 
         _uiRenderer?.Dispose();
+        _audioBank?.Dispose();
         _layeredCharacterRenderer?.Dispose();
         _characterTextures?.Dispose();
         _mapRenderer?.Dispose();

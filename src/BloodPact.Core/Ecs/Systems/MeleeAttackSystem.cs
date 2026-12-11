@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Threading;
 using Arch.Core;
+using BloodPact.Core.Audio;
 using BloodPact.Core.Ecs.Components;
 using ArchWorld = Arch.Core.World;
 
@@ -30,6 +31,8 @@ public sealed class MeleeAttackSystem
         _collectTarget = CollectTarget;
         _processAttacker = ProcessAttacker;
     }
+
+    public AudioEventBuffer? AudioEvents { get; set; }
 
     public void Update(ArchWorld world, float elapsedSeconds)
     {
@@ -200,6 +203,7 @@ public sealed class MeleeAttackSystem
     {
         attack.Phase = MeleeAttackPhase.Active;
         attack.PhaseRemainingSeconds = attack.ActiveSeconds;
+        AudioEvents?.Enqueue(SfxKey.MeleeSlash);
         ApplyStrike(entity, position, faction, attack, attack.ActiveDirection, directionLength: 1d, damageMultiplier);
     }
 
@@ -217,6 +221,7 @@ public sealed class MeleeAttackSystem
         var maximumDistanceSquared = (double)attack.Range * attack.Range;
         var minimumDotProduct = Math.Cos(attack.HalfAngleRadians);
         var world = GetActiveWorld();
+        var damageQueued = false;
 
         foreach (var target in _targets)
         {
@@ -255,6 +260,12 @@ public sealed class MeleeAttackSystem
             }
 
             pendingDamage.Amount = (float)totalDamage;
+            damageQueued = true;
+        }
+
+        if (damageQueued)
+        {
+            AudioEvents?.Enqueue(SfxKey.MeleeHit);
         }
     }
 

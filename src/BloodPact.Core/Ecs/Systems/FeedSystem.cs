@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Threading;
 using Arch.Core;
+using BloodPact.Core.Audio;
 using BloodPact.Core.Ecs.Components;
 using ArchWorld = Arch.Core.World;
 
@@ -30,6 +31,8 @@ public sealed class FeedSystem
         _collectTarget = CollectTarget;
         _processFeeder = ProcessFeeder;
     }
+
+    public AudioEventBuffer? AudioEvents { get; set; }
 
     public void Update(ArchWorld world, float elapsedSeconds)
     {
@@ -162,6 +165,7 @@ public sealed class FeedSystem
         }
 
         feed.RecoveryRemainingSeconds = feed.RecoverySeconds;
+        AudioEvents?.Enqueue(SfxKey.FeedBite);
     }
 
     private bool TryFindClosestTarget(
