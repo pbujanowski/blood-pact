@@ -14,7 +14,10 @@ namespace BloodPact.Client.Rendering;
 public sealed class TopDownMapRenderer : IDisposable
 {
     private const int TilePixels = 32;
-    private const float ActorSpriteScale = 2f;
+    private const float ActorSpriteScale = 1f;
+    private const float FallbackSpriteScale = 2f;
+    private const int ShadowWidth = 28;
+    private const int ShadowHeight = 12;
 
     private static readonly NumericsVector2 TileSize = new(TilePixels, TilePixels);
 
@@ -38,9 +41,11 @@ public sealed class TopDownMapRenderer : IDisposable
     private readonly CharacterSpriteAtlas _enemyAtlas;
     private readonly LayeredCharacterRenderer _layeredCharacterRenderer;
     private readonly Texture2D _solidTexture;
+    private readonly Texture2D _shadowTexture;
 
     private ArchWorld? _activeWorld;
     private float _elapsedTotalSeconds;
+    private Color _atmosphereTint = GothicPalette.MoonlightTint;
 
     public TopDownMapRenderer(
         GraphicsDevice graphicsDevice,
@@ -58,6 +63,7 @@ public sealed class TopDownMapRenderer : IDisposable
         _enemyAtlas = CharacterSpriteAtlas.CreateProcedural(graphicsDevice, isEnemy: true);
         _solidTexture = new Texture2D(graphicsDevice, 1, 1);
         _solidTexture.SetData([Color.White]);
+        _shadowTexture = CreateShadowTexture(graphicsDevice);
 
         _collectObstacle = CollectObstacle;
         _collectActor = CollectActor;
@@ -86,6 +92,11 @@ public sealed class TopDownMapRenderer : IDisposable
         _elapsedTotalSeconds = totalSeconds;
         _activeWorld = world;
         _renderQueue.Clear();
+
+        _atmosphereTint = MoonCycleSystem.TryGetActivePhase(world, out var moonPhase) &&
+                          moonPhase == MoonPhase.BloodMoon
+            ? GothicPalette.BloodMoonTint
+            : GothicPalette.MoonlightTint;
 
         try
         {
@@ -130,10 +141,66 @@ public sealed class TopDownMapRenderer : IDisposable
 
     public void Dispose()
     {
+        _shadowTexture.Dispose();
         _solidTexture.Dispose();
         _enemyAtlas.Dispose();
         _playerAtlas.Dispose();
         _spriteBatch.Dispose();
+    }
+
+    private static Texture2D CreateShadowTexture(GraphicsDevice graphicsDevice)
+    {
+        var pixels = new Color[ShadowWidth * ShadowHeight];
+        var centerX = (ShadowWidth - 1) * 0.5f;
+        var centerY = (ShadowHeight - 1) * 0.5f;
+        for (var y = 0; y < ShadowHeight; y++)
+        {
+            for (var x = 0; x < ShadowWidth; x++)
+            {
+                var dx = (x - centerX) / centerX;
+                var dy = (y - centerY) / centerY;
+                var distance = dx * dx + dy * dy;
+                if (distance > 1f)
+                {
+                    continue;
+                }
+
+                var alpha = (byte)Math.Clamp(0x73 * (1f - distance * 0.65f), 0f, 255f);
+                pixels[y * ShadowWidth + x] = new Color(
+                    GothicPalette.ContactShadow.R,
+                    GothicPalette.ContactShadow.G,
+                    GothicPalette.ContactShadow.B,
+                    alpha);
+            }
+        }
+
+        var texture = new Texture2D(graphicsDevice, ShadowWidth, ShadowHeight);
+        texture.SetData(pixels);
+        return texture;
+    }
+
+    private void DrawContactShadow(Vector2 groundAnchor)
+    {
+        _spriteBatch.Draw(
+            _shadowTexture,
+            new Rectangle(
+                (int)MathF.Round(groundAnchor.X) - ShadowWidth / 2,
+                (int)MathF.Round(groundAnchor.Y) - ShadowHeight / 2 - 1,
+                ShadowWidth,
+                ShadowHeight),
+            Color.White);
+    }
+
+    private void DrawContactShadow(int centerX, int bottomY)
+    {
+        _spriteBatch.Draw(
+            _shadowTexture,
+            new Rectangle(
+                centerX - ShadowWidth / 2,
+                bottomY - ShadowHeight / 2,
+                ShadowWidth,
+                ShadowHeight),
+            Color.White);
     }
 
     private void CollectObstacle(Entity entity)
@@ -272,7 +339,7 @@ public sealed class TopDownMapRenderer : IDisposable
                         _environmentAtlas.Texture,
                         new Rectangle((int)screenPosition.X, (int)screenPosition.Y, TilePixels, TilePixels),
                         source,
-                        Color.White);
+                        _atmosphereTint);
                 }
             }
             return;
@@ -291,7 +358,7 @@ public sealed class TopDownMapRenderer : IDisposable
                     _environmentAtlas.Texture,
                     new Rectangle((int)screenPosition.X, (int)screenPosition.Y, TilePixels, TilePixels),
                     source,
-                    Color.White);
+                    _atmosphereTint);
             }
         }
     }
@@ -299,6 +366,7 @@ public sealed class TopDownMapRenderer : IDisposable
     private void DrawPickup(RenderProxy pickup)
     {
         var center = TopDownMath.WorldToScreen(pickup.Position, TileSize) + TileSize * 0.5f;
+        DrawContactShadow(new Vector2(center.X, center.Y));
 
         if (pickup.HasSprite && pickup.SpriteTexture is not null)
         {
@@ -306,7 +374,7 @@ public sealed class TopDownMapRenderer : IDisposable
                 pickup.SpriteTexture,
                 center,
                 pickup.SpriteSource,
-                Color.White,
+                _atmosphereTint,
                 0f,
                 new Vector2(pickup.SpriteSource.Width * 0.5f, pickup.SpriteSource.Height - 1f),
                 ActorSpriteScale,
@@ -316,9 +384,15 @@ public sealed class TopDownMapRenderer : IDisposable
         }
 
         var bounds = new Rectangle((int)MathF.Round(center.X - 6f), (int)MathF.Round(center.Y - 10f), 12, 16);
-        _spriteBatch.Draw(_solidTexture, bounds, new Color(110, 30, 38));
-        _spriteBatch.Draw(_solidTexture, new Rectangle(bounds.X + 2, bounds.Y + 2, 8, 10), new Color(180, 60, 72));
-        _spriteBatch.Draw(_solidTexture, new Rectangle(bounds.X + 4, bounds.Y + 4, 4, 3), new Color(220, 180, 190));
+        _spriteBatch.Draw(_solidTexture, bounds, Multiply(new Color(110, 30, 38), _atmosphereTint));
+        _spriteBatch.Draw(
+            _solidTexture,
+            new Rectangle(bounds.X + 2, bounds.Y + 2, 8, 10),
+            Multiply(new Color(180, 60, 72), _atmosphereTint));
+        _spriteBatch.Draw(
+            _solidTexture,
+            new Rectangle(bounds.X + 4, bounds.Y + 4, 4, 3),
+            Multiply(new Color(220, 180, 190), _atmosphereTint));
     }
 
     private void DrawObstacle(NumericsVector2 worldPosition, NumericsVector2 halfExtents)
@@ -329,24 +403,35 @@ public sealed class TopDownMapRenderer : IDisposable
         var left = (int)MathF.Round(center.X - width * 0.5f);
         var top = (int)MathF.Round(center.Y - height * 0.5f);
 
-        _spriteBatch.Draw(_solidTexture, new Rectangle(left, top, width, height), new Color(36, 33, 44));
-        _spriteBatch.Draw(_solidTexture, new Rectangle(left + 2, top + 2, Math.Max(1, width - 4), Math.Max(1, height - 6)), new Color(64, 60, 74));
-        _spriteBatch.Draw(_solidTexture, new Rectangle(left + 4, top + 4, Math.Max(1, width - 8), Math.Max(1, height / 3)), new Color(86, 81, 98));
+        DrawContactShadow((int)MathF.Round(center.X), top + height);
+        _spriteBatch.Draw(
+            _solidTexture,
+            new Rectangle(left, top, width, height),
+            Multiply(new Color(36, 33, 44), _atmosphereTint));
+        _spriteBatch.Draw(
+            _solidTexture,
+            new Rectangle(left + 2, top + 2, Math.Max(1, width - 4), Math.Max(1, height - 6)),
+            Multiply(new Color(64, 60, 74), _atmosphereTint));
+        _spriteBatch.Draw(
+            _solidTexture,
+            new Rectangle(left + 4, top + 4, Math.Max(1, width - 8), Math.Max(1, height / 3)),
+            Multiply(new Color(86, 81, 98), _atmosphereTint));
     }
 
     private void DrawActor(RenderProxy actor)
     {
         var groundAnchor = GetGroundAnchor(actor.Position);
+        DrawContactShadow(groundAnchor);
 
-        var tint = Color.White;
+        var tint = _atmosphereTint;
         if (actor.IsDashing)
         {
-            tint = new Color(170, 220, 255);
+            tint = Multiply(new Color(170, 220, 255), _atmosphereTint);
         }
         else if (actor.IsStaggered)
         {
             var pulse = 0.65f + 0.35f * MathF.Sin(_elapsedTotalSeconds * 14f);
-            tint = new Color(255, (byte)(120 * pulse), (byte)(120 * pulse));
+            tint = Multiply(new Color(255, (byte)(120 * pulse), (byte)(120 * pulse)), _atmosphereTint);
         }
 
         if (actor.HasSprite && actor.SpriteTexture is not null)
@@ -385,7 +470,7 @@ public sealed class TopDownMapRenderer : IDisposable
                 tint,
                 0f,
                 new Vector2(CharacterSpriteAtlas.FrameWidth * 0.5f, CharacterSpriteAtlas.FrameHeight - 1f),
-                ActorSpriteScale,
+                FallbackSpriteScale,
                 SpriteEffects.None,
                 0f);
         }
@@ -459,6 +544,15 @@ public sealed class TopDownMapRenderer : IDisposable
     {
         var position = TopDownMath.WorldToScreen(worldPosition, TileSize) + TileSize * 0.5f;
         return new Vector2(MathF.Round(position.X), MathF.Round(position.Y));
+    }
+
+    private static Color Multiply(Color color, Color tint)
+    {
+        return new Color(
+            (byte)(color.R * tint.R / 255),
+            (byte)(color.G * tint.G / 255),
+            (byte)(color.B * tint.B / 255),
+            (byte)(color.A * tint.A / 255));
     }
 
     private static bool IsPathTile(int tileX, int tileY)

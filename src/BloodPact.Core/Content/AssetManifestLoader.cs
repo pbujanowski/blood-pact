@@ -4,10 +4,10 @@ namespace BloodPact.Core.Content;
 
 public static class AssetManifestLoader
 {
-    private static readonly (int Width, int Height)[] TileSizes = [(16, 16)];
-    private static readonly (int Width, int Height)[] PropSizes = [(16, 16), (16, 24)];
-    private static readonly (int Width, int Height)[] EnemySizes = [(16, 20), (16, 24)];
-    private static readonly (int Width, int Height)[] PickupSizes = [(16, 16)];
+    private static readonly (int Width, int Height)[] TileSizes = [(32, 32)];
+    private static readonly (int Width, int Height)[] PropSizes = [(32, 32), (32, 48)];
+    private static readonly (int Width, int Height)[] EnemySizes = [(32, 40), (32, 48)];
+    private static readonly (int Width, int Height)[] PickupSizes = [(32, 32)];
 
     public static AssetManifestDefinition Load(string path)
     {

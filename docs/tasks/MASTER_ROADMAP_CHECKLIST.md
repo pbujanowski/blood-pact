@@ -8,6 +8,7 @@
 - [ ] **TASK A4:** Core Audio Event Ring-Buffer & DSP Synthesizer (`docs/tasks/TASK_A4_AUDIO_SYNTHESIZER.md`)
 - [ ] **TASK A5:** Expanded Ashes of Vesper Data Pack (`docs/tasks/TASK_A5_PROLOGUE_DATA_PACK.md`)
 - [ ] **TASK A6:** Full Runtime Integration & Wiring (`docs/tasks/TASK_A6_FULL_INTEGRATION.md`)
+- [x] **TASK A8:** 32x32 HD Pixel-Art Resolution Upgrade, High-Contrast Gothic Palette & Detail Polish (`docs/tasks/TASK_A8_PALETTE_AND_HD_PIXEL_ART_UPGRADE.md`)
 
 ## Track W: World Expansion (3x2 Vesper Outskirts)
 - [ ] **TASK W1:** World Map Data Model & Loader (`docs/tasks/TASK_W1_WORLD_MAP_MODEL.md`)

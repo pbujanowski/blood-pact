@@ -5,28 +5,29 @@ using Microsoft.Xna.Framework.Graphics;
 namespace BloodPact.Client.Rendering;
 
 /// <summary>
-/// Generates the layered pixel-art sheets used by <see cref="LayeredCharacterRenderer"/>.
+/// Generates the layered 32x40 pixel-art sheets used by <see cref="LayeredCharacterRenderer"/>.
 /// Every pixel is stored as white/grey so the layers can be tinted with the
 /// player's configured skin, hair, eye and cloak colours at draw time.
 /// Male and female actors receive distinct silhouettes while keeping the same
-/// <c>#141018</c> dark outlines and 45-degree top-left lighting.
+/// inked outlines and 45-degree top-left moonlight rim.
 /// Layout: one row per facing direction, then idle frames followed by walk frames.
 /// </summary>
 public sealed class ProceduralCharacterTextures : IDisposable
 {
-    public const int FrameSize = 16;
+    public const int FrameWidth = 32;
+    public const int FrameHeight = 40;
     public const int DirectionCount = 8;
     public const int IdleFrameCount = 2;
     public const int WalkFrameCount = 4;
     public const int ColumnsPerDirection = IdleFrameCount + WalkFrameCount;
-    public const int SheetWidth = FrameSize * ColumnsPerDirection;
-    public const int SheetHeight = FrameSize * DirectionCount;
+    public const int SheetWidth = FrameWidth * ColumnsPerDirection;
+    public const int SheetHeight = FrameHeight * DirectionCount;
 
     private const byte Outline = 18;
-    private const byte Deep = 58;
-    private const byte Dark = 96;
-    private const byte Mid = 148;
-    private const byte Light = 200;
+    private const byte Deep = 54;
+    private const byte Dark = 90;
+    private const byte Mid = 140;
+    private const byte Light = 198;
     private const byte Bright = 255;
 
     private readonly Texture2D[] _bodySheets = new Texture2D[2];
@@ -89,7 +90,7 @@ public sealed class ProceduralCharacterTextures : IDisposable
             ? IdleFrameCount + Math.Clamp(animation.FrameIndex, 0, WalkFrameCount - 1)
             : Math.Clamp(animation.FrameIndex, 0, IdleFrameCount - 1);
 
-        return new Rectangle(column * FrameSize, row * FrameSize, FrameSize, FrameSize);
+        return new Rectangle(column * FrameWidth, row * FrameHeight, FrameWidth, FrameHeight);
     }
 
     public void Dispose()
@@ -154,8 +155,8 @@ public sealed class ProceduralCharacterTextures : IDisposable
                 var walking = column >= IdleFrameCount;
                 var frameIndex = walking ? column - IdleFrameCount : column;
                 var upperBob = GetUpperBob(walking, frameIndex);
-                var originX = column * FrameSize;
-                var originY = directionIndex * FrameSize;
+                var originX = column * FrameWidth;
+                var originY = directionIndex * FrameHeight;
 
                 switch (kind)
                 {
@@ -185,7 +186,7 @@ public sealed class ProceduralCharacterTextures : IDisposable
     {
         if (walking)
         {
-            return frameIndex is 1 or 3 ? -1 : 0;
+            return frameIndex is 1 or 3 ? -2 : 0;
         }
 
         // Two idle frames: the second one sinks by one pixel for a breathing bob.
@@ -202,8 +203,8 @@ public sealed class ProceduralCharacterTextures : IDisposable
         // Subtle female hip sway: lead with one hip on the passing frames.
         return frameIndex switch
         {
-            1 => 1,
-            3 => -1,
+            1 => 2,
+            3 => -2,
             _ => 0
         };
     }
@@ -220,59 +221,102 @@ public sealed class ProceduralCharacterTextures : IDisposable
     {
         var facingX = GetFacingX(direction);
         var profile = IsProfile(direction);
-        var headX = 5 + (profile ? facingX : 0);
-        var headY = 3 + upperBob;
-        var torsoY = 7 + upperBob;
+        var headX = 11 + (profile ? facingX * 2 : 0);
+        var headY = 4 + upperBob;
 
         if (gender == CharacterGender.Female)
         {
-            DrawFemaleBody(pixels, originX, originY, direction, walking, frameIndex, upperBob, headX, headY, torsoY);
+            DrawFemaleBody(pixels, originX, originY, direction, walking, frameIndex, upperBob, headX, headY);
             return;
         }
 
-        // Male silhouette: broad square shoulders and a straight waist/hip line.
-        FillRect(pixels, originX, originY, headX, headY, 6, 4, Bright);
-        FillRect(pixels, originX, originY, 7, headY + 4, 2, 1, Mid);
+        DrawMaleBody(pixels, originX, originY, direction, walking, frameIndex, headX, headY, facingX, profile);
+    }
 
-        FillRect(pixels, originX, originY, 3, torsoY, 10, 2, Dark);
-        FillRect(pixels, originX, originY, 3, torsoY, 10, 1, Mid);
-        FillRect(pixels, originX, originY, 2, torsoY + 1, 1, 4, Light);
-        FillRect(pixels, originX, originY, 13, torsoY + 1, 1, 4, Light);
-        FillRect(pixels, originX, originY, 4, torsoY + 2, 8, 4, Dark);
-        FillRect(pixels, originX, originY, 4, torsoY + 2, 8, 1, Mid);
-        FillRect(pixels, originX, originY, 6, torsoY + 2, 4, 1, Light);
+    private static void DrawMaleBody(
+        Color[] pixels,
+        int originX,
+        int originY,
+        Direction8 direction,
+        bool walking,
+        int frameIndex,
+        int headX,
+        int headY,
+        int facingX,
+        bool profile)
+    {
+        var backFacing = IsBackFacing(direction);
 
-        if (!IsBackFacing(direction))
+        // Head, jaw and chin shadow with a 45-degree top-left rim.
+        FillRect(pixels, originX, originY, headX, headY, 10, 8, Mid);
+        FillRect(pixels, originX, originY, headX, headY, 10, 2, Light);
+        FillRect(pixels, originX, originY, headX, headY, 3, 4, Light);
+        FillRect(pixels, originX, originY, headX + 7, headY + 2, 3, 5, Dark);
+        FillRect(pixels, originX, originY, headX + 2, headY + 6, 6, 2, Deep);
+        FillRect(pixels, originX, originY, headX + 3, headY + 8, 4, 1, Deep);
+        FillRect(pixels, originX, originY, headX + 1, headY + 1, 1, 2, Bright);
+
+        // Neck and high gothic collar.
+        FillRect(pixels, originX, originY, headX + 3, headY + 8, 4, 3, Dark);
+        FillRect(pixels, originX, originY, headX + 2, headY + 9, 7, 2, Mid);
+
+        var shoulderY = headY + 11;
+        var torsoY = shoulderY + 3;
+
+        // Broad muscular shoulders (18px) and a straight 12px torso.
+        FillRect(pixels, originX, originY, 7, shoulderY, 18, 3, Dark);
+        FillRect(pixels, originX, originY, 7, shoulderY, 12, 2, Mid);
+        FillRect(pixels, originX, originY, 8, shoulderY, 4, 1, Light);
+        FillRect(pixels, originX, originY, 10, torsoY, 12, 10, Dark);
+        FillRect(pixels, originX, originY, 10, torsoY, 9, 2, Mid);
+        FillRect(pixels, originX, originY, 10, torsoY, 3, 3, Light);
+
+        // Draped coat panels with shaded vertical folds.
+        FillRect(pixels, originX, originY, 8, torsoY + 4, 3, 10, Deep);
+        FillRect(pixels, originX, originY, 21, torsoY + 4, 3, 10, Deep);
+        FillRect(pixels, originX, originY, 9, torsoY + 6, 1, 7, Dark);
+        FillRect(pixels, originX, originY, 22, torsoY + 6, 1, 7, Dark);
+
+        // Arms, sleeve cuffs and gloves.
+        var leftArmY = shoulderY + 2 + (walking && frameIndex == 0 ? -1 : 0);
+        var rightArmY = shoulderY + 2 + (walking && frameIndex == 2 ? -1 : 0);
+        FillRect(pixels, originX, originY, 5, leftArmY, 4, 7, Dark);
+        FillRect(pixels, originX, originY, 5, leftArmY, 2, 4, Mid);
+        FillRect(pixels, originX, originY, 23, rightArmY, 4, 7, Dark);
+        FillRect(pixels, originX, originY, 24, rightArmY, 2, 4, Mid);
+        FillRect(pixels, originX, originY, 4, leftArmY + 7, 4, 2, Light);
+        FillRect(pixels, originX, originY, 24, rightArmY + 7, 4, 2, Light);
+
+        // Leather belt with a bright gold buckle.
+        var beltY = torsoY + 9;
+        FillRect(pixels, originX, originY, 10, beltY, 12, 2, Deep);
+        FillRect(pixels, originX, originY, 14, beltY, 4, 2, Bright);
+        FillRect(pixels, originX, originY, 15, beltY + 1, 2, 1, Light);
+
+        if (!backFacing)
         {
-            FillRect(pixels, originX, originY, 2, torsoY + 4, 1, 1, Bright);
-            FillRect(pixels, originX, originY, 13, torsoY + 4, 1, 1, Bright);
+            FillRect(pixels, originX, originY, 11, torsoY + 2, 1, 5, Light);
+            FillRect(pixels, originX, originY, 20, torsoY + 2, 1, 5, Deep);
         }
 
-        // Sturdy male stride with a wider stance.
-        var leftLegX = 5;
-        var rightLegX = 9;
-        var leftLegY = 13;
-        var rightLegY = 13;
-        if (walking)
-        {
-            if (frameIndex == 0)
-            {
-                leftLegY = 12;
-                rightLegY = 14;
-                leftLegX += facingX;
-            }
-            else if (frameIndex == 2)
-            {
-                leftLegY = 14;
-                rightLegY = 12;
-                rightLegX += facingX;
-            }
-        }
+        // Sturdy boots with a wider stance.
+        var stride = walking ? (frameIndex == 0 ? 2 : frameIndex == 2 ? -2 : 0) : 0;
+        var leftLegX = 10 - (stride > 0 ? facingX : 0);
+        var rightLegX = 17 + (stride < 0 ? facingX : 0);
+        FillRect(pixels, originX, originY, leftLegX, beltY + 2, 5, 6, Deep);
+        FillRect(pixels, originX, originY, rightLegX, beltY + 2, 5, 6, Deep);
+        FillRect(pixels, originX, originY, leftLegX, beltY + 2, 2, 4, Dark);
+        FillRect(pixels, originX, originY, rightLegX + 3, beltY + 2, 2, 4, Dark);
+        FillRect(pixels, originX, originY, leftLegX - 1, beltY + 8, 7, 3, Outline);
+        FillRect(pixels, originX, originY, rightLegX - 1, beltY + 8, 7, 3, Outline);
+        FillRect(pixels, originX, originY, leftLegX, beltY + 8, 4, 1, Mid);
+        FillRect(pixels, originX, originY, rightLegX + 1, beltY + 8, 4, 1, Mid);
 
-        FillRect(pixels, originX, originY, leftLegX, leftLegY, 2, 3, Deep);
-        FillRect(pixels, originX, originY, rightLegX, rightLegY, 2, 3, Deep);
-        FillRect(pixels, originX, originY, leftLegX, leftLegY + 2, 2, 1, Outline);
-        FillRect(pixels, originX, originY, rightLegX, rightLegY + 2, 2, 1, Outline);
+        if (!profile && !backFacing)
+        {
+            FillRect(pixels, originX, originY, headX + 3, headY + 5, 1, 2, Deep);
+            FillRect(pixels, originX, originY, headX + 6, headY + 5, 1, 2, Deep);
+        }
     }
 
     private static void DrawFemaleBody(
@@ -284,50 +328,81 @@ public sealed class ProceduralCharacterTextures : IDisposable
         int frameIndex,
         int upperBob,
         int headX,
-        int headY,
-        int torsoY)
+        int headY)
     {
         var sway = GetHipSway(walking, frameIndex);
         var facingX = GetFacingX(direction);
-        var shouldersX = 5 + sway;
-        var waistX = 6 + sway;
-        var hipsX = 4 + sway;
+        var profile = IsProfile(direction);
+        var backFacing = IsBackFacing(direction);
         headX += sway;
 
-        FillRect(pixels, originX, originY, headX, headY, 6, 4, Bright);
-        FillRect(pixels, originX, originY, headX + 2, headY + 4, 2, 1, Mid);
+        // Head with a softer jaw and chin shadow.
+        FillRect(pixels, originX, originY, headX, headY, 9, 8, Mid);
+        FillRect(pixels, originX, originY, headX, headY, 9, 2, Light);
+        FillRect(pixels, originX, originY, headX, headY, 3, 4, Light);
+        FillRect(pixels, originX, originY, headX + 6, headY + 2, 3, 5, Dark);
+        FillRect(pixels, originX, originY, headX + 2, headY + 6, 5, 2, Deep);
+        FillRect(pixels, originX, originY, headX + 3, headY + 8, 3, 1, Deep);
+        FillRect(pixels, originX, originY, headX + 1, headY + 1, 1, 2, Bright);
 
-        // Narrower upper torso (6px) with a fitted gothic neckline.
-        FillRect(pixels, originX, originY, shouldersX, torsoY, 6, 2, Dark);
-        FillRect(pixels, originX, originY, shouldersX, torsoY, 6, 1, Mid);
-        FillRect(pixels, originX, originY, shouldersX + 2, torsoY, 3, 1, Light);
-        FillRect(pixels, originX, originY, shouldersX - 1, torsoY + 1, 1, 3, Light);
-        FillRect(pixels, originX, originY, shouldersX + 6, torsoY + 1, 1, 3, Light);
+        // Slender neck and fitted high collar.
+        FillRect(pixels, originX, originY, headX + 3, headY + 8, 3, 2, Dark);
+        FillRect(pixels, originX, originY, headX + 1, headY + 9, 7, 2, Mid);
+        FillRect(pixels, originX, originY, headX, headY + 9, 2, 2, Light);
 
-        // Pinched waist (4px midsection) then a flared skirt/coat hem.
-        FillRect(pixels, originX, originY, waistX, torsoY + 2, 4, 2, Dark);
-        FillRect(pixels, originX, originY, waistX, torsoY + 2, 4, 1, Mid);
-        FillRect(pixels, originX, originY, hipsX, torsoY + 4, 8, 3, Dark);
-        FillRect(pixels, originX, originY, hipsX + 1, torsoY + 4, 6, 1, Mid);
-        FillRect(pixels, originX, originY, hipsX, torsoY + 6, 8, 1, Deep);
+        var shoulderY = headY + 11;
+        var waistY = shoulderY + 4;
+        var hipsY = waistY + 5;
 
-        // Small hips/feet peeking below the hem, following the sway.
-        var leftLegX = 6 + sway;
-        var rightLegX = 9 + sway;
-        if (walking)
+        // Narrower shoulders (13px), pinched waist (8px), flared skirt (15px).
+        FillRect(pixels, originX, originY, 9, shoulderY, 13, 3, Dark);
+        FillRect(pixels, originX, originY, 9, shoulderY, 10, 2, Mid);
+        FillRect(pixels, originX, originY, 10, shoulderY, 4, 1, Light);
+        FillRect(pixels, originX, originY, 11, shoulderY + 3, 8, 3, Dark);
+        FillRect(pixels, originX, originY, 11, shoulderY + 3, 6, 1, Mid);
+        FillRect(pixels, originX, originY, 12, waistY + 1, 8, 4, Dark);
+        FillRect(pixels, originX, originY, 12, waistY + 1, 6, 1, Mid);
+
+        // Flared gothic skirt/coat with a ragged hem and shaded folds.
+        var hipsX = 8 + sway;
+        FillRect(pixels, originX, originY, hipsX, hipsY, 15, 8, Dark);
+        FillRect(pixels, originX, originY, hipsX + 1, hipsY, 13, 2, Mid);
+        FillRect(pixels, originX, originY, hipsX, hipsY, 3, 5, Deep);
+        FillRect(pixels, originX, originY, hipsX + 12, hipsY, 3, 5, Deep);
+        FillRect(pixels, originX, originY, hipsX + 4, hipsY + 2, 1, 5, Deep);
+        FillRect(pixels, originX, originY, hipsX + 9, hipsY + 2, 1, 5, Deep);
+        FillRect(pixels, originX, originY, hipsX + 2, hipsY + 8, 4, 1, Deep);
+        FillRect(pixels, originX, originY, hipsX + 9, hipsY + 8, 4, 1, Deep);
+
+        // Fitted sleeves with cuffs.
+        var leftArmY = shoulderY + 2 + (walking && frameIndex == 0 ? -1 : 0);
+        var rightArmY = shoulderY + 2 + (walking && frameIndex == 2 ? -1 : 0);
+        FillRect(pixels, originX, originY, 7, leftArmY, 3, 6, Dark);
+        FillRect(pixels, originX, originY, 7, leftArmY, 2, 3, Mid);
+        FillRect(pixels, originX, originY, 21, rightArmY, 3, 6, Dark);
+        FillRect(pixels, originX, originY, 22, rightArmY, 2, 3, Mid);
+        FillRect(pixels, originX, originY, 6, leftArmY + 6, 4, 2, Light);
+        FillRect(pixels, originX, originY, 21, rightArmY + 6, 4, 2, Light);
+
+        // Belt with a gold buckle.
+        FillRect(pixels, originX, originY, 11, waistY + 3, 9, 2, Deep);
+        FillRect(pixels, originX, originY, 14, waistY + 3, 4, 2, Bright);
+        FillRect(pixels, originX, originY, 15, waistY + 4, 2, 1, Light);
+
+        if (!backFacing)
         {
-            if (frameIndex == 0)
-            {
-                leftLegX += facingX;
-            }
-            else if (frameIndex == 2)
-            {
-                rightLegX += facingX;
-            }
+            FillRect(pixels, originX, originY, 12, shoulderY + 3, 1, 4, Light);
+            FillRect(pixels, originX, originY, 18, shoulderY + 3, 1, 4, Deep);
         }
 
-        FillRect(pixels, originX, originY, leftLegX, 15, 1, 1, Deep);
-        FillRect(pixels, originX, originY, rightLegX, 15, 1, 1, Deep);
+        // Boots peeking below the hem, following the sway and stride.
+        var stride = walking ? (frameIndex == 0 ? facingX : frameIndex == 2 ? -facingX : 0) : 0;
+        var leftBootX = 12 + sway + (profile ? stride : 0);
+        var rightBootX = 16 + sway + (profile ? -stride : 0);
+        FillRect(pixels, originX, originY, leftBootX, hipsY + 8, 3, 3, Deep);
+        FillRect(pixels, originX, originY, rightBootX, hipsY + 8, 3, 3, Deep);
+        FillRect(pixels, originX, originY, leftBootX, hipsY + 10, 3, 1, Outline);
+        FillRect(pixels, originX, originY, rightBootX, hipsY + 10, 3, 1, Outline);
     }
 
     private static void DrawEyes(
@@ -345,19 +420,28 @@ public sealed class ProceduralCharacterTextures : IDisposable
 
         var facingX = GetFacingX(direction);
         var profile = IsProfile(direction);
-        var eyeY = 5 + upperBob;
-        var eyeHeight = gender == CharacterGender.Female ? 1 : 2;
+        var female = gender == CharacterGender.Female;
+        var headX = 11 + (profile ? facingX * 2 : 0) + (female ? -1 : 0);
+        var headY = 4 + upperBob;
+        var eyeY = headY + 5;
 
         if (profile)
         {
-            var eyeX = facingX > 0 ? 9 : 6;
-            FillRect(pixels, originX, originY, eyeX, eyeY, 1, eyeHeight, Bright);
+            var eyeX = facingX > 0 ? headX + 6 : headX + 1;
+            FillRect(pixels, originX, originY, eyeX, eyeY, 2, 2, Bright);
+            FillRect(pixels, originX, originY, eyeX, eyeY - 1, 3, 1, Mid);
             return;
         }
 
-        var shift = facingX;
-        FillRect(pixels, originX, originY, 6 + shift, eyeY, 1, eyeHeight, Bright);
-        FillRect(pixels, originX, originY, 9 + shift, eyeY, 1, eyeHeight, Bright);
+        var shift = facingX * 1;
+        var eyeWidth = female ? 2 : 2;
+        // Brow line above each 2x2 expressive eye.
+        FillRect(pixels, originX, originY, headX + 2 + shift, eyeY - 1, 3, 1, Dark);
+        FillRect(pixels, originX, originY, headX + 6 + shift, eyeY - 1, 3, 1, Dark);
+        FillRect(pixels, originX, originY, headX + 2 + shift, eyeY, eyeWidth, 2, Bright);
+        FillRect(pixels, originX, originY, headX + 6 + shift, eyeY, eyeWidth, 2, Bright);
+        FillRect(pixels, originX, originY, headX + 3 + shift, eyeY, 1, 1, Light);
+        FillRect(pixels, originX, originY, headX + 7 + shift, eyeY, 1, 1, Light);
     }
 
     private static void DrawHair(
@@ -377,52 +461,72 @@ public sealed class ProceduralCharacterTextures : IDisposable
         var female = gender == CharacterGender.Female;
         var facingX = GetFacingX(direction);
         var profile = IsProfile(direction);
-        var headX = 5 + (profile ? facingX : 0);
-        var headY = 3 + upperBob;
+        var headX = 11 + (profile ? facingX * 2 : 0) + (female ? -1 : 0);
+        var headY = 4 + upperBob;
 
         if (string.Equals(styleKey, "hair_hood", StringComparison.OrdinalIgnoreCase))
         {
-            // A heavy hood with a pointed crown and a shadowed brow.
-            FillRect(pixels, originX, originY, headX - 2, headY - 2, 10, 3, Light);
-            FillRect(pixels, originX, originY, headX - 2, headY - 1, 2, female ? 7 : 6, Mid);
-            FillRect(pixels, originX, originY, headX + 6, headY - 1, 2, female ? 7 : 6, Mid);
-            FillRect(pixels, originX, originY, headX + 2, headY - 3, 2, 1, Bright);
+            // Heavy hood with a pointed crown, multi-strand folds and a shadowed brow.
+            FillRect(pixels, originX, originY, headX - 4, headY - 2, 17, 5, Light);
+            FillRect(pixels, originX, originY, headX - 3, headY + 3, 3, female ? 15 : 12, Mid);
+            FillRect(pixels, originX, originY, headX + 9, headY + 3, 3, female ? 15 : 12, Mid);
+            FillRect(pixels, originX, originY, headX + 4, headY - 4, 3, 2, Bright);
+            FillRect(pixels, originX, originY, headX - 4, headY - 2, 4, 2, Bright);
+            FillRect(pixels, originX, originY, headX - 3, headY + 5, 1, female ? 11 : 8, Dark);
+            FillRect(pixels, originX, originY, headX + 11, headY + 5, 1, female ? 11 : 8, Deep);
 
             if (IsBackFacing(direction))
             {
-                FillRect(pixels, originX, originY, headX - 1, headY + 1, 8, female ? 7 : 5, Mid);
-                FillRect(pixels, originX, originY, headX, headY + 3, 6, female ? 4 : 3, Dark);
+                FillRect(pixels, originX, originY, headX - 3, headY + 1, 15, female ? 16 : 13, Mid);
+                FillRect(pixels, originX, originY, headX - 1, headY + 4, 11, female ? 11 : 8, Dark);
+                FillRect(pixels, originX, originY, headX + 1, headY + 6, 2, 6, Light);
             }
             else
             {
-                FillRect(pixels, originX, originY, headX, headY + 2, 6, 1, Deep);
+                FillRect(pixels, originX, originY, headX - 1, headY + 6, 11, 2, Deep);
+                FillRect(pixels, originX, originY, headX + 1, headY + 6, 2, 1, Mid);
             }
 
             return;
         }
 
-        // Default to long hair for unknown keys. Male locks frame a sharper jaw;
-        // female locks fall further down the back and sides.
-        FillRect(pixels, originX, originY, headX - 1, headY - 1, 8, 2, Bright);
-        FillRect(pixels, originX, originY, headX - 1, headY + 1, 1, female ? 6 : 4, Mid);
-        FillRect(pixels, originX, originY, headX + 6, headY + 1, 1, female ? 6 : 4, Mid);
+        // Default to long hair for unknown keys.
+        // Multi-strand crown with a 45-degree top-left specular highlight.
+        FillRect(pixels, originX, originY, headX - 2, headY - 2, 14, 4, Mid);
+        FillRect(pixels, originX, originY, headX - 2, headY - 2, 9, 2, Light);
+        FillRect(pixels, originX, originY, headX - 1, headY - 1, 4, 1, Bright);
+        FillRect(pixels, originX, originY, headX + 8, headY - 1, 2, 3, Deep);
+        FillRect(pixels, originX, originY, headX - 3, headY + 2, 2, female ? 18 : 13, Mid);
+        FillRect(pixels, originX, originY, headX + 11, headY + 2, 2, female ? 18 : 13, Dark);
+        FillRect(pixels, originX, originY, headX - 2, headY + 3, 1, female ? 15 : 10, Light);
+        FillRect(pixels, originX, originY, headX + 11, headY + 3, 1, female ? 15 : 10, Deep);
 
         if (IsBackFacing(direction))
         {
-            FillRect(pixels, originX, originY, headX, headY + 1, 6, female ? 6 : 5, Bright);
-            FillRect(pixels, originX, originY, headX - 1, headY + (female ? 6 : 5), 8, female ? 7 : 6, Light);
-            FillRect(pixels, originX, originY, headX, headY + (female ? 8 : 7), 6, female ? 5 : 4, Mid);
+            FillRect(pixels, originX, originY, headX - 1, headY, 12, female ? 19 : 14, Bright);
+            FillRect(pixels, originX, originY, headX, headY + 2, 10, female ? 16 : 11, Light);
+            FillRect(pixels, originX, originY, headX + 2, headY + 5, 2, female ? 13 : 9, Mid);
+            FillRect(pixels, originX, originY, headX + 7, headY + 6, 2, female ? 11 : 7, Dark);
+            FillRect(pixels, originX, originY, headX + 1, headY + 9, 1, female ? 8 : 5, Deep);
         }
         else
         {
-            FillRect(pixels, originX, originY, headX - 1, headY + 5, 1, female ? 6 : 5, Light);
-            FillRect(pixels, originX, originY, headX + 6, headY + 5, 1, female ? 6 : 5, Light);
-            FillRect(pixels, originX, originY, headX + 1, headY + 2, 4, 1, Mid);
+            FillRect(pixels, originX, originY, headX + 1, headY + 2, 6, 2, Mid);
+            FillRect(pixels, originX, originY, headX + 2, headY + 2, 2, 1, Bright);
+            FillRect(pixels, originX, originY, headX + 1, headY + 4, 1, 2, Dark);
+            FillRect(pixels, originX, originY, headX + 6, headY + 4, 1, 2, Dark);
 
             if (female)
             {
-                FillRect(pixels, originX, originY, headX + 1, headY + 5, 1, 2, Mid);
-                FillRect(pixels, originX, originY, headX + 4, headY + 5, 1, 2, Mid);
+                FillRect(pixels, originX, originY, headX - 2, headY + 6, 2, 7, Light);
+                FillRect(pixels, originX, originY, headX + 10, headY + 6, 2, 6, Dark);
+                FillRect(pixels, originX, originY, headX + 2, headY + 7, 1, 9, Dark);
+                FillRect(pixels, originX, originY, headX + 6, headY + 7, 1, 7, Deep);
+            }
+            else
+            {
+                FillRect(pixels, originX, originY, headX - 2, headY + 6, 1, 4, Light);
+                FillRect(pixels, originX, originY, headX + 11, headY + 6, 1, 3, Dark);
             }
         }
     }
@@ -436,7 +540,7 @@ public sealed class ProceduralCharacterTextures : IDisposable
         string? styleKey,
         CharacterGender gender)
     {
-        var shoulderY = 7 + upperBob;
+        var shoulderY = 15 + upperBob;
         var backFacing = IsBackFacing(direction);
         var female = gender == CharacterGender.Female;
 
@@ -444,32 +548,35 @@ public sealed class ProceduralCharacterTextures : IDisposable
         {
             if (female)
             {
-                // Fitted bodice neckline with a flared noble hem.
-                FillRect(pixels, originX, originY, 5, shoulderY - 1, 6, 2, Bright);
-                FillRect(pixels, originX, originY, 4, shoulderY + 1, 8, 2, Light);
-                FillRect(pixels, originX, originY, 4, shoulderY + 3, 8, 2, Mid);
-                FillRect(pixels, originX, originY, 3, shoulderY + 5, 10, 1, Light);
-                FillRect(pixels, originX, originY, 3, shoulderY + 6, 10, 1, Deep);
-                FillRect(pixels, originX, originY, 6, shoulderY + 2, 1, 3, Dark);
-                FillRect(pixels, originX, originY, 9, shoulderY + 2, 1, 3, Dark);
+                // High collar, fitted bodice neckline and a flared noble hem.
+                FillRect(pixels, originX, originY, 10, shoulderY - 2, 11, 3, Bright);
+                FillRect(pixels, originX, originY, 9, shoulderY + 1, 13, 3, Light);
+                FillRect(pixels, originX, originY, 9, shoulderY + 4, 11, 3, Mid);
+                FillRect(pixels, originX, originY, 8, shoulderY + 7, 15, 2, Light);
+                FillRect(pixels, originX, originY, 8, shoulderY + 9, 15, 1, Deep);
+                FillRect(pixels, originX, originY, 12, shoulderY + 4, 1, 5, Dark);
+                FillRect(pixels, originX, originY, 18, shoulderY + 4, 1, 5, Dark);
+                FillRect(pixels, originX, originY, 7, shoulderY + 3, 1, 5, Deep);
+                FillRect(pixels, originX, originY, 23, shoulderY + 3, 1, 5, Deep);
             }
             else
             {
-                // High collar, smooth hem and restrained vertical folds.
-                FillRect(pixels, originX, originY, 4, shoulderY - 1, 8, 2, Bright);
-                FillRect(pixels, originX, originY, 3, shoulderY + 1, 10, 2, Light);
-                FillRect(pixels, originX, originY, 4, shoulderY + 2, 8, 4, Mid);
-                FillRect(pixels, originX, originY, 4, shoulderY + 2, 1, 4, Dark);
-                FillRect(pixels, originX, originY, 11, shoulderY + 2, 1, 4, Dark);
-                FillRect(pixels, originX, originY, 6, shoulderY + 3, 1, 3, Dark);
-                FillRect(pixels, originX, originY, 9, shoulderY + 3, 1, 3, Dark);
-                FillRect(pixels, originX, originY, 4, shoulderY + 5, 8, 1, Deep);
+                // High gothic collar, smooth hem and restrained vertical folds.
+                FillRect(pixels, originX, originY, 8, shoulderY - 2, 16, 3, Bright);
+                FillRect(pixels, originX, originY, 7, shoulderY + 1, 18, 3, Light);
+                FillRect(pixels, originX, originY, 8, shoulderY + 3, 16, 8, Mid);
+                FillRect(pixels, originX, originY, 8, shoulderY + 3, 2, 8, Dark);
+                FillRect(pixels, originX, originY, 22, shoulderY + 3, 2, 8, Dark);
+                FillRect(pixels, originX, originY, 12, shoulderY + 5, 1, 6, Deep);
+                FillRect(pixels, originX, originY, 18, shoulderY + 5, 1, 6, Deep);
+                FillRect(pixels, originX, originY, 8, shoulderY + 11, 16, 1, Deep);
             }
 
             if (backFacing)
             {
-                FillRect(pixels, originX, originY, female ? 5 : 4, shoulderY + 1, female ? 8 : 8, female ? 5 : 5, Light);
-                FillRect(pixels, originX, originY, 5, shoulderY + 2, female ? 6 : 6, female ? 3 : 3, Mid);
+                FillRect(pixels, originX, originY, 9, shoulderY + 1, 14, 9, Light);
+                FillRect(pixels, originX, originY, 11, shoulderY + 3, 10, 5, Mid);
+                FillRect(pixels, originX, originY, 13, shoulderY + 4, 1, 4, Dark);
             }
 
             return;
@@ -480,88 +587,91 @@ public sealed class ProceduralCharacterTextures : IDisposable
             if (female)
             {
                 // Draped mantle that narrows at the shoulders and points at the hem.
-                FillRect(pixels, originX, originY, 3, shoulderY, 10, 2, Bright);
-                FillRect(pixels, originX, originY, 4, shoulderY + 2, 8, 2, Light);
-                FillRect(pixels, originX, originY, 5, shoulderY + 4, 6, 1, Mid);
-                FillRect(pixels, originX, originY, 3, shoulderY, 1, 4, Mid);
-                FillRect(pixels, originX, originY, 12, shoulderY, 1, 4, Mid);
-                FillRect(pixels, originX, originY, 5, shoulderY + 3, 2, 1, Dark);
-                FillRect(pixels, originX, originY, 9, shoulderY + 3, 2, 1, Dark);
+                FillRect(pixels, originX, originY, 7, shoulderY, 18, 3, Bright);
+                FillRect(pixels, originX, originY, 8, shoulderY + 3, 16, 3, Light);
+                FillRect(pixels, originX, originY, 10, shoulderY + 6, 12, 2, Mid);
+                FillRect(pixels, originX, originY, 7, shoulderY, 2, 6, Mid);
+                FillRect(pixels, originX, originY, 23, shoulderY, 2, 6, Mid);
+                FillRect(pixels, originX, originY, 10, shoulderY + 4, 4, 2, Dark);
+                FillRect(pixels, originX, originY, 18, shoulderY + 4, 4, 2, Dark);
                 return;
             }
 
-            // A wide shoulder mantle that stops above the waist.
-            FillRect(pixels, originX, originY, 2, shoulderY, 12, 2, Bright);
-            FillRect(pixels, originX, originY, 3, shoulderY + 2, 10, 2, Light);
-            FillRect(pixels, originX, originY, 4, shoulderY + 4, 8, 1, Mid);
-            FillRect(pixels, originX, originY, 2, shoulderY, 1, 4, Mid);
-            FillRect(pixels, originX, originY, 13, shoulderY, 1, 4, Mid);
-            FillRect(pixels, originX, originY, 5, shoulderY + 3, 2, 1, Dark);
-            FillRect(pixels, originX, originY, 9, shoulderY + 3, 2, 1, Dark);
+            // A wide shoulder mantle with a pointed center and trimmed edges.
+            FillRect(pixels, originX, originY, 5, shoulderY, 22, 3, Bright);
+            FillRect(pixels, originX, originY, 6, shoulderY + 3, 20, 3, Light);
+            FillRect(pixels, originX, originY, 8, shoulderY + 6, 16, 2, Mid);
+            FillRect(pixels, originX, originY, 5, shoulderY, 2, 5, Mid);
+            FillRect(pixels, originX, originY, 25, shoulderY, 2, 5, Mid);
+            FillRect(pixels, originX, originY, 10, shoulderY + 4, 4, 2, Dark);
+            FillRect(pixels, originX, originY, 18, shoulderY + 4, 4, 2, Dark);
             return;
         }
 
         if (female)
         {
-            // Tattered cloak with a pinched shoulder line and flared, ragged hem.
-            FillRect(pixels, originX, originY, 4, shoulderY, 8, 2, Light);
-            FillRect(pixels, originX, originY, 4, shoulderY + 2, 6, 3, Mid);
-            FillRect(pixels, originX, originY, 3, shoulderY + 5, 10, 2, Mid);
-            FillRect(pixels, originX, originY, 3, shoulderY + 6, 2, 1, Dark);
-            FillRect(pixels, originX, originY, 7, shoulderY + 6, 2, 1, Dark);
-            FillRect(pixels, originX, originY, 11, shoulderY + 6, 2, 1, Dark);
+            // Tattered cloak with a pinched shoulder line and a ragged hem.
+            FillRect(pixels, originX, originY, 8, shoulderY, 16, 3, Light);
+            FillRect(pixels, originX, originY, 9, shoulderY + 3, 14, 6, Mid);
+            FillRect(pixels, originX, originY, 7, shoulderY + 9, 18, 3, Mid);
+            FillRect(pixels, originX, originY, 7, shoulderY + 11, 4, 1, Dark);
+            FillRect(pixels, originX, originY, 14, shoulderY + 11, 5, 1, Dark);
+            FillRect(pixels, originX, originY, 21, shoulderY + 11, 4, 1, Dark);
+            FillRect(pixels, originX, originY, 11, shoulderY + 4, 2, 4, Deep);
+            FillRect(pixels, originX, originY, 18, shoulderY + 5, 2, 3, Deep);
 
             if (backFacing)
             {
-                FillRect(pixels, originX, originY, 4, shoulderY + 2, 8, 5, Light);
-                FillRect(pixels, originX, originY, 5, shoulderY + 3, 6, 3, Mid);
+                FillRect(pixels, originX, originY, 9, shoulderY + 3, 14, 8, Light);
+                FillRect(pixels, originX, originY, 11, shoulderY + 5, 10, 4, Mid);
             }
 
             return;
         }
 
         // Default tattered cloak: broad shoulders and a ragged, shaded hem.
-        FillRect(pixels, originX, originY, 3, shoulderY, 10, 2, Light);
-        FillRect(pixels, originX, originY, 4, shoulderY + 2, 8, 4, Mid);
+        FillRect(pixels, originX, originY, 6, shoulderY, 20, 3, Light);
+        FillRect(pixels, originX, originY, 8, shoulderY + 3, 16, 7, Mid);
 
         if (backFacing)
         {
-            FillRect(pixels, originX, originY, 4, shoulderY + 2, 8, 6, Light);
-            FillRect(pixels, originX, originY, 5, shoulderY + 3, 6, 4, Mid);
+            FillRect(pixels, originX, originY, 8, shoulderY + 3, 16, 9, Light);
+            FillRect(pixels, originX, originY, 10, shoulderY + 5, 12, 6, Mid);
         }
 
-        FillRect(pixels, originX, originY, 4, shoulderY + 2, 1, 4, Dark);
-        FillRect(pixels, originX, originY, 11, shoulderY + 2, 1, 4, Dark);
-        FillRect(pixels, originX, originY, 5, shoulderY + 6, 2, 1, Dark);
-        FillRect(pixels, originX, originY, 8, shoulderY + 6, 1, 1, Dark);
-        FillRect(pixels, originX, originY, 10, shoulderY + 6, 2, 1, Dark);
+        FillRect(pixels, originX, originY, 8, shoulderY + 3, 2, 7, Dark);
+        FillRect(pixels, originX, originY, 22, shoulderY + 3, 2, 7, Dark);
+        FillRect(pixels, originX, originY, 10, shoulderY + 10, 4, 1, Dark);
+        FillRect(pixels, originX, originY, 16, shoulderY + 10, 3, 1, Dark);
+        FillRect(pixels, originX, originY, 21, shoulderY + 10, 3, 1, Dark);
+        FillRect(pixels, originX, originY, 13, shoulderY + 4, 1, 5, Deep);
     }
 
     private static void ApplyOutline(Color[] pixels, int originX, int originY)
     {
-        Span<bool> hasContent = stackalloc bool[FrameSize * FrameSize];
-        for (var y = 0; y < FrameSize; y++)
+        Span<bool> hasContent = stackalloc bool[FrameWidth * FrameHeight];
+        for (var y = 0; y < FrameHeight; y++)
         {
-            for (var x = 0; x < FrameSize; x++)
+            for (var x = 0; x < FrameWidth; x++)
             {
-                hasContent[y * FrameSize + x] = pixels[(originY + y) * SheetWidth + originX + x].A > 0;
+                hasContent[y * FrameWidth + x] = pixels[(originY + y) * SheetWidth + originX + x].A > 0;
             }
         }
 
-        for (var y = 0; y < FrameSize; y++)
+        for (var y = 0; y < FrameHeight; y++)
         {
-            for (var x = 0; x < FrameSize; x++)
+            for (var x = 0; x < FrameWidth; x++)
             {
-                if (hasContent[y * FrameSize + x])
+                if (hasContent[y * FrameWidth + x])
                 {
                     continue;
                 }
 
                 var touchesSprite =
-                    (x > 0 && hasContent[y * FrameSize + x - 1]) ||
-                    (x + 1 < FrameSize && hasContent[y * FrameSize + x + 1]) ||
-                    (y > 0 && hasContent[(y - 1) * FrameSize + x]) ||
-                    (y + 1 < FrameSize && hasContent[(y + 1) * FrameSize + x]);
+                    (x > 0 && hasContent[y * FrameWidth + x - 1]) ||
+                    (x + 1 < FrameWidth && hasContent[y * FrameWidth + x + 1]) ||
+                    (y > 0 && hasContent[(y - 1) * FrameWidth + x]) ||
+                    (y + 1 < FrameHeight && hasContent[(y + 1) * FrameWidth + x]);
 
                 if (touchesSprite)
                 {
@@ -592,7 +702,7 @@ public sealed class ProceduralCharacterTextures : IDisposable
 
     private static void SetPixel(Color[] pixels, int originX, int originY, int x, int y, byte brightness)
     {
-        if ((uint)x >= FrameSize || (uint)y >= FrameSize)
+        if ((uint)x >= FrameWidth || (uint)y >= FrameHeight)
         {
             return;
         }

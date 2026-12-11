@@ -1,36 +1,36 @@
 {
   "Tiles": {
-    "tile_cobblestone": { "frameWidth": 16, "frameHeight": 16 },
-    "tile_moss_stone": { "frameWidth": 16, "frameHeight": 16 },
-    "tile_dirt_path": { "frameWidth": 16, "frameHeight": 16 },
-    "tile_dead_grass": { "frameWidth": 16, "frameHeight": 16 },
-    "tile_grave_soil": { "frameWidth": 16, "frameHeight": 16 },
-    "tile_crypt_floor": { "frameWidth": 16, "frameHeight": 16 },
-    "tile_chapel_bloodstone": { "frameWidth": 16, "frameHeight": 16 },
-    "tile_ruined_wall": { "frameWidth": 16, "frameHeight": 16 },
-    "tile_water_dark": { "frameWidth": 16, "frameHeight": 16 },
-    "tile_wooden_plank": { "frameWidth": 16, "frameHeight": 16 }
+    "tile_cobblestone": { "frameWidth": 32, "frameHeight": 32 },
+    "tile_moss_stone": { "frameWidth": 32, "frameHeight": 32 },
+    "tile_dirt_path": { "frameWidth": 32, "frameHeight": 32 },
+    "tile_dead_grass": { "frameWidth": 32, "frameHeight": 32 },
+    "tile_grave_soil": { "frameWidth": 32, "frameHeight": 32 },
+    "tile_crypt_floor": { "frameWidth": 32, "frameHeight": 32 },
+    "tile_chapel_bloodstone": { "frameWidth": 32, "frameHeight": 32 },
+    "tile_ruined_wall": { "frameWidth": 32, "frameHeight": 32 },
+    "tile_water_dark": { "frameWidth": 32, "frameHeight": 32 },
+    "tile_wooden_plank": { "frameWidth": 32, "frameHeight": 32 }
   },
   "Props": {
-    "prop_gravestone": { "frameWidth": 16, "frameHeight": 24 },
-    "prop_dead_tree": { "frameWidth": 16, "frameHeight": 24 },
-    "prop_iron_fence": { "frameWidth": 16, "frameHeight": 16 },
-    "prop_brazier_lit": { "frameWidth": 16, "frameHeight": 24 },
-    "prop_hunter_tent": { "frameWidth": 16, "frameHeight": 24 },
-    "prop_barricade": { "frameWidth": 16, "frameHeight": 16 },
-    "prop_blood_altar": { "frameWidth": 16, "frameHeight": 24 },
-    "prop_wooden_crate": { "frameWidth": 16, "frameHeight": 16 }
+    "prop_gravestone": { "frameWidth": 32, "frameHeight": 48 },
+    "prop_dead_tree": { "frameWidth": 32, "frameHeight": 48 },
+    "prop_iron_fence": { "frameWidth": 32, "frameHeight": 32 },
+    "prop_brazier_lit": { "frameWidth": 32, "frameHeight": 48 },
+    "prop_hunter_tent": { "frameWidth": 32, "frameHeight": 48 },
+    "prop_barricade": { "frameWidth": 32, "frameHeight": 32 },
+    "prop_blood_altar": { "frameWidth": 32, "frameHeight": 48 },
+    "prop_wooden_crate": { "frameWidth": 32, "frameHeight": 32 }
   },
   "Enemies": {
-    "enemy_feral_ghoul": { "frameWidth": 16, "frameHeight": 20, "directionCount": 8, "framesPerDirection": 4 },
-    "enemy_grave_hound": { "frameWidth": 16, "frameHeight": 20, "directionCount": 8, "framesPerDirection": 4 },
-    "enemy_witch_hunter": { "frameWidth": 16, "frameHeight": 24, "directionCount": 8, "framesPerDirection": 4 },
-    "enemy_huntmaster_varr": { "frameWidth": 16, "frameHeight": 24, "directionCount": 8, "framesPerDirection": 4 }
+    "enemy_feral_ghoul": { "frameWidth": 32, "frameHeight": 40, "directionCount": 8, "framesPerDirection": 4 },
+    "enemy_grave_hound": { "frameWidth": 32, "frameHeight": 40, "directionCount": 8, "framesPerDirection": 4 },
+    "enemy_witch_hunter": { "frameWidth": 32, "frameHeight": 40, "directionCount": 8, "framesPerDirection": 4 },
+    "enemy_huntmaster_varr": { "frameWidth": 32, "frameHeight": 48, "directionCount": 8, "framesPerDirection": 4 }
   },
   "Pickups": {
-    "item_moon_chalice": { "frameWidth": 16, "frameHeight": 16 },
-    "item_burial_token": { "frameWidth": 16, "frameHeight": 16 },
-    "item_blood_vial": { "frameWidth": 16, "frameHeight": 16 }
+    "item_moon_chalice": { "frameWidth": 32, "frameHeight": 32 },
+    "item_burial_token": { "frameWidth": 32, "frameHeight": 32 },
+    "item_blood_vial": { "frameWidth": 32, "frameHeight": 32 }
   },
   "Sfx": {
     "sfx_melee_slash": { "loop": false },

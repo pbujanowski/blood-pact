@@ -6,31 +6,37 @@ using Microsoft.Xna.Framework.Graphics;
 namespace BloodPact.Client.Rendering;
 
 /// <summary>
-/// Packs every manifest tile and prop into one procedural pixel-art atlas.
-/// The palette is deliberately limited to the Blood Pact gothic set: selective
-/// <c>#141018</c> outlines, a 45-degree top-left light source, desaturated
-/// slate/stone, crimson accents and pale moonlight. All noise is driven by a
-/// fixed <c>1337</c> seed so the generated tiles repeat without edge seams.
+/// Packs every 32x32 tile and 32x32/32x48 prop into one procedural HD pixel-art atlas.
+/// The palette comes from <see cref="GothicPalette"/>: inked outlines, a 45-degree
+/// top-left moonlight rim, carved stone, emerald moss, warm timber and crimson runes.
+/// All noise is driven by a fixed <c>1337</c> seed so the generated tiles repeat without
+/// edge seams at one world tile per 32 screen pixels.
 /// </summary>
 public sealed class ProceduralEnvironmentAtlas : IDisposable
 {
     private const int Seed = 1337;
     private const int AtlasPadding = 1;
 
-    private static readonly Color OutlineColor = new(0x14, 0x10, 0x18);
-    private static readonly Color SlateDark = new(0x2A, 0x2D, 0x3E);
-    private static readonly Color SlateMid = new(0x3F, 0x44, 0x5B);
-    private static readonly Color CrimsonDark = new(0x9E, 0x1B, 0x24);
-    private static readonly Color CrimsonBright = new(0xD9, 0x26, 0x38);
-    private static readonly Color Moonlight = new(0xB8, 0xC8, 0xD8);
-    private static readonly Color ShadowColor = new(0x1E, 0x1B, 0x26);
-    private static readonly Color MossDark = new(0x35, 0x42, 0x35);
-    private static readonly Color MossLight = new(0x55, 0x66, 0x4C);
-    private static readonly Color DirtDark = new(0x3A, 0x31, 0x33);
-    private static readonly Color DirtMid = new(0x4A, 0x3E, 0x3B);
-    private static readonly Color DeepWater = new(0x1D, 0x24, 0x33);
-    private static readonly Color WoodDark = new(0x3F, 0x31, 0x2E);
-    private static readonly Color WoodMid = new(0x55, 0x43, 0x3A);
+    private static readonly Color OutlineColor = GothicPalette.Ink;
+    private static readonly Color SlateDark = GothicPalette.ShadowMid;
+    private static readonly Color SlateMid = GothicPalette.StoneBase;
+    private static readonly Color SlateLight = GothicPalette.StoneLit;
+    private static readonly Color CrimsonDark = GothicPalette.BloodDried;
+    private static readonly Color CrimsonBright = GothicPalette.BloodGlow;
+    private static readonly Color Moonlight = GothicPalette.MoonRim;
+    private static readonly Color ShadowColor = GothicPalette.ShadowDeep;
+    private static readonly Color MossDark = GothicPalette.MossDeep;
+    private static readonly Color MossMid = GothicPalette.MossMid;
+    private static readonly Color MossLight = GothicPalette.MossBright;
+    private static readonly Color DirtDark = GothicPalette.WoodDark;
+    private static readonly Color DirtMid = GothicPalette.WoodMid;
+    private static readonly Color DeepWater = GothicPalette.ShadowDeep;
+    private static readonly Color WoodDark = GothicPalette.WoodDark;
+    private static readonly Color WoodMid = GothicPalette.WoodMid;
+    private static readonly Color WoodLight = GothicPalette.WoodHighlight;
+    private static readonly Color Gold = GothicPalette.GoldTrim;
+    private static readonly Color Ember = GothicPalette.Ember;
+    private static readonly Color EmberCore = GothicPalette.EmberCore;
 
     private readonly Texture2D _texture;
     private readonly Dictionary<string, Rectangle> _sources = new(StringComparer.Ordinal);
@@ -237,17 +243,17 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
 
     private static void RenderCobblestone(Color[] pixels, int stride, Rectangle rect)
     {
-        const int cellSize = 8;
+        const int cellSize = 16;
 
         for (var y = 0; y < rect.Height; y++)
         {
-            var wrappedY = y & 15;
+            var wrappedY = y & 31;
             var row = wrappedY / cellSize;
             var offset = row * (cellSize / 2);
             for (var x = 0; x < rect.Width; x++)
             {
-                var wrappedX = x & 15;
-                var shiftedX = (wrappedX + offset) & 15;
+                var wrappedX = x & 31;
+                var shiftedX = (wrappedX + offset) & 31;
                 var localX = shiftedX % cellSize;
                 var localY = wrappedY % cellSize;
                 var cellIndex = (shiftedX / cellSize) + row * 2;
@@ -259,53 +265,73 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
 
     private static Color GetCobbleColor(int x, int y, int localX, int localY, int cellIndex, int row)
     {
-        if (localX == 0 || localY == 0)
+        // Two-pixel mortar seams keep the bevel readable at 32x32.
+        if (localX < 2 || localY < 2)
         {
-            return localX == 0 && localY == 0
+            return localX == 0 || localY == 0
                 ? OutlineColor
                 : Mix(OutlineColor, SlateDark, 0.35f);
         }
 
         var baseColor = (Hash(cellIndex, row, 2) & 1u) == 0 ? SlateDark : SlateMid;
-        var color = Shade(baseColor, (int)(Noise01(x, y, 3) * 14f) - 7);
-        if (localY == 1 || localX == 1)
+        var color = Shade(baseColor, (int)(Noise01(x, y, 3) * 16f) - 8);
+        if (localY == 2 || localX == 2)
         {
-            color = Mix(color, Moonlight, 0.3f);
+            color = Mix(color, Moonlight, 0.38f);
         }
-        else if (localY == 7 || localX == 7)
+        else if (localY == 3 || localX == 3)
         {
-            color = Mix(color, OutlineColor, 0.35f);
+            color = Mix(color, Moonlight, 0.18f);
+        }
+        else if (localY == 14 || localX == 14)
+        {
+            color = Mix(color, OutlineColor, 0.42f);
+        }
+        else if (localY == 13 || localX == 13)
+        {
+            color = Mix(color, ShadowColor, 0.35f);
         }
 
-        return Noise01(x, y, 4) > 0.985f ? CrimsonDark : color;
+        if (Noise01(x, y, 4) > 0.985f)
+        {
+            color = CrimsonDark;
+        }
+
+        return color;
     }
 
     private static void RenderMossStone(Color[] pixels, int stride, Rectangle rect)
     {
-        const int cellSize = 8;
+        const int cellSize = 16;
 
         for (var y = 0; y < rect.Height; y++)
         {
-            var wrappedY = y & 15;
+            var wrappedY = y & 31;
             var row = wrappedY / cellSize;
             var offset = row * (cellSize / 2);
             for (var x = 0; x < rect.Width; x++)
             {
-                var wrappedX = x & 15;
-                var shiftedX = (wrappedX + offset) & 15;
+                var wrappedX = x & 31;
+                var shiftedX = (wrappedX + offset) & 31;
                 var localX = shiftedX % cellSize;
                 var localY = wrappedY % cellSize;
                 var cellIndex = (shiftedX / cellSize) + row * 2;
                 var color = GetCobbleColor(wrappedX, wrappedY, localX, localY, cellIndex, row);
 
                 var moss = Noise01(wrappedX, wrappedY, 8);
-                if (moss > 0.58f)
+                if (moss > 0.62f)
                 {
-                    color = Mix(color, moss > 0.82f ? MossLight : MossDark, 0.55f);
+                    color = Mix(color, moss > 0.84f ? MossLight : MossDark, 0.62f);
                 }
-                else if (localX == 1 && moss > 0.42f)
+                else if (localX == 2 && moss > 0.46f)
                 {
-                    color = Mix(color, MossLight, 0.35f);
+                    color = Mix(color, MossMid, 0.45f);
+                }
+
+                // Lush tufts rising from mortar seams.
+                if (localX >= 2 && localX <= 5 && moss > 0.74f && localY > 4 && localY < 11)
+                {
+                    color = localX == 2 ? MossLight : MossMid;
                 }
 
                 WritePixel(pixels, stride, rect, x, y, color);
@@ -319,8 +345,8 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
         {
             for (var x = 0; x < rect.Width; x++)
             {
-                var wrappedX = x & 15;
-                var wrappedY = y & 15;
+                var wrappedX = x & 31;
+                var wrappedY = y & 31;
                 var noise = Noise01(wrappedX, wrappedY, 11);
                 var color = Mix(DirtDark, DirtMid, noise);
 
@@ -336,7 +362,7 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
                     var pebbleY = (int)((pebble >> 12) & 3u);
                     if (wrappedX % 4 == pebbleX && wrappedY % 4 == pebbleY)
                     {
-                        color = Mix(SlateMid, Moonlight, 0.28f);
+                        color = Mix(SlateMid, Moonlight, 0.34f);
                     }
                 }
 
@@ -356,8 +382,8 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
         {
             for (var x = 0; x < rect.Width; x++)
             {
-                var wrappedX = x & 15;
-                var wrappedY = y & 15;
+                var wrappedX = x & 31;
+                var wrappedY = y & 31;
                 var noise = Noise01(wrappedX, wrappedY, 21);
                 var color = Mix(DirtDark, MossDark, noise * 0.7f);
 
@@ -383,8 +409,8 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
         {
             for (var x = 0; x < rect.Width; x++)
             {
-                var wrappedX = x & 15;
-                var wrappedY = y & 15;
+                var wrappedX = x & 31;
+                var wrappedY = y & 31;
                 var noise = Noise01(wrappedX, wrappedY, 31);
                 var color = Mix(ShadowColor, DirtDark, noise);
 
@@ -397,6 +423,12 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
                 if ((fragment & 15u) == 0 && wrappedX % 4 == 1 && wrappedY % 4 == 2)
                 {
                     color = Mix(Moonlight, SlateMid, 0.2f);
+                }
+
+                // Bone shards half-buried in the soil.
+                if ((fragment & 31u) == 0 && wrappedX % 4 < 2 && wrappedY % 4 == 3)
+                {
+                    color = Mix(SlateLight, Moonlight, 0.3f);
                 }
 
                 if (Noise01(wrappedX, wrappedY, 34) > 0.987f)
@@ -413,32 +445,32 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
     {
         for (var y = 0; y < rect.Height; y++)
         {
-            var wrappedY = y & 15;
-            var localY = wrappedY % 8;
+            var wrappedY = y & 31;
+            var localY = wrappedY % 16;
             for (var x = 0; x < rect.Width; x++)
             {
-                var wrappedX = x & 15;
-                var localX = wrappedX % 8;
+                var wrappedX = x & 31;
+                var localX = wrappedX % 16;
                 Color color;
 
-                if (localX == 0 || localY == 0)
+                if (localX < 2 || localY < 2)
                 {
-                    color = localX == 0 && localY == 0
+                    color = localX == 0 || localY == 0
                         ? OutlineColor
                         : Mix(OutlineColor, SlateDark, 0.3f);
                 }
                 else
                 {
-                    var cellHash = Hash(wrappedX / 8, wrappedY / 8, 41);
+                    var cellHash = Hash(wrappedX / 16, wrappedY / 16, 41);
                     var baseColor = (cellHash & 1u) == 0 ? SlateDark : SlateMid;
-                    color = Shade(baseColor, (int)(Noise01(wrappedX, wrappedY, 42) * 12f) - 6);
-                    if (localX == 1 || localY == 1)
+                    color = Shade(baseColor, (int)(Noise01(wrappedX, wrappedY, 42) * 14f) - 7);
+                    if (localX == 2 || localY == 2)
                     {
-                        color = Mix(color, Moonlight, 0.22f);
+                        color = Mix(color, Moonlight, 0.28f);
                     }
-                    else if (localX == 7 || localY == 7)
+                    else if (localX == 15 || localY == 15)
                     {
-                        color = Mix(color, OutlineColor, 0.32f);
+                        color = Mix(color, OutlineColor, 0.36f);
                     }
 
                     if ((Hash(wrappedX, wrappedY, 43) % 61u) == 0)
@@ -456,34 +488,34 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
     {
         for (var y = 0; y < rect.Height; y++)
         {
-            var wrappedY = y & 15;
-            var localY = wrappedY % 8;
+            var wrappedY = y & 31;
+            var localY = wrappedY % 16;
             for (var x = 0; x < rect.Width; x++)
             {
-                var wrappedX = x & 15;
-                var localX = wrappedX % 8;
+                var wrappedX = x & 31;
+                var localX = wrappedX % 16;
                 Color color;
 
-                if (localX == 0 || localY == 0)
+                if (localX < 2 || localY < 2)
                 {
                     color = Mix(OutlineColor, SlateDark, 0.25f);
                 }
                 else
                 {
-                    var cellHash = Hash(wrappedX / 8, wrappedY / 8, 51);
+                    var cellHash = Hash(wrappedX / 16, wrappedY / 16, 51);
                     var baseColor = (cellHash & 1u) == 0 ? SlateDark : SlateMid;
-                    color = Shade(baseColor, (int)(Noise01(wrappedX, wrappedY, 52) * 10f) - 5);
-                    if (localX == 1 || localY == 1)
+                    color = Shade(baseColor, (int)(Noise01(wrappedX, wrappedY, 52) * 12f) - 6);
+                    if (localX == 2 || localY == 2)
                     {
-                        color = Mix(color, Moonlight, 0.25f);
+                        color = Mix(color, Moonlight, 0.3f);
                     }
 
-                    var vein = (wrappedX * 5 + wrappedY * 3) & 15;
-                    if (vein < 2)
+                    var vein = (wrappedX * 5 + wrappedY * 3) & 31;
+                    if (vein < 3)
                     {
-                        color = vein == 0 ? CrimsonBright : CrimsonDark;
+                        color = vein < 2 ? CrimsonBright : CrimsonDark;
                     }
-                    else if (vein == 2 && Noise01(wrappedX, wrappedY, 53) > 0.5f)
+                    else if (vein == 3 && Noise01(wrappedX, wrappedY, 53) > 0.5f)
                     {
                         color = Mix(CrimsonDark, SlateDark, 0.4f);
                     }
@@ -496,23 +528,23 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
 
     private static void RenderRuinedWall(Color[] pixels, int stride, Rectangle rect)
     {
-        const int brickHeight = 4;
-        const int brickWidth = 8;
+        const int brickHeight = 8;
+        const int brickWidth = 16;
 
         for (var y = 0; y < rect.Height; y++)
         {
-            var wrappedY = y & 15;
+            var wrappedY = y & 31;
             var row = wrappedY / brickHeight;
             var offset = (row & 1) * (brickWidth / 2);
             for (var x = 0; x < rect.Width; x++)
             {
-                var wrappedX = x & 15;
-                var shiftedX = (wrappedX + offset) & 15;
+                var wrappedX = x & 31;
+                var shiftedX = (wrappedX + offset) & 31;
                 var localX = shiftedX % brickWidth;
                 var localY = wrappedY % brickHeight;
                 Color color;
 
-                if (localX == 0 || localY == 0)
+                if (localX < 2 || localY == 0)
                 {
                     color = OutlineColor;
                 }
@@ -520,18 +552,18 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
                 {
                     var cellHash = Hash(shiftedX / brickWidth, row, 61);
                     var baseColor = (cellHash & 1u) == 0 ? SlateDark : Mix(SlateDark, ShadowColor, 0.3f);
-                    color = Shade(baseColor, (int)(Noise01(wrappedX, wrappedY, 62) * 10f) - 5);
+                    color = Shade(baseColor, (int)(Noise01(wrappedX, wrappedY, 62) * 12f) - 6);
                     if (localY == 1)
                     {
-                        color = Mix(color, Moonlight, 0.18f);
+                        color = Mix(color, Moonlight, 0.24f);
                     }
-                    else if (localY == 3)
+                    else if (localY == 7)
                     {
                         color = Mix(color, OutlineColor, 0.4f);
                     }
 
                     if ((Hash(wrappedX, wrappedY, 63) % 47u) == 0 ||
-                        (localX == 3 && localY == 2 && (cellHash & 4u) == 0))
+                        (localX == 6 && localY == 4 && (cellHash & 4u) == 0))
                     {
                         color = OutlineColor;
                     }
@@ -548,17 +580,17 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
         {
             for (var x = 0; x < rect.Width; x++)
             {
-                var wrappedX = x & 15;
-                var wrappedY = y & 15;
+                var wrappedX = x & 31;
+                var wrappedY = y & 31;
                 var noise = Noise01(wrappedX, wrappedY, 71);
                 var color = Mix(DeepWater, SlateDark, noise * 0.7f);
 
-                var wave = (wrappedX + wrappedY * 2) & 7;
+                var wave = (wrappedX + wrappedY * 2) & 15;
                 if (wave == 0 || (wave == 1 && (Hash(wrappedX, wrappedY, 72) & 1u) == 0))
                 {
-                    color = Mix(color, Moonlight, 0.32f);
+                    color = Mix(color, Moonlight, 0.38f);
                 }
-                else if (wave == 4 && noise > 0.7f)
+                else if (wave == 8 && noise > 0.7f)
                 {
                     color = Mix(color, SlateMid, 0.45f);
                 }
@@ -577,16 +609,16 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
     {
         for (var y = 0; y < rect.Height; y++)
         {
-            var wrappedY = y & 15;
-            var row = wrappedY / 4;
-            var localY = wrappedY % 4;
-            var plankEnd = (row * 5 + 3) & 15;
+            var wrappedY = y & 31;
+            var row = wrappedY / 8;
+            var localY = wrappedY % 8;
+            var plankEnd = (row * 11 + 7) & 31;
             for (var x = 0; x < rect.Width; x++)
             {
-                var wrappedX = x & 15;
+                var wrappedX = x & 31;
                 var color = Shade(
                     (row & 1) == 0 ? WoodMid : WoodDark,
-                    (int)(Noise01(wrappedX, wrappedY, 81) * 12f) - 6);
+                    (int)(Noise01(wrappedX, wrappedY, 81) * 14f) - 7);
 
                 if (localY == 0 || wrappedX == plankEnd)
                 {
@@ -594,15 +626,21 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
                 }
                 else if (localY == 1)
                 {
-                    color = Mix(color, Moonlight, 0.16f);
+                    color = Mix(color, Moonlight, 0.2f);
                 }
-                else if (localY == 3)
+                else if (localY == 7)
                 {
                     color = Mix(color, OutlineColor, 0.34f);
                 }
                 else if ((Hash(wrappedX, wrappedY, 82) % 17u) == 0)
                 {
                     color = Mix(color, DirtDark, 0.5f);
+                }
+
+                // Iron nail heads along each plank.
+                if (localY == 3 && (wrappedX & 15) == 5)
+                {
+                    color = SlateLight;
                 }
 
                 WritePixel(pixels, stride, rect, x, y, color);
@@ -612,183 +650,219 @@ public sealed class ProceduralEnvironmentAtlas : IDisposable
 
     private static void RenderGravestone(Color[] pixels, int stride, Rectangle rect)
     {
-        FillRect(pixels, stride, rect, 2, 21, 12, 3, ShadowColor);
-        FillRect(pixels, stride, rect, 5, 4, 6, 1, OutlineColor);
-        FillRect(pixels, stride, rect, 4, 5, 8, 1, OutlineColor);
-        FillRect(pixels, stride, rect, 3, 6, 10, 2, OutlineColor);
-        FillRect(pixels, stride, rect, 3, 8, 10, 13, OutlineColor);
-        FillRect(pixels, stride, rect, 4, 5, 6, 1, SlateMid);
-        FillRect(pixels, stride, rect, 4, 6, 8, 1, SlateMid);
-        FillRect(pixels, stride, rect, 4, 7, 8, 12, SlateMid);
-        FillRect(pixels, stride, rect, 5, 8, 6, 10, SlateDark);
-        FillRect(pixels, stride, rect, 4, 7, 1, 12, Moonlight);
-        FillRect(pixels, stride, rect, 11, 8, 1, 12, OutlineColor);
+        FillRect(pixels, stride, rect, 3, 41, 26, 4, ShadowColor);
+        FillRect(pixels, stride, rect, 12, 8, 8, 2, OutlineColor);
+        FillRect(pixels, stride, rect, 8, 10, 16, 2, OutlineColor);
+        FillRect(pixels, stride, rect, 6, 12, 20, 4, OutlineColor);
+        FillRect(pixels, stride, rect, 6, 16, 20, 25, OutlineColor);
+        FillRect(pixels, stride, rect, 7, 13, 18, 3, SlateMid);
+        FillRect(pixels, stride, rect, 8, 11, 16, 2, SlateMid);
+        FillRect(pixels, stride, rect, 8, 16, 16, 24, SlateMid);
+        FillRect(pixels, stride, rect, 10, 18, 12, 20, SlateDark);
+        FillRect(pixels, stride, rect, 8, 16, 2, 24, Moonlight);
+        FillRect(pixels, stride, rect, 9, 17, 1, 22, SlateLight);
+        FillRect(pixels, stride, rect, 22, 16, 2, 24, ShadowColor);
+        FillRect(pixels, stride, rect, 10, 12, 12, 2, SlateLight);
 
-        FillRect(pixels, stride, rect, 7, 9, 2, 8, OutlineColor);
-        FillRect(pixels, stride, rect, 5, 12, 6, 2, OutlineColor);
-        FillRect(pixels, stride, rect, 8, 10, 1, 6, CrimsonDark);
-        FillRect(pixels, stride, rect, 6, 13, 4, 1, CrimsonDark);
+        // Carved skull relief with hollow eyes and a cross below.
+        FillRect(pixels, stride, rect, 13, 20, 6, 5, SlateLight);
+        FillRect(pixels, stride, rect, 12, 25, 8, 4, Moonlight);
+        FillRect(pixels, stride, rect, 14, 21, 2, 2, OutlineColor);
+        FillRect(pixels, stride, rect, 18, 21, 2, 2, OutlineColor);
+        FillRect(pixels, stride, rect, 15, 24, 3, 1, OutlineColor);
+        FillRect(pixels, stride, rect, 13, 26, 1, 3, OutlineColor);
+        FillRect(pixels, stride, rect, 18, 26, 1, 3, OutlineColor);
+        FillRect(pixels, stride, rect, 16, 30, 1, 8, CrimsonDark);
+        FillRect(pixels, stride, rect, 15, 32, 3, 1, CrimsonDark);
 
-        FillRect(pixels, stride, rect, 2, 20, 12, 1, OutlineColor);
-        FillRect(pixels, stride, rect, 3, 21, 10, 1, SlateDark);
-        FillRect(pixels, stride, rect, 4, 22, 8, 1, ShadowColor);
+        FillRect(pixels, stride, rect, 5, 40, 22, 2, OutlineColor);
+        FillRect(pixels, stride, rect, 6, 41, 20, 2, SlateDark);
+        FillRect(pixels, stride, rect, 8, 43, 16, 2, ShadowColor);
     }
 
     private static void RenderDeadTree(Color[] pixels, int stride, Rectangle rect)
     {
-        FillRect(pixels, stride, rect, 3, 21, 10, 2, ShadowColor);
-        FillRect(pixels, stride, rect, 7, 9, 3, 13, OutlineColor);
-        FillRect(pixels, stride, rect, 6, 20, 1, 3, OutlineColor);
-        FillRect(pixels, stride, rect, 10, 20, 1, 3, OutlineColor);
-        FillRect(pixels, stride, rect, 8, 10, 1, 11, WoodDark);
-        FillRect(pixels, stride, rect, 9, 11, 1, 9, ShadowColor);
-        FillRect(pixels, stride, rect, 8, 10, 1, 4, Mix(WoodMid, Moonlight, 0.2f));
+        FillRect(pixels, stride, rect, 4, 42, 24, 3, ShadowColor);
+        FillRect(pixels, stride, rect, 13, 12, 7, 32, OutlineColor);
+        FillRect(pixels, stride, rect, 10, 40, 4, 5, OutlineColor);
+        FillRect(pixels, stride, rect, 20, 40, 4, 5, OutlineColor);
+        FillRect(pixels, stride, rect, 14, 14, 2, 27, WoodDark);
+        FillRect(pixels, stride, rect, 16, 16, 2, 24, WoodMid);
+        FillRect(pixels, stride, rect, 18, 18, 1, 20, ShadowColor);
+        FillRect(pixels, stride, rect, 14, 14, 1, 14, WoodLight);
 
-        DrawLine(pixels, stride, rect, 8, 13, 3, 8, OutlineColor);
-        DrawLine(pixels, stride, rect, 9, 12, 13, 6, OutlineColor);
-        DrawLine(pixels, stride, rect, 7, 10, 4, 4, OutlineColor);
-        DrawLine(pixels, stride, rect, 9, 9, 12, 3, OutlineColor);
-        DrawLine(pixels, stride, rect, 8, 13, 3, 8, WoodDark);
-        DrawLine(pixels, stride, rect, 9, 12, 13, 6, WoodDark);
-        DrawLine(pixels, stride, rect, 7, 10, 4, 4, WoodDark);
-        DrawLine(pixels, stride, rect, 9, 9, 12, 3, WoodDark);
+        // Gnarled branches reaching out from the trunk.
+        DrawLine(pixels, stride, rect, 15, 22, 5, 12, OutlineColor);
+        DrawLine(pixels, stride, rect, 16, 20, 26, 8, OutlineColor);
+        DrawLine(pixels, stride, rect, 14, 15, 7, 5, OutlineColor);
+        DrawLine(pixels, stride, rect, 18, 14, 24, 3, OutlineColor);
+        DrawLine(pixels, stride, rect, 15, 22, 5, 12, WoodDark);
+        DrawLine(pixels, stride, rect, 16, 20, 26, 8, WoodDark);
+        DrawLine(pixels, stride, rect, 14, 15, 7, 5, WoodMid);
+        DrawLine(pixels, stride, rect, 18, 14, 24, 3, WoodMid);
+        DrawLine(pixels, stride, rect, 7, 12, 3, 9, WoodLight);
+        DrawLine(pixels, stride, rect, 24, 8, 28, 5, WoodLight);
+        DrawLine(pixels, stride, rect, 13, 32, 7, 38, WoodDark);
+        DrawLine(pixels, stride, rect, 20, 30, 27, 37, WoodDark);
 
-        SetPixel(pixels, stride, rect, 7, 9, Moonlight);
-        SetPixel(pixels, stride, rect, 7, 10, Mix(WoodMid, Moonlight, 0.25f));
-        SetPixel(pixels, stride, rect, 3, 7, SlateMid);
-        SetPixel(pixels, stride, rect, 4, 5, Mix(WoodMid, Moonlight, 0.25f));
-        SetPixel(pixels, stride, rect, 12, 4, Moonlight);
-        SetPixel(pixels, stride, rect, 11, 7, WoodDark);
-        SetPixel(pixels, stride, rect, 10, 15, CrimsonDark);
+        SetPixel(pixels, stride, rect, 14, 14, Moonlight);
+        SetPixel(pixels, stride, rect, 13, 15, WoodLight);
+        SetPixel(pixels, stride, rect, 4, 11, SlateMid);
+        SetPixel(pixels, stride, rect, 26, 7, Moonlight);
+        SetPixel(pixels, stride, rect, 20, 26, CrimsonDark);
     }
 
     private static void RenderIronFence(Color[] pixels, int stride, Rectangle rect)
     {
-        FillRect(pixels, stride, rect, 1, 14, 14, 2, ShadowColor);
-        for (var barX = 2; barX <= 12; barX += 5)
+        FillRect(pixels, stride, rect, 2, 27, 28, 3, ShadowColor);
+        for (var barX = 5; barX <= 23; barX += 6)
         {
-            FillRect(pixels, stride, rect, barX, 3, 2, 12, OutlineColor);
-            FillRect(pixels, stride, rect, barX, 4, 1, 10, SlateMid);
-            FillRect(pixels, stride, rect, barX + 1, 5, 1, 9, ShadowColor);
-            FillRect(pixels, stride, rect, barX - 1, 3, 1, 1, OutlineColor);
-            FillRect(pixels, stride, rect, barX + 2, 3, 1, 1, OutlineColor);
-            FillRect(pixels, stride, rect, barX, 1, 2, 2, OutlineColor);
-            SetPixel(pixels, stride, rect, barX, 1, Moonlight);
+            FillRect(pixels, stride, rect, barX, 5, 3, 23, OutlineColor);
+            FillRect(pixels, stride, rect, barX, 6, 2, 20, SlateMid);
+            FillRect(pixels, stride, rect, barX + 2, 8, 1, 17, ShadowColor);
+            FillRect(pixels, stride, rect, barX - 1, 5, 2, 2, OutlineColor);
+            FillRect(pixels, stride, rect, barX + 2, 5, 2, 2, OutlineColor);
+            FillRect(pixels, stride, rect, barX, 2, 3, 3, OutlineColor);
+            SetPixel(pixels, stride, rect, barX, 2, Moonlight);
+            SetPixel(pixels, stride, rect, barX + 1, 6, SlateLight);
         }
 
-        FillRect(pixels, stride, rect, 1, 6, 14, 2, OutlineColor);
-        FillRect(pixels, stride, rect, 1, 7, 14, 1, SlateMid);
-        FillRect(pixels, stride, rect, 1, 11, 14, 2, OutlineColor);
-        FillRect(pixels, stride, rect, 1, 12, 14, 1, SlateMid);
-        SetPixel(pixels, stride, rect, 4, 7, Moonlight);
-        SetPixel(pixels, stride, rect, 9, 12, Moonlight);
+        FillRect(pixels, stride, rect, 2, 11, 28, 3, OutlineColor);
+        FillRect(pixels, stride, rect, 3, 12, 26, 2, SlateMid);
+        FillRect(pixels, stride, rect, 2, 21, 28, 3, OutlineColor);
+        FillRect(pixels, stride, rect, 3, 22, 26, 2, SlateMid);
+        SetPixel(pixels, stride, rect, 8, 12, Moonlight);
+        SetPixel(pixels, stride, rect, 20, 22, Moonlight);
     }
 
     private static void RenderBrazierLit(Color[] pixels, int stride, Rectangle rect)
     {
-        FillRect(pixels, stride, rect, 4, 22, 8, 2, ShadowColor);
-        FillRect(pixels, stride, rect, 7, 16, 2, 7, OutlineColor);
-        FillRect(pixels, stride, rect, 8, 17, 1, 5, SlateDark);
-        FillRect(pixels, stride, rect, 3, 14, 10, 2, OutlineColor);
-        FillRect(pixels, stride, rect, 4, 16, 8, 4, OutlineColor);
-        FillRect(pixels, stride, rect, 4, 15, 8, 1, SlateMid);
-        FillRect(pixels, stride, rect, 5, 16, 6, 3, SlateDark);
-        FillRect(pixels, stride, rect, 4, 14, 1, 2, Moonlight);
+        FillRect(pixels, stride, rect, 5, 43, 22, 3, ShadowColor);
+        FillRect(pixels, stride, rect, 14, 33, 4, 11, OutlineColor);
+        FillRect(pixels, stride, rect, 15, 34, 2, 9, SlateDark);
+        FillRect(pixels, stride, rect, 8, 29, 16, 3, OutlineColor);
+        FillRect(pixels, stride, rect, 9, 32, 14, 6, OutlineColor);
+        FillRect(pixels, stride, rect, 9, 30, 14, 2, SlateLight);
+        FillRect(pixels, stride, rect, 11, 32, 10, 5, SlateDark);
+        FillRect(pixels, stride, rect, 8, 29, 2, 3, Moonlight);
 
-        FillRect(pixels, stride, rect, 6, 8, 4, 6, CrimsonDark);
-        FillRect(pixels, stride, rect, 7, 5, 2, 5, CrimsonBright);
-        FillRect(pixels, stride, rect, 6, 9, 2, 4, CrimsonBright);
-        SetPixel(pixels, stride, rect, 8, 4, Moonlight);
-        SetPixel(pixels, stride, rect, 7, 5, Mix(Moonlight, CrimsonBright, 0.4f));
-        SetPixel(pixels, stride, rect, 5, 10, CrimsonBright);
-        SetPixel(pixels, stride, rect, 10, 8, CrimsonDark);
-        SetPixel(pixels, stride, rect, 10, 11, CrimsonDark);
+        // Bright animated-style ember bed.
+        FillRect(pixels, stride, rect, 11, 24, 10, 6, CrimsonDark);
+        FillRect(pixels, stride, rect, 12, 18, 8, 7, Ember);
+        FillRect(pixels, stride, rect, 14, 14, 4, 5, EmberCore);
+        FillRect(pixels, stride, rect, 13, 20, 3, 5, EmberCore);
+        FillRect(pixels, stride, rect, 18, 21, 2, 3, EmberCore);
+        SetPixel(pixels, stride, rect, 15, 12, EmberCore);
+        SetPixel(pixels, stride, rect, 16, 13, Moonlight);
+        SetPixel(pixels, stride, rect, 11, 23, Ember);
+        SetPixel(pixels, stride, rect, 20, 22, Ember);
+        SetPixel(pixels, stride, rect, 13, 16, GothicPalette.BloodGlow);
+        SetPixel(pixels, stride, rect, 19, 17, GothicPalette.BloodGlow);
+        SetPixel(pixels, stride, rect, 10, 26, CrimsonBright);
+        SetPixel(pixels, stride, rect, 21, 27, CrimsonBright);
     }
 
     private static void RenderHunterTent(Color[] pixels, int stride, Rectangle rect)
     {
-        FillRect(pixels, stride, rect, 2, 21, 12, 2, ShadowColor);
-        FillRect(pixels, stride, rect, 7, 3, 2, 1, OutlineColor);
-        FillRect(pixels, stride, rect, 6, 4, 4, 2, OutlineColor);
-        FillRect(pixels, stride, rect, 5, 6, 6, 2, OutlineColor);
-        FillRect(pixels, stride, rect, 4, 8, 8, 2, OutlineColor);
-        FillRect(pixels, stride, rect, 3, 10, 10, 2, OutlineColor);
-        FillRect(pixels, stride, rect, 2, 12, 12, 2, OutlineColor);
-        FillRect(pixels, stride, rect, 1, 14, 14, 8, OutlineColor);
+        FillRect(pixels, stride, rect, 4, 42, 24, 4, ShadowColor);
+        FillRect(pixels, stride, rect, 15, 8, 3, 2, OutlineColor);
+        FillRect(pixels, stride, rect, 13, 10, 7, 3, OutlineColor);
+        FillRect(pixels, stride, rect, 11, 13, 11, 4, OutlineColor);
+        FillRect(pixels, stride, rect, 9, 17, 15, 4, OutlineColor);
+        FillRect(pixels, stride, rect, 7, 21, 19, 4, OutlineColor);
+        FillRect(pixels, stride, rect, 5, 25, 23, 4, OutlineColor);
+        FillRect(pixels, stride, rect, 3, 29, 27, 13, OutlineColor);
 
-        FillRect(pixels, stride, rect, 7, 4, 2, 2, SlateDark);
-        FillRect(pixels, stride, rect, 6, 6, 4, 2, SlateDark);
-        FillRect(pixels, stride, rect, 5, 8, 6, 2, SlateDark);
-        FillRect(pixels, stride, rect, 4, 10, 8, 2, SlateMid);
-        FillRect(pixels, stride, rect, 3, 12, 10, 2, SlateMid);
-        FillRect(pixels, stride, rect, 2, 14, 12, 6, SlateMid);
-        FillRect(pixels, stride, rect, 3, 15, 4, 3, SlateDark);
-        FillRect(pixels, stride, rect, 9, 16, 4, 3, ShadowColor);
+        FillRect(pixels, stride, rect, 14, 10, 5, 3, SlateDark);
+        FillRect(pixels, stride, rect, 12, 13, 9, 4, SlateDark);
+        FillRect(pixels, stride, rect, 10, 17, 13, 4, SlateDark);
+        FillRect(pixels, stride, rect, 8, 21, 17, 4, SlateMid);
+        FillRect(pixels, stride, rect, 6, 25, 21, 4, SlateMid);
+        FillRect(pixels, stride, rect, 4, 29, 25, 12, SlateMid);
+        FillRect(pixels, stride, rect, 6, 31, 7, 7, SlateDark);
+        FillRect(pixels, stride, rect, 19, 33, 8, 6, ShadowColor);
+        FillRect(pixels, stride, rect, 4, 29, 2, 12, SlateLight);
 
-        DrawLine(pixels, stride, rect, 7, 4, 2, 19, Mix(SlateMid, Moonlight, 0.25f));
-        DrawLine(pixels, stride, rect, 8, 5, 13, 18, ShadowColor);
-        FillRect(pixels, stride, rect, 7, 15, 3, 6, OutlineColor);
-        FillRect(pixels, stride, rect, 8, 17, 2, 3, ShadowColor);
-        FillRect(pixels, stride, rect, 8, 4, 2, 1, CrimsonDark);
-        FillRect(pixels, stride, rect, 10, 5, 3, 1, CrimsonBright);
-        FillRect(pixels, stride, rect, 12, 4, 2, 2, CrimsonDark);
+        DrawLine(pixels, stride, rect, 15, 10, 4, 40, Mix(SlateMid, Moonlight, 0.3f));
+        DrawLine(pixels, stride, rect, 17, 12, 27, 39, ShadowColor);
+        FillRect(pixels, stride, rect, 14, 31, 7, 12, OutlineColor);
+        FillRect(pixels, stride, rect, 16, 34, 3, 7, ShadowColor);
+        FillRect(pixels, stride, rect, 15, 9, 5, 1, Gold);
+        FillRect(pixels, stride, rect, 19, 10, 7, 2, CrimsonBright);
+        FillRect(pixels, stride, rect, 25, 9, 3, 3, CrimsonDark);
     }
 
     private static void RenderBarricade(Color[] pixels, int stride, Rectangle rect)
     {
-        FillRect(pixels, stride, rect, 1, 14, 14, 2, ShadowColor);
-        DrawLine(pixels, stride, rect, 3, 14, 13, 2, OutlineColor);
-        DrawLine(pixels, stride, rect, 2, 13, 12, 1, OutlineColor);
-        DrawLine(pixels, stride, rect, 2, 2, 13, 14, OutlineColor);
-        DrawLine(pixels, stride, rect, 3, 1, 14, 13, OutlineColor);
-        DrawLine(pixels, stride, rect, 4, 12, 12, 3, WoodMid);
-        DrawLine(pixels, stride, rect, 3, 12, 11, 3, WoodDark);
-        DrawLine(pixels, stride, rect, 3, 3, 12, 12, WoodMid);
-        DrawLine(pixels, stride, rect, 4, 3, 13, 12, WoodDark);
-        FillRect(pixels, stride, rect, 2, 6, 12, 2, OutlineColor);
-        FillRect(pixels, stride, rect, 3, 7, 10, 1, WoodMid);
-        SetPixel(pixels, stride, rect, 5, 7, Moonlight);
-        SetPixel(pixels, stride, rect, 4, 4, Mix(WoodMid, Moonlight, 0.35f));
-        SetPixel(pixels, stride, rect, 11, 11, CrimsonDark);
+        FillRect(pixels, stride, rect, 2, 27, 28, 3, ShadowColor);
+        DrawLine(pixels, stride, rect, 6, 27, 26, 4, OutlineColor);
+        DrawLine(pixels, stride, rect, 5, 25, 25, 2, OutlineColor);
+        DrawLine(pixels, stride, rect, 4, 5, 26, 27, OutlineColor);
+        DrawLine(pixels, stride, rect, 6, 3, 28, 25, OutlineColor);
+        DrawLine(pixels, stride, rect, 8, 24, 25, 5, WoodMid);
+        DrawLine(pixels, stride, rect, 7, 24, 24, 5, WoodDark);
+        DrawLine(pixels, stride, rect, 6, 7, 23, 25, WoodMid);
+        DrawLine(pixels, stride, rect, 7, 7, 24, 25, WoodDark);
+        FillRect(pixels, stride, rect, 3, 13, 26, 3, OutlineColor);
+        FillRect(pixels, stride, rect, 4, 14, 24, 2, WoodMid);
+        FillRect(pixels, stride, rect, 4, 14, 8, 1, WoodLight);
+        SetPixel(pixels, stride, rect, 9, 14, Moonlight);
+        SetPixel(pixels, stride, rect, 12, 25, SlateLight);
+        SetPixel(pixels, stride, rect, 22, 24, CrimsonDark);
     }
 
     private static void RenderBloodAltar(Color[] pixels, int stride, Rectangle rect)
     {
-        FillRect(pixels, stride, rect, 1, 21, 14, 3, ShadowColor);
-        FillRect(pixels, stride, rect, 2, 9, 12, 12, OutlineColor);
-        FillRect(pixels, stride, rect, 3, 10, 10, 10, SlateMid);
-        FillRect(pixels, stride, rect, 3, 10, 1, 10, Moonlight);
-        FillRect(pixels, stride, rect, 12, 10, 1, 10, OutlineColor);
-        FillRect(pixels, stride, rect, 4, 11, 8, 8, SlateDark);
-        FillRect(pixels, stride, rect, 1, 8, 14, 2, OutlineColor);
-        FillRect(pixels, stride, rect, 2, 9, 12, 1, Mix(SlateMid, Moonlight, 0.35f));
-        FillRect(pixels, stride, rect, 4, 11, 8, 1, Mix(SlateDark, Moonlight, 0.15f));
+        FillRect(pixels, stride, rect, 3, 43, 26, 4, ShadowColor);
+        FillRect(pixels, stride, rect, 4, 30, 24, 13, OutlineColor);
+        FillRect(pixels, stride, rect, 6, 31, 20, 11, SlateMid);
+        FillRect(pixels, stride, rect, 6, 31, 3, 11, Moonlight);
+        FillRect(pixels, stride, rect, 23, 31, 3, 11, ShadowColor);
+        FillRect(pixels, stride, rect, 8, 33, 16, 8, SlateDark);
+        FillRect(pixels, stride, rect, 3, 27, 26, 4, OutlineColor);
+        FillRect(pixels, stride, rect, 5, 28, 22, 3, SlateMid);
+        FillRect(pixels, stride, rect, 5, 28, 22, 1, SlateLight);
+        FillRect(pixels, stride, rect, 8, 33, 16, 2, Mix(SlateDark, Moonlight, 0.16f));
 
-        FillRect(pixels, stride, rect, 7, 5, 2, 4, OutlineColor);
-        FillRect(pixels, stride, rect, 5, 6, 6, 2, OutlineColor);
-        FillRect(pixels, stride, rect, 8, 6, 1, 2, CrimsonBright);
-        FillRect(pixels, stride, rect, 6, 7, 4, 1, CrimsonDark);
-        SetPixel(pixels, stride, rect, 7, 5, Moonlight);
+        // Glowing crimson runes carved into the altar face.
+        FillRect(pixels, stride, rect, 15, 36, 2, 5, CrimsonBright);
+        FillRect(pixels, stride, rect, 11, 38, 10, 2, CrimsonBright);
+        FillRect(pixels, stride, rect, 12, 36, 2, 2, CrimsonDark);
+        FillRect(pixels, stride, rect, 18, 36, 2, 2, CrimsonDark);
+        SetPixel(pixels, stride, rect, 15, 35, Moonlight);
+        SetPixel(pixels, stride, rect, 16, 37, GothicPalette.BloodGlow);
 
-        FillRect(pixels, stride, rect, 2, 20, 12, 2, CrimsonDark);
-        FillRect(pixels, stride, rect, 3, 21, 10, 1, CrimsonBright);
-        FillRect(pixels, stride, rect, 5, 22, 6, 1, CrimsonDark);
-        SetPixel(pixels, stride, rect, 4, 21, Moonlight);
+        FillRect(pixels, stride, rect, 12, 22, 8, 5, OutlineColor);
+        FillRect(pixels, stride, rect, 14, 18, 4, 5, OutlineColor);
+        FillRect(pixels, stride, rect, 15, 18, 2, 4, CrimsonBright);
+        FillRect(pixels, stride, rect, 4, 41, 24, 2, CrimsonDark);
+        FillRect(pixels, stride, rect, 6, 42, 20, 1, CrimsonBright);
+        SetPixel(pixels, stride, rect, 10, 42, Moonlight);
     }
 
     private static void RenderWoodenCrate(Color[] pixels, int stride, Rectangle rect)
     {
-        FillRect(pixels, stride, rect, 2, 2, 12, 12, OutlineColor);
-        FillRect(pixels, stride, rect, 3, 3, 10, 10, WoodMid);
-        FillRect(pixels, stride, rect, 4, 4, 8, 8, WoodDark);
-        FillRect(pixels, stride, rect, 3, 3, 10, 1, Mix(WoodMid, Moonlight, 0.2f));
-        FillRect(pixels, stride, rect, 3, 4, 1, 9, Mix(WoodMid, Moonlight, 0.15f));
-        FillRect(pixels, stride, rect, 4, 6, 8, 1, OutlineColor);
-        FillRect(pixels, stride, rect, 4, 10, 8, 1, OutlineColor);
-        DrawLine(pixels, stride, rect, 4, 4, 11, 11, OutlineColor);
-        DrawLine(pixels, stride, rect, 11, 4, 4, 11, OutlineColor);
-        SetPixel(pixels, stride, rect, 5, 5, Mix(WoodMid, Moonlight, 0.3f));
-        SetPixel(pixels, stride, rect, 10, 10, CrimsonDark);
+        FillRect(pixels, stride, rect, 4, 4, 24, 24, OutlineColor);
+        FillRect(pixels, stride, rect, 6, 6, 20, 20, WoodMid);
+        FillRect(pixels, stride, rect, 7, 7, 18, 18, WoodDark);
+        FillRect(pixels, stride, rect, 6, 6, 20, 2, WoodLight);
+        FillRect(pixels, stride, rect, 6, 7, 2, 18, WoodLight);
+
+        // Iron bands and rivets.
+        FillRect(pixels, stride, rect, 6, 12, 20, 2, SlateMid);
+        FillRect(pixels, stride, rect, 6, 20, 20, 2, SlateMid);
+        FillRect(pixels, stride, rect, 6, 12, 20, 1, SlateLight);
+        FillRect(pixels, stride, rect, 6, 20, 20, 1, SlateLight);
+        SetPixel(pixels, stride, rect, 9, 12, Moonlight);
+        SetPixel(pixels, stride, rect, 22, 13, ShadowColor);
+        SetPixel(pixels, stride, rect, 9, 21, Moonlight);
+        SetPixel(pixels, stride, rect, 22, 21, ShadowColor);
+
+        DrawLine(pixels, stride, rect, 8, 8, 22, 22, WoodMid);
+        DrawLine(pixels, stride, rect, 22, 8, 8, 22, WoodDark);
+        FillRect(pixels, stride, rect, 14, 14, 4, 4, Gold);
+        FillRect(pixels, stride, rect, 15, 15, 2, 2, GothicPalette.EmberCore);
+        SetPixel(pixels, stride, rect, 9, 9, Moonlight);
     }
 
     private static void WritePixel(Color[] pixels, int stride, Rectangle rect, int x, int y, Color color)

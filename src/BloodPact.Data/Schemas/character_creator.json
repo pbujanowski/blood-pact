@@ -70,40 +70,36 @@
   ],
   "appearanceOptions": {
     "skinTones": [
-      "#F2D6C4FF",
-      "#E0B99BFF",
-      "#C79A78FF",
-      "#A9744FFF",
-      "#7E5236FF",
-      "#D9C2B0FF",
-      "#B08A76FF",
-      "#8C6A55FF"
+      "#E8DCE0FF",
+      "#C4B8C7FF",
+      "#9E8878FF",
+      "#6E4E42FF",
+      "#D9B4BCFF",
+      "#9EB0A8FF"
     ],
     "hairColors": [
-      "#1A1418FF",
-      "#2E2230FF",
-      "#4A3428FF",
-      "#6E4B2AFF",
-      "#A8895BFF",
-      "#D8D2C6FF",
-      "#7A2B2BFF",
-      "#3A4A3CFF"
+      "#1E1C2EFF",
+      "#EDE8F0FF",
+      "#B81D30FF",
+      "#B85A2AFF",
+      "#2B4278FF",
+      "#C99A3EFF"
     ],
     "eyeColors": [
-      "#B3121FFF",
-      "#D9A521FF",
-      "#2FA37AFF",
-      "#3C6FD1FF",
-      "#9B4BD6FF",
-      "#E8E2D0FF"
+      "#FF2A44FF",
+      "#4CE0F5FF",
+      "#FFB833FF",
+      "#B84DFFFF",
+      "#33E68AFF",
+      "#D6E6FFFF"
     ],
     "cloakColors": [
-      "#2B0F16FF",
-      "#1A1A24FF",
-      "#22301FFF",
-      "#3B2A1AFF",
-      "#4A1E2BFF",
-      "#0F2026FF"
+      "#B81B2EFF",
+      "#234885FF",
+      "#1D6650FF",
+      "#5E276EFF",
+      "#9E622BFF",
+      "#2E3042FF"
     ],
     "hairStyleKeys": [
       "hair_none",

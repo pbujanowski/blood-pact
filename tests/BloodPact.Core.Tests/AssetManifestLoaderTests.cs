@@ -6,10 +6,10 @@ public sealed class AssetManifestLoaderTests
 {
     private const string ValidManifest = """
 {
-"Tiles": { "tile_cobblestone": { "frameWidth": 16, "frameHeight": 16 } },
-"Props": { "prop_gravestone": { "frameWidth": 16, "frameHeight": 24 } },
-"Enemies": { "enemy_feral_ghoul": { "frameWidth": 16, "frameHeight": 20, "directionCount": 8, "framesPerDirection": 4 } },
-"Pickups": { "item_blood_vial": { "frameWidth": 16, "frameHeight": 16 } },
+"Tiles": { "tile_cobblestone": { "frameWidth": 32, "frameHeight": 32 } },
+"Props": { "prop_gravestone": { "frameWidth": 32, "frameHeight": 48 } },
+"Enemies": { "enemy_feral_ghoul": { "frameWidth": 32, "frameHeight": 40, "directionCount": 8, "framesPerDirection": 4 } },
+"Pickups": { "item_blood_vial": { "frameWidth": 32, "frameHeight": 32 } },
 "Sfx": { "sfx_melee_slash": { "loop": false } },
 "Music": { "bgm_vesper_night": { "loop": true } }
 }
@@ -22,13 +22,13 @@ public sealed class AssetManifestLoaderTests
 
         var tile = Assert.Single(manifest.Tiles).Value;
         Assert.Equal("tile_cobblestone", tile.Key);
-        Assert.Equal(16, tile.FrameWidth);
-        Assert.Equal(16, tile.FrameHeight);
+        Assert.Equal(32, tile.FrameWidth);
+        Assert.Equal(32, tile.FrameHeight);
 
         var enemy = Assert.Single(manifest.Enemies).Value;
         Assert.Equal(8, enemy.DirectionCount);
         Assert.Equal(4, enemy.FramesPerDirection);
-        Assert.Equal(20, enemy.FrameHeight);
+        Assert.Equal(40, enemy.FrameHeight);
 
         Assert.False(Assert.Single(manifest.Sfx).Value.Loop);
         Assert.True(Assert.Single(manifest.Music).Value.Loop);
@@ -38,10 +38,10 @@ public sealed class AssetManifestLoaderTests
     public void Deserialize_WhenSectionContainsDuplicateKey_ThrowsInvalidDataException()
     {
         var json = ValidManifest.Replace(
-            "\"Tiles\": { \"tile_cobblestone\": { \"frameWidth\": 16, \"frameHeight\": 16 } }",
+            "\"Tiles\": { \"tile_cobblestone\": { \"frameWidth\": 32, \"frameHeight\": 32 } }",
             "\"Tiles\": {" +
-            " \"tile_cobblestone\": { \"frameWidth\": 16, \"frameHeight\": 16 }," +
-            " \"tile_cobblestone\": { \"frameWidth\": 16, \"frameHeight\": 16 } }");
+            " \"tile_cobblestone\": { \"frameWidth\": 32, \"frameHeight\": 32 }," +
+            " \"tile_cobblestone\": { \"frameWidth\": 32, \"frameHeight\": 32 } }");
 
         Assert.Throws<InvalidDataException>(() => AssetManifestLoader.Deserialize(json));
     }
@@ -50,8 +50,8 @@ public sealed class AssetManifestLoaderTests
     public void Deserialize_WhenFrameWidthIsNotPositive_ThrowsInvalidDataException()
     {
         var json = ValidManifest.Replace(
-            "\"item_blood_vial\": { \"frameWidth\": 16, \"frameHeight\": 16 }",
-            "\"item_blood_vial\": { \"frameWidth\": 0, \"frameHeight\": 16 }");
+            "\"item_blood_vial\": { \"frameWidth\": 32, \"frameHeight\": 32 }",
+            "\"item_blood_vial\": { \"frameWidth\": 0, \"frameHeight\": 32 }");
 
         Assert.Throws<InvalidDataException>(() => AssetManifestLoader.Deserialize(json));
     }
@@ -60,8 +60,8 @@ public sealed class AssetManifestLoaderTests
     public void Deserialize_WhenFrameSizeIsUnsupported_ThrowsInvalidDataException()
     {
         var json = ValidManifest.Replace(
-            "\"tile_cobblestone\": { \"frameWidth\": 16, \"frameHeight\": 16 }",
-            "\"tile_cobblestone\": { \"frameWidth\": 32, \"frameHeight\": 32 }");
+            "\"tile_cobblestone\": { \"frameWidth\": 32, \"frameHeight\": 32 }",
+            "\"tile_cobblestone\": { \"frameWidth\": 48, \"frameHeight\": 48 }");
 
         Assert.Throws<InvalidDataException>(() => AssetManifestLoader.Deserialize(json));
     }

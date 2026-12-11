@@ -65,8 +65,8 @@ public sealed class LayeredCharacterRenderer : IDisposable
 
         var source = ProceduralCharacterTextures.GetSourceRectangle(animation);
         var origin = new Vector2(
-            ProceduralCharacterTextures.FrameSize * 0.5f,
-            ProceduralCharacterTextures.FrameSize - 1f);
+            ProceduralCharacterTextures.FrameWidth * 0.5f,
+            ProceduralCharacterTextures.FrameHeight - 1f);
 
         var skinColor = Multiply(GetColor(_skinColors, appearance.SkinColorIndex), tint);
         var hairColor = Multiply(GetColor(_hairColors, appearance.HairColorIndex), tint);

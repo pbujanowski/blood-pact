@@ -337,7 +337,7 @@ public sealed class Game1 : Game
 
     protected override void Draw(GameTime gameTime)
     {
-        GraphicsDevice.Clear(new Color(20, 16, 24));
+        GraphicsDevice.Clear(new Color(16, 12, 24));
 
         if (_hasSession)
         {
@@ -385,13 +385,14 @@ public sealed class Game1 : Game
             (int)MathF.Round(bounds.Width * uiScale),
             (int)MathF.Round(bounds.Height * uiScale));
 
+        var previewScale = screenBounds.Width >= 144 && screenBounds.Height >= 176 ? 4 : 3;
         _layeredCharacterRenderer.DrawPreview(
             screenBounds,
             _characterCreatorUiSystem.PreviewDirection,
             _characterCreatorUiSystem.Appearance,
             _characterCreatorUiSystem.Identity.Gender,
             totalSeconds,
-            integerScale: 5);
+            integerScale: previewScale);
     }
 
     private void SaveActivePlayer()

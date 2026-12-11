@@ -5,11 +5,11 @@ using Microsoft.Xna.Framework.Graphics;
 namespace BloodPact.Client.Rendering;
 
 /// <summary>
-/// Generates the 8-direction enemy sheets and 16x16 pickup sprites listed in
-/// <c>assets_manifest.json</c>. Every generated texture is registered in a
+/// Generates the 8-direction 32x40/32x48 enemy sheets and 32x32 pickup sprites
+/// listed in <c>assets_manifest.json</c>. Every generated texture is registered in a
 /// <see cref="ClientTextureRegistry"/> so actors and pickups carrying a
 /// <c>SpriteComponent.TextureKey</c> render without additional wiring.
-/// Palettes use the shared <c>#141018</c> outline and 45-degree top-left lighting.
+/// Palettes come from <see cref="GothicPalette"/> with 45-degree top-left moonlight.
 /// </summary>
 public sealed class ProceduralEntityTextures : IDisposable
 {
@@ -17,36 +17,37 @@ public sealed class ProceduralEntityTextures : IDisposable
     public const int IdleFrameCount = 2;
     public const int WalkFrameCount = 4;
     public const int ColumnsPerDirection = IdleFrameCount + WalkFrameCount;
-    public const int PickupFrameSize = 16;
+    public const int PickupFrameSize = 32;
 
-    private static readonly Color OutlineColor = new(0x14, 0x10, 0x18);
-    private static readonly Color GhoulSkin = new(0x7A, 0x8B, 0x7A);
-    private static readonly Color GhoulSkinLight = new(0x9D, 0xAF, 0x96);
-    private static readonly Color GhoulSkinDark = new(0x57, 0x66, 0x57);
-    private static readonly Color GhoulCloth = new(0x3B, 0x32, 0x38);
-    private static readonly Color GhoulClothLight = new(0x59, 0x4B, 0x54);
-    private static readonly Color GhoulClothDark = new(0x29, 0x23, 0x28);
-    private static readonly Color CrimsonClaw = new(0x9E, 0x1B, 0x24);
-    private static readonly Color CrimsonEye = new(0xD9, 0x26, 0x38);
-    private static readonly Color HoundFur = new(0x25, 0x23, 0x2E);
-    private static readonly Color HoundFurLight = new(0x3E, 0x3B, 0x4B);
-    private static readonly Color HoundFurDark = new(0x16, 0x14, 0x1D);
-    private static readonly Color HunterCoat = new(0x2E, 0x22, 0x28);
-    private static readonly Color HunterCoatLight = new(0x4C, 0x3A, 0x43);
-    private static readonly Color HunterHat = new(0x1C, 0x17, 0x1D);
-    private static readonly Color HunterHatLight = new(0x38, 0x2E, 0x39);
-    private static readonly Color PaleSkin = new(0xC2, 0xA7, 0x99);
-    private static readonly Color Crimson = new(0x9E, 0x1B, 0x24);
-    private static readonly Color CrimsonLight = new(0xC8, 0x3A, 0x46);
-    private static readonly Color Silver = new(0xC8, 0xD6, 0xE5);
-    private static readonly Color SilverDark = new(0x7F, 0x8C, 0x9B);
-    private static readonly Color Gold = new(0xB9, 0x8A, 0x3A);
-    private static readonly Color GoldLight = new(0xE0, 0xB7, 0x63);
-    private static readonly Color Slate = new(0x4A, 0x4F, 0x61);
-    private static readonly Color SlateDark = new(0x2D, 0x30, 0x3D);
-    private static readonly Color Glass = new(0xB8, 0xCF, 0xD8);
-    private static readonly Color GlassDark = new(0x6E, 0x86, 0x91);
-    private static readonly Color Cork = new(0x6B, 0x4A, 0x32);
+    private static readonly Color OutlineColor = GothicPalette.Ink;
+    private static readonly Color GhoulSkin = GothicPalette.MossMid;
+    private static readonly Color GhoulSkinLight = GothicPalette.MossBright;
+    private static readonly Color GhoulSkinDark = GothicPalette.MossDeep;
+    private static readonly Color GhoulCloth = GothicPalette.ShadowMid;
+    private static readonly Color GhoulClothLight = GothicPalette.StoneBase;
+    private static readonly Color GhoulClothDark = GothicPalette.ShadowDeep;
+    private static readonly Color ClawColor = GothicPalette.BloodDried;
+    private static readonly Color ClawTip = GothicPalette.BloodGlow;
+    private static readonly Color CrimsonEye = GothicPalette.BloodGlow;
+    private static readonly Color HoundFur = GothicPalette.ShadowMid;
+    private static readonly Color HoundFurLight = GothicPalette.StoneBase;
+    private static readonly Color HoundFurDark = GothicPalette.ShadowDeep;
+    private static readonly Color HunterCoat = GothicPalette.ShadowDeep;
+    private static readonly Color HunterCoatLight = GothicPalette.ShadowMid;
+    private static readonly Color HunterHat = GothicPalette.Ink;
+    private static readonly Color HunterHatLight = GothicPalette.StoneBase;
+    private static readonly Color PaleSkin = GothicPalette.StoneLit;
+    private static readonly Color Crimson = GothicPalette.Crimson;
+    private static readonly Color CrimsonLight = GothicPalette.BloodGlow;
+    private static readonly Color Silver = GothicPalette.MoonRim;
+    private static readonly Color SilverDark = GothicPalette.StoneBase;
+    private static readonly Color Gold = GothicPalette.GoldTrim;
+    private static readonly Color GoldLight = GothicPalette.EmberCore;
+    private static readonly Color Slate = GothicPalette.StoneBase;
+    private static readonly Color SlateDark = GothicPalette.ShadowMid;
+    private static readonly Color Glass = GothicPalette.MoonRim;
+    private static readonly Color GlassDark = GothicPalette.StoneBase;
+    private static readonly Color Cork = GothicPalette.WoodMid;
 
     private readonly ClientTextureRegistry _registry = new();
     private bool _disposed;
@@ -55,10 +56,10 @@ public sealed class ProceduralEntityTextures : IDisposable
     {
         ArgumentNullException.ThrowIfNull(graphicsDevice);
 
-        RegisterEnemy(graphicsDevice, "enemy_feral_ghoul", 16, 20);
-        RegisterEnemy(graphicsDevice, "enemy_grave_hound", 16, 20);
-        RegisterEnemy(graphicsDevice, "enemy_witch_hunter", 16, 20);
-        RegisterEnemy(graphicsDevice, "enemy_huntmaster_varr", 16, 24);
+        RegisterEnemy(graphicsDevice, "enemy_feral_ghoul", 32, 40);
+        RegisterEnemy(graphicsDevice, "enemy_grave_hound", 32, 40);
+        RegisterEnemy(graphicsDevice, "enemy_witch_hunter", 32, 40);
+        RegisterEnemy(graphicsDevice, "enemy_huntmaster_varr", 32, 48);
 
         RegisterPickup(graphicsDevice, "item_moon_chalice");
         RegisterPickup(graphicsDevice, "item_burial_token");
@@ -121,7 +122,7 @@ public sealed class ProceduralEntityTextures : IDisposable
                         break;
                 }
 
-                ApplyOutline(pixels, sheetWidth, frame, frameWidth, frameHeight);
+                ApplyOutline(pixels, sheetWidth, frame);
             }
         }
 
@@ -155,7 +156,7 @@ public sealed class ProceduralEntityTextures : IDisposable
                 break;
         }
 
-        ApplyOutline(pixels, PickupFrameSize, frame, PickupFrameSize, PickupFrameSize);
+        ApplyOutline(pixels, PickupFrameSize, frame);
 
         var texture = new Texture2D(graphicsDevice, PickupFrameSize, PickupFrameSize);
         texture.SetData(pixels);
@@ -173,7 +174,7 @@ public sealed class ProceduralEntityTextures : IDisposable
     {
         if (walking)
         {
-            return frameIndex is 1 or 3 ? -1 : 0;
+            return frameIndex is 1 or 3 ? -2 : 0;
         }
 
         return frameIndex == 1 ? 1 : 0;
@@ -187,57 +188,65 @@ public sealed class ProceduralEntityTextures : IDisposable
         int bob)
     {
         var facingX = GetFacingX(direction);
-        var profileShift = IsProfile(direction) ? facingX : 0;
+        var profileShift = IsProfile(direction) ? facingX * 2 : 0;
         var backFacing = IsBackFacing(direction);
-        var headX = 5 + profileShift + (walking && frameIndex == 2 ? facingX : 0);
+        var headX = 11 + profileShift;
         var headY = 4 + bob;
-        var shoulderY = headY + 4;
+        var shoulderY = headY + 9;
 
-        // Hunched back hump and skull.
-        frame.Fill(headX - 2, headY + 1, 2, 4, GhoulSkinDark);
-        frame.Fill(headX - 1, headY - 1, 8, 2, GhoulSkinDark);
-        frame.Fill(headX, headY, 6, 4, GhoulSkin);
-        frame.Fill(headX, headY, 6, 1, GhoulSkinLight);
-        frame.Fill(headX, headY, 1, 4, GhoulSkinLight);
-        frame.Fill(headX + 1, headY + 3, 4, 1, GhoulSkinDark);
+        // Hunched back hump and skull with a 45-degree rim highlight.
+        frame.Fill(headX - 5, headY + 2, 4, 8, GhoulSkinDark);
+        frame.Fill(headX - 3, headY - 2, 14, 4, GhoulSkinDark);
+        frame.Fill(headX, headY, 10, 8, GhoulSkin);
+        frame.Fill(headX, headY, 10, 2, GhoulSkinLight);
+        frame.Fill(headX, headY, 3, 5, GhoulSkinLight);
+        frame.Fill(headX + 7, headY + 2, 3, 6, GhoulSkinDark);
+        frame.Fill(headX + 2, headY + 6, 7, 2, GhoulSkinDark);
+        frame.Fill(headX + 3, headY + 8, 4, 1, GhoulSkinDark);
 
         if (!backFacing)
         {
             var eyeX = headX + 2 + facingX;
-            frame.Set(eyeX, headY + 2, CrimsonEye);
+            frame.Fill(eyeX, headY + 3, 2, 2, CrimsonEye);
             if (!IsProfile(direction))
             {
-                frame.Set(headX + 4 + facingX, headY + 2, CrimsonEye);
+                frame.Fill(headX + 7 + facingX, headY + 3, 2, 2, CrimsonEye);
             }
         }
 
-        // Ragged cloth torso with a sunken chest.
-        frame.Fill(3, shoulderY, 10, 2, GhoulClothLight);
-        frame.Fill(4, shoulderY + 1, 8, 5, GhoulCloth);
-        frame.Fill(5, shoulderY + 2, 6, 3, GhoulClothDark);
-        frame.Fill(4, shoulderY + 6, 2, 1, GhoulClothLight);
-        frame.Fill(8, shoulderY + 6, 3, 1, GhoulClothLight);
-        frame.Fill(6, shoulderY + 6, 1, 1, GhoulClothDark);
+        // Tattered cloth torso with exposed ribs and a sunken chest.
+        frame.Fill(8, shoulderY, 16, 3, GhoulClothLight);
+        frame.Fill(7, shoulderY + 1, 18, 6, GhoulCloth);
+        frame.Fill(9, shoulderY + 3, 14, 5, GhoulClothDark);
+        frame.Fill(10, shoulderY + 4, 12, 1, GhoulClothLight);
+        frame.Fill(10, shoulderY + 6, 12, 1, GhoulClothLight);
+        frame.Fill(9, shoulderY + 7, 4, 2, GhoulClothLight);
+        frame.Fill(17, shoulderY + 8, 3, 2, GhoulClothLight);
+        frame.Fill(13, shoulderY + 8, 4, 1, GhoulClothDark);
 
-        // Long arms ending in crimson claws.
-        var leftArmX = 2 + (walking && frameIndex == 0 ? facingX : 0);
-        var rightArmX = 12 + (walking && frameIndex == 2 ? facingX : 0);
-        frame.Fill(leftArmX, shoulderY + 2, 2, 4, GhoulSkin);
-        frame.Fill(rightArmX, shoulderY + 2, 2, 4, GhoulSkin);
-        frame.Fill(leftArmX, shoulderY + 2, 1, 3, GhoulSkinLight);
-        frame.Fill(rightArmX, shoulderY + 2, 1, 3, GhoulSkinLight);
-        frame.Fill(leftArmX, shoulderY + 6, 2, 2, CrimsonClaw);
-        frame.Fill(rightArmX, shoulderY + 6, 2, 2, CrimsonClaw);
-        frame.Set(leftArmX + 1, shoulderY + 7, CrimsonLight);
-        frame.Set(rightArmX + 1, shoulderY + 7, CrimsonLight);
+        // Long arms ending in bloody claws.
+        var leftArmX = 4 + (walking && frameIndex == 0 ? facingX * 2 : 0);
+        var rightArmX = 24 + (walking && frameIndex == 2 ? facingX * 2 : 0);
+        frame.Fill(leftArmX, shoulderY + 3, 4, 7, GhoulSkin);
+        frame.Fill(rightArmX, shoulderY + 3, 4, 7, GhoulSkin);
+        frame.Fill(leftArmX, shoulderY + 3, 2, 5, GhoulSkinLight);
+        frame.Fill(rightArmX + 2, shoulderY + 3, 2, 5, GhoulSkinLight);
+        frame.Fill(leftArmX, shoulderY + 10, 4, 4, ClawColor);
+        frame.Fill(rightArmX, shoulderY + 10, 4, 4, ClawColor);
+        frame.Fill(leftArmX, shoulderY + 13, 1, 1, ClawTip);
+        frame.Fill(leftArmX + 3, shoulderY + 13, 1, 1, ClawTip);
+        frame.Fill(rightArmX, shoulderY + 13, 1, 1, ClawTip);
+        frame.Fill(rightArmX + 3, shoulderY + 13, 1, 1, ClawTip);
 
         // Bent legs and bare feet.
-        var leftLegX = 5 + (walking && frameIndex == 0 ? facingX : 0);
-        var rightLegX = 9 + (walking && frameIndex == 2 ? facingX : 0);
-        frame.Fill(leftLegX, shoulderY + 6, 2, 4, GhoulSkinDark);
-        frame.Fill(rightLegX, shoulderY + 6, 2, 4, GhoulSkinDark);
-        frame.Fill(leftLegX, shoulderY + 9, 2, 1, GhoulSkin);
-        frame.Fill(rightLegX, shoulderY + 9, 2, 1, GhoulSkin);
+        var leftLegX = 11 + (walking && frameIndex == 0 ? facingX * 2 : 0);
+        var rightLegX = 18 + (walking && frameIndex == 2 ? facingX * 2 : 0);
+        frame.Fill(leftLegX, shoulderY + 8, 4, 7, GhoulSkinDark);
+        frame.Fill(rightLegX, shoulderY + 8, 4, 7, GhoulSkinDark);
+        frame.Fill(leftLegX, shoulderY + 8, 2, 5, GhoulSkin);
+        frame.Fill(rightLegX + 2, shoulderY + 8, 2, 5, GhoulSkin);
+        frame.Fill(leftLegX - 1, shoulderY + 15, 6, 2, GhoulSkinDark);
+        frame.Fill(rightLegX - 1, shoulderY + 15, 6, 2, GhoulSkinDark);
     }
 
     private static void DrawGraveHound(
@@ -250,48 +259,51 @@ public sealed class ProceduralEntityTextures : IDisposable
         var facingX = GetFacingX(direction);
         var backFacing = IsBackFacing(direction);
         var profile = IsProfile(direction);
-        var bodyY = 10 + bob;
-        var stride = walking && frameIndex is 1 or 3 ? 1 : 0;
+        var bodyY = 15 + bob;
+        var stride = walking && frameIndex is 1 or 3 ? 2 : 0;
 
-        // Long low body with a raised spine.
-        frame.Fill(3, bodyY, 10, 5, HoundFur);
-        frame.Fill(4, bodyY + 1, 8, 3, HoundFurDark);
-        frame.Fill(3, bodyY, 10, 1, HoundFurLight);
-        frame.Fill(3, bodyY, 1, 5, HoundFurLight);
+        // Long low body with a raised spine and ribcage shading.
+        frame.Fill(7, bodyY, 18, 8, HoundFur);
+        frame.Fill(8, bodyY + 2, 16, 4, HoundFurDark);
+        frame.Fill(7, bodyY, 18, 2, HoundFurLight);
+        frame.Fill(7, bodyY, 2, 8, HoundFurLight);
+        frame.Fill(12, bodyY + 2, 10, 1, HoundFurLight);
+        frame.Fill(12, bodyY + 4, 10, 1, HoundFurLight);
+        frame.Fill(12, bodyY + 6, 9, 1, HoundFurLight);
 
         if (profile)
         {
-            var headX = facingX > 0 ? 11 : 1;
-            frame.Fill(headX, bodyY - 1, 4, 4, HoundFur);
-            frame.Fill(headX, bodyY - 1, 4, 1, HoundFurLight);
-            frame.Fill(headX + (facingX > 0 ? 2 : 0), bodyY + 1, 2, 2, HoundFurDark);
-            frame.Set(headX + (facingX > 0 ? 3 : 0), bodyY, CrimsonEye);
-            frame.Fill(facingX > 0 ? 1 : 13, bodyY + 2, 2, 1, HoundFurDark);
+            var headX = facingX > 0 ? 21 : 3;
+            frame.Fill(headX, bodyY - 3, 8, 7, HoundFur);
+            frame.Fill(headX, bodyY - 3, 8, 2, HoundFurLight);
+            frame.Fill(headX + (facingX > 0 ? 5 : 0), bodyY, 3, 3, HoundFurDark);
+            frame.Fill(headX + (facingX > 0 ? 6 : 1), bodyY - 1, 2, 2, CrimsonEye);
+            frame.Line(facingX > 0 ? 4 : 27, bodyY + 3, facingX > 0 ? 1 : 30, bodyY + 1, HoundFurDark);
         }
         else
         {
-            frame.Fill(5, bodyY - 2, 6, 4, HoundFur);
-            frame.Fill(5, bodyY - 2, 6, 1, HoundFurLight);
-            frame.Fill(6, bodyY + 2, 4, 1, HoundFurDark);
+            frame.Fill(11, bodyY - 5, 10, 8, HoundFur);
+            frame.Fill(11, bodyY - 5, 10, 2, HoundFurLight);
+            frame.Fill(12, bodyY + 2, 8, 2, HoundFurDark);
 
             if (!backFacing)
             {
-                frame.Set(6, bodyY, CrimsonEye);
-                frame.Set(9, bodyY, CrimsonEye);
+                frame.Fill(12, bodyY, 2, 2, CrimsonEye);
+                frame.Fill(18, bodyY, 2, 2, CrimsonEye);
             }
             else
             {
-                frame.Fill(5, bodyY - 1, 6, 2, HoundFurDark);
+                frame.Fill(11, bodyY - 3, 10, 4, HoundFurDark);
             }
         }
 
         // Four legs, alternating during the walk cycle.
-        frame.Fill(4, bodyY + 5 + stride, 2, 3 - stride, HoundFurDark);
-        frame.Fill(6, bodyY + 5, 2, 3, HoundFurDark);
-        frame.Fill(9, bodyY + 5, 2, 3, HoundFurDark);
-        frame.Fill(11, bodyY + 5 + stride, 2, 3 - stride, HoundFurDark);
-        frame.Fill(4, bodyY + 7, 2, 1, HoundFur);
-        frame.Fill(11, bodyY + 7, 2, 1, HoundFur);
+        frame.Fill(8, bodyY + 8 + stride, 3, 7 - stride, HoundFurDark);
+        frame.Fill(12, bodyY + 8, 3, 7, HoundFurDark);
+        frame.Fill(19, bodyY + 8, 3, 7, HoundFurDark);
+        frame.Fill(22, bodyY + 8 + stride, 3, 7 - stride, HoundFurDark);
+        frame.Fill(8, bodyY + 14, 3, 1, HoundFur);
+        frame.Fill(22, bodyY + 14, 3, 1, HoundFur);
     }
 
     private static void DrawWitchHunter(
@@ -302,52 +314,63 @@ public sealed class ProceduralEntityTextures : IDisposable
         int bob)
     {
         var facingX = GetFacingX(direction);
-        var profileShift = IsProfile(direction) ? facingX : 0;
+        var profileShift = IsProfile(direction) ? facingX * 2 : 0;
         var profile = IsProfile(direction);
         var backFacing = IsBackFacing(direction);
-        var headX = 5 + profileShift;
-        var headY = 5 + bob;
+        var headX = 11 + profileShift;
+        var headY = 9 + bob;
 
-        // Wide-brimmed inquisitor hat.
-        frame.Fill(2 + profileShift, headY - 2, 12, 2, HunterHat);
-        frame.Fill(5 + profileShift, headY - 4, 6, 2, HunterHat);
-        frame.Fill(2 + profileShift, headY - 2, 1, 2, HunterHatLight);
-        frame.Fill(5 + profileShift, headY - 4, 6, 1, HunterHatLight);
+        // Wide-brimmed inquisitor hat with a gold buckle.
+        frame.Fill(4 + profileShift, headY - 3, 23, 4, HunterHat);
+        frame.Fill(4 + profileShift, headY - 3, 23, 1, HunterHatLight);
+        frame.Fill(11 + profileShift, headY - 8, 9, 5, HunterHat);
+        frame.Fill(11 + profileShift, headY - 8, 9, 2, HunterHatLight);
+        frame.Fill(13 + profileShift, headY - 6, 5, 2, Gold);
+        frame.Fill(14 + profileShift, headY - 5, 3, 1, GoldLight);
 
         // Face beneath the brim.
-        frame.Fill(headX, headY, 6, 4, PaleSkin);
-        frame.Fill(headX, headY, 6, 1, HunterHatLight);
+        frame.Fill(headX, headY + 1, 10, 7, PaleSkin);
+        frame.Fill(headX, headY + 1, 10, 2, SilverDark);
+        frame.Fill(headX + 7, headY + 2, 3, 6, SilverDark);
         if (!backFacing)
         {
-            frame.Set(headX + 1 + facingX, headY + 2, CrimsonEye);
-            if (!IsProfile(direction))
+            frame.Fill(headX + 2 + facingX, headY + 3, 2, 2, CrimsonEye);
+            if (!profile)
             {
-                frame.Set(headX + 4 + facingX, headY + 2, CrimsonEye);
+                frame.Fill(headX + 7 + facingX, headY + 3, 2, 2, CrimsonEye);
             }
         }
 
-        // Long dark leather coat.
-        var coatY = headY + 4;
-        frame.Fill(4, coatY, 8, 8, HunterCoat);
-        frame.Fill(4, coatY, 8, 1, HunterCoatLight);
-        frame.Fill(4, coatY, 1, 8, HunterCoatLight);
-        frame.Fill(4, coatY + 7, 8, 1, HunterHat);
-        frame.Fill(6, coatY + 2, 1, 5, HunterHat);
-        frame.Fill(9, coatY + 2, 1, 5, HunterHat);
+        // High-collared leather coat with silver buttons and tattered tails.
+        var coatY = headY + 8;
+        frame.Fill(10, coatY, 12, 3, HunterCoatLight);
+        frame.Fill(9, coatY + 2, 14, 14, HunterCoat);
+        frame.Fill(9, coatY + 2, 2, 14, HunterCoatLight);
+        frame.Fill(9, coatY + 15, 14, 1, HunterHat);
+        frame.Fill(13, coatY + 3, 1, 12, HunterHat);
+        frame.Fill(18, coatY + 3, 1, 12, HunterHat);
+        frame.Fill(15, coatY + 4, 2, 1, Silver);
+        frame.Fill(15, coatY + 8, 2, 1, Silver);
+        frame.Fill(10, coatY + 16, 4, 1, HunterHat);
+        frame.Fill(18, coatY + 16, 3, 1, HunterHat);
 
         // Gloved hands and boots.
-        frame.Fill(3, coatY + 2, 1, 3, HunterHatLight);
-        frame.Fill(12, coatY + 2, 1, 3, HunterHatLight);
-        var leftBootX = 5 + (walking && frameIndex == 0 ? facingX : 0);
-        var rightBootX = 9 + (walking && frameIndex == 2 ? facingX : 0);
-        frame.Fill(leftBootX, coatY + 8, 2, 3, HunterHat);
-        frame.Fill(rightBootX, coatY + 8, 2, 3, HunterHat);
+        frame.Fill(7, coatY + 3, 2, 5, HunterHatLight);
+        frame.Fill(23, coatY + 3, 2, 5, HunterHatLight);
+        var leftBootX = 11 + (walking && frameIndex == 0 ? facingX * 2 : 0);
+        var rightBootX = 18 + (walking && frameIndex == 2 ? facingX * 2 : 0);
+        frame.Fill(leftBootX, coatY + 16, 4, 5, HunterHat);
+        frame.Fill(rightBootX, coatY + 16, 4, 5, HunterHat);
+        frame.Fill(leftBootX, coatY + 20, 4, 1, HunterHatLight);
+        frame.Fill(rightBootX, coatY + 20, 4, 1, HunterHatLight);
 
-        // Silver blade catching the moonlight.
-        var bladeX = profile ? (facingX > 0 ? 13 : 2) : 13;
-        frame.Line(bladeX, coatY - 1, bladeX, coatY + 7, Silver);
-        frame.Set(bladeX, coatY - 2, Silver);
-        frame.Set(bladeX, coatY + 8, SilverDark);
+        // Silver rapier catching the moonlight.
+        var bladeX = profile ? (facingX > 0 ? 27 : 3) : 26;
+        var bladeTip = profile ? (facingX > 0 ? 30 : 1) : 29;
+        frame.Line(bladeX, coatY, bladeTip, coatY - 9, Silver);
+        frame.Line(bladeX + 1, coatY, bladeTip + 1, coatY - 9, SilverDark);
+        frame.Fill(bladeX - 2, coatY - 1, 5, 1, Gold);
+        frame.Fill(bladeX, coatY - 1, 1, 3, GoldLight);
     }
 
     private static void DrawHuntmasterVarr(
@@ -358,139 +381,154 @@ public sealed class ProceduralEntityTextures : IDisposable
         int bob)
     {
         var facingX = GetFacingX(direction);
-        var profileShift = IsProfile(direction) ? facingX : 0;
+        var profileShift = IsProfile(direction) ? facingX * 2 : 0;
         var profile = IsProfile(direction);
         var backFacing = IsBackFacing(direction);
-        var headX = 5 + profileShift;
-        var headY = 5 + bob;
+        var headX = 11 + profileShift;
+        var headY = 6 + bob;
 
-        // Tall captain silhouette with a silver-edged mantle.
-        frame.Fill(4, headY - 1, 8, 2, HunterHat);
-        frame.Fill(4, headY - 1, 8, 1, HunterHatLight);
-        frame.Fill(headX, headY + 1, 6, 4, PaleSkin);
-        frame.Fill(headX, headY + 1, 6, 1, HunterHatLight);
+        // Tall captain silhouette with a silver-edged crimson mantle.
+        frame.Fill(headX, headY, 10, 8, PaleSkin);
+        frame.Fill(headX, headY, 10, 2, SilverDark);
+        frame.Fill(headX, headY, 3, 5, Silver);
+        frame.Fill(headX + 7, headY + 2, 3, 6, SilverDark);
+        frame.Fill(headX + 2, headY + 7, 6, 1, SilverDark);
+        frame.Fill(headX + 1, headY - 2, 8, 2, HunterHat);
+        frame.Fill(14, headY - 1, 4, 1, Gold);
+
         if (!backFacing)
         {
-            frame.Set(headX + 1 + facingX, headY + 3, CrimsonEye);
-            if (!IsProfile(direction))
+            frame.Fill(headX + 2 + facingX, headY + 3, 2, 2, CrimsonEye);
+            if (!profile)
             {
-                frame.Set(headX + 4 + facingX, headY + 3, CrimsonEye);
+                frame.Fill(headX + 7 + facingX, headY + 3, 2, 2, CrimsonEye);
             }
         }
 
-        var mantleY = headY + 5;
-        frame.Fill(3, mantleY, 10, 3, Crimson);
-        frame.Fill(3, mantleY, 10, 1, CrimsonLight);
-        frame.Fill(2, mantleY + 1, 2, 3, Silver);
-        frame.Fill(12, mantleY + 1, 2, 3, Silver);
-        frame.Set(2, mantleY + 1, Silver);
-        frame.Set(13, mantleY + 1, Silver);
+        var mantleY = headY + 9;
+        frame.Fill(8, mantleY, 16, 4, Crimson);
+        frame.Fill(8, mantleY, 16, 2, CrimsonLight);
+        frame.Fill(8, mantleY + 3, 16, 1, GothicPalette.BloodDried);
+        frame.Fill(9, mantleY + 2, 14, 1, Gold);
+        frame.Fill(5, mantleY + 1, 4, 5, Silver);
+        frame.Fill(23, mantleY + 1, 4, 5, Silver);
+        frame.Fill(5, mantleY + 1, 4, 1, SilverDark);
+        frame.Fill(23, mantleY + 4, 4, 1, SilverDark);
 
-        var coatY = mantleY + 3;
-        frame.Fill(4, coatY, 8, 8, HunterCoat);
-        frame.Fill(4, coatY, 8, 1, HunterCoatLight);
-        frame.Fill(4, coatY, 1, 8, Crimson);
-        frame.Fill(11, coatY, 1, 8, Crimson);
-        frame.Fill(6, coatY + 2, 1, 5, HunterHat);
-        frame.Fill(9, coatY + 2, 1, 5, HunterHat);
+        var coatY = mantleY + 5;
+        frame.Fill(10, coatY, 12, 16, HunterCoat);
+        frame.Fill(10, coatY, 12, 2, HunterCoatLight);
+        frame.Fill(10, coatY, 2, 16, Crimson);
+        frame.Fill(20, coatY, 2, 16, Crimson);
+        frame.Fill(14, coatY + 2, 1, 13, HunterHat);
+        frame.Fill(18, coatY + 2, 1, 13, HunterHat);
+        frame.Fill(15, coatY + 3, 2, 1, Gold);
+        frame.Fill(15, coatY + 7, 2, 1, Gold);
+        frame.Fill(11, coatY + 16, 4, 1, HunterHat);
+        frame.Fill(18, coatY + 16, 3, 1, HunterHat);
 
-        // Greatsword held diagonally at the captain's side.
-        var bladeBaseX = profile ? (facingX > 0 ? 12 : 2) : 12;
-        var bladeTipX = profile ? (facingX > 0 ? 14 : 1) : 14;
-        frame.Line(bladeBaseX, coatY + 2, bladeTipX, coatY + 10, Silver);
-        frame.Line(bladeBaseX + 1, coatY + 2, bladeTipX + 1, coatY + 10, SilverDark);
-        frame.Set(bladeTipX, coatY + 11, Silver);
-        frame.Fill(bladeBaseX - 1, coatY + 2, 3, 1, Silver);
+        // Ornate greatsword held diagonally at the captain's side.
+        var bladeBaseX = profile ? (facingX > 0 ? 22 : 6) : 23;
+        var bladeTipX = profile ? (facingX > 0 ? 29 : 2) : 28;
+        var bladeBaseY = coatY + 3;
+        var bladeTipY = coatY + 17;
+        frame.Line(bladeBaseX, bladeBaseY, bladeTipX, bladeTipY, Silver);
+        frame.Line(bladeBaseX + 1, bladeBaseY, bladeTipX + 1, bladeTipY, SilverDark);
+        frame.Fill(bladeBaseX - 3, bladeBaseY, 7, 1, Gold);
+        frame.Fill(bladeBaseX, bladeBaseY, 1, 4, GoldLight);
+        frame.Fill(bladeTipX, bladeTipY + 1, 1, 1, Silver);
 
-        var leftBootX = 5 + (walking && frameIndex == 0 ? facingX : 0);
-        var rightBootX = 9 + (walking && frameIndex == 2 ? facingX : 0);
-        frame.Fill(leftBootX, coatY + 8, 2, 4, HunterHat);
-        frame.Fill(rightBootX, coatY + 8, 2, 4, HunterHat);
-        frame.Fill(leftBootX, coatY + 11, 2, 1, Crimson);
-        frame.Fill(rightBootX, coatY + 11, 2, 1, Crimson);
+        var leftBootX = 11 + (walking && frameIndex == 0 ? facingX * 2 : 0);
+        var rightBootX = 18 + (walking && frameIndex == 2 ? facingX * 2 : 0);
+        frame.Fill(leftBootX, coatY + 16, 4, 6, HunterHat);
+        frame.Fill(rightBootX, coatY + 16, 4, 6, HunterHat);
+        frame.Fill(leftBootX, coatY + 21, 4, 1, Crimson);
+        frame.Fill(rightBootX, coatY + 21, 4, 1, Crimson);
     }
 
     private static void DrawMoonChalice(in FrameCanvas frame)
     {
         // Silver rim, crimson wine and a heavy stem.
-        frame.Fill(4, 3, 8, 1, Silver);
-        frame.Fill(4, 4, 8, 4, SilverDark);
-        frame.Fill(5, 4, 6, 3, Crimson);
-        frame.Fill(5, 4, 6, 1, CrimsonLight);
-        frame.Fill(6, 5, 2, 2, Crimson);
-        frame.Fill(7, 8, 2, 4, Silver);
-        frame.Fill(7, 8, 1, 4, Silver);
-        frame.Fill(5, 12, 6, 2, SilverDark);
-        frame.Fill(5, 12, 6, 1, Silver);
-        frame.Set(4, 4, Silver);
-        frame.Set(5, 3, Silver);
+        frame.Fill(8, 6, 16, 2, Silver);
+        frame.Fill(8, 8, 16, 8, SilverDark);
+        frame.Fill(10, 8, 12, 6, Crimson);
+        frame.Fill(10, 8, 12, 2, CrimsonLight);
+        frame.Fill(12, 11, 4, 3, GothicPalette.BloodDried);
+        frame.Fill(14, 16, 4, 8, Silver);
+        frame.Fill(14, 16, 2, 8, SilverDark);
+        frame.Fill(10, 24, 12, 4, SilverDark);
+        frame.Fill(10, 24, 12, 2, Silver);
+        frame.Fill(12, 28, 8, 2, SlateDark);
+        frame.Fill(8, 8, 1, 2, Silver);
+        frame.Fill(9, 6, 2, 1, Silver);
     }
 
     private static void DrawBurialToken(in FrameCanvas frame)
     {
-        // Engraved slate medallion with a gold rim.
-        frame.Fill(4, 3, 8, 10, Gold);
-        frame.Fill(5, 4, 6, 8, Slate);
-        frame.Fill(5, 4, 6, 1, SlateDark);
-        frame.Fill(5, 4, 1, 8, SlateDark);
-        frame.Fill(7, 5, 2, 6, Gold);
-        frame.Fill(6, 7, 4, 2, Gold);
-        frame.Fill(7, 11, 2, 1, GoldLight);
-        frame.Set(4, 3, GoldLight);
-        frame.Set(5, 3, GoldLight);
-        frame.Set(4, 4, GoldLight);
-        frame.Set(11, 12, SlateDark);
+        // Engraved slate medallion with a gold rim and skull relief.
+        frame.Fill(8, 6, 16, 20, Gold);
+        frame.Fill(10, 8, 12, 16, Slate);
+        frame.Fill(10, 8, 12, 2, SlateDark);
+        frame.Fill(10, 8, 2, 16, SlateDark);
+        frame.Fill(13, 11, 6, 5, Gold);
+        frame.Fill(14, 16, 4, 4, Gold);
+        frame.Fill(13, 19, 2, 2, Gold);
+        frame.Fill(17, 19, 2, 2, Gold);
+        frame.Fill(14, 12, 1, 2, GothicPalette.Ink);
+        frame.Fill(17, 12, 1, 2, GothicPalette.Ink);
+        frame.Fill(13, 22, 6, 1, GoldLight);
+        frame.Fill(8, 6, 3, 2, GoldLight);
+        frame.Fill(21, 23, 2, 2, SlateDark);
     }
 
     private static void DrawBloodVial(in FrameCanvas frame)
     {
         // Corked glass vial filled with crimson blood.
-        frame.Fill(6, 1, 4, 2, Cork);
-        frame.Fill(6, 1, 4, 1, Gold);
-        frame.Fill(7, 3, 2, 2, GlassDark);
-        frame.Fill(5, 5, 6, 9, GlassDark);
-        frame.Fill(6, 5, 4, 9, Glass);
-        frame.Fill(6, 7, 4, 6, Crimson);
-        frame.Fill(6, 7, 4, 1, CrimsonLight);
-        frame.Fill(6, 5, 1, 8, Glass);
-        frame.Fill(5, 5, 1, 8, Glass);
-        frame.Set(5, 5, Silver);
-        frame.Set(6, 5, Silver);
-        frame.Set(9, 12, CrimsonLight);
-        frame.Fill(6, 13, 4, 1, GlassDark);
+        frame.Fill(13, 2, 6, 4, Cork);
+        frame.Fill(13, 2, 6, 2, Gold);
+        frame.Fill(14, 6, 4, 4, GlassDark);
+        frame.Fill(10, 10, 12, 18, GlassDark);
+        frame.Fill(12, 10, 8, 18, Glass);
+        frame.Fill(12, 14, 8, 12, Crimson);
+        frame.Fill(12, 14, 8, 2, CrimsonLight);
+        frame.Fill(12, 23, 8, 3, GothicPalette.BloodDried);
+        frame.Fill(12, 10, 2, 16, Glass);
+        frame.Fill(10, 10, 2, 16, Glass);
+        frame.Fill(10, 10, 2, 2, Silver);
+        frame.Fill(11, 10, 1, 2, Silver);
+        frame.Fill(18, 24, 2, 3, CrimsonLight);
+        frame.Fill(12, 28, 8, 2, GlassDark);
     }
 
     private static void ApplyOutline(
         Color[] pixels,
         int stride,
-        in FrameCanvas frame,
-        int frameWidth,
-        int frameHeight)
+        in FrameCanvas frame)
     {
-        Span<bool> hasContent = stackalloc bool[frameWidth * frameHeight];
-        for (var y = 0; y < frameHeight; y++)
+        Span<bool> hasContent = stackalloc bool[frame.Width * frame.Height];
+        for (var y = 0; y < frame.Height; y++)
         {
-            for (var x = 0; x < frameWidth; x++)
+            for (var x = 0; x < frame.Width; x++)
             {
-                hasContent[y * frameWidth + x] =
+                hasContent[y * frame.Width + x] =
                     pixels[(frame.OriginY + y) * stride + frame.OriginX + x].A > 0;
             }
         }
 
-        for (var y = 0; y < frameHeight; y++)
+        for (var y = 0; y < frame.Height; y++)
         {
-            for (var x = 0; x < frameWidth; x++)
+            for (var x = 0; x < frame.Width; x++)
             {
-                if (hasContent[y * frameWidth + x])
+                if (hasContent[y * frame.Width + x])
                 {
                     continue;
                 }
 
                 var touchesSprite =
-                    (x > 0 && hasContent[y * frameWidth + x - 1]) ||
-                    (x + 1 < frameWidth && hasContent[y * frameWidth + x + 1]) ||
-                    (y > 0 && hasContent[(y - 1) * frameWidth + x]) ||
-                    (y + 1 < frameHeight && hasContent[(y + 1) * frameWidth + x]);
+                    (x > 0 && hasContent[y * frame.Width + x - 1]) ||
+                    (x + 1 < frame.Width && hasContent[y * frame.Width + x + 1]) ||
+                    (y > 0 && hasContent[(y - 1) * frame.Width + x]) ||
+                    (y + 1 < frame.Height && hasContent[(y + 1) * frame.Width + x]);
 
                 if (touchesSprite)
                 {
