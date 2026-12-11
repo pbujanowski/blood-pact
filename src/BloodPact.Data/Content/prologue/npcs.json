@@ -1,0 +1,42 @@
+[
+  {
+    "id": "elder_marek",
+    "name": "Elder Marek",
+    "gender": "Male",
+    "dialogueId": "elder_marek_intro",
+    "grantsQuestId": "",
+    "interactRadius": 2.2
+  },
+  {
+    "id": "sister_lyra",
+    "name": "Sister Lyra",
+    "gender": "Female",
+    "dialogueId": "lyra_side",
+    "grantsQuestId": "",
+    "interactRadius": 2.0
+  },
+  {
+    "id": "shrine_echo",
+    "name": "Shrine Echo",
+    "gender": "Female",
+    "dialogueId": "shrine_echo",
+    "grantsQuestId": "",
+    "interactRadius": 2.0
+  },
+  {
+    "id": "camp_survivor",
+    "name": "Camp Survivor",
+    "gender": "Female",
+    "dialogueId": "camp_survivor",
+    "grantsQuestId": "",
+    "interactRadius": 2.0
+  },
+  {
+    "id": "chapel_monk",
+    "name": "Chapel Monk Echo",
+    "gender": "Male",
+    "dialogueId": "chapel_monk",
+    "grantsQuestId": "",
+    "interactRadius": 2.0
+  }
+]

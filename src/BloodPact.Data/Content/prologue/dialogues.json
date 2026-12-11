@@ -1,0 +1,105 @@
+[
+  {
+    "dialogueId": "elder_marek_intro",
+    "speaker": "Elder Marek",
+    "lines": [
+      "You wake with ash in your lungs, {title}.",
+      "Thirst is not a curse, fledgling. It is the chain that keeps you alive.",
+      "A ghoul crawls from Graveyard Hollow. Feed, and remember your name."
+    ],
+    "grantsQuestId": "awakening_thirst",
+    "turnInQuestId": ""
+  },
+  {
+    "dialogueId": "elder_marek_turnin",
+    "speaker": "Elder Marek",
+    "lines": [
+      "The thirst obeyed you. Good. The pact holds.",
+      "Witch hunters smelled it. They carry silver and scripture.",
+      "Cull them before Vesper learns what you are."
+    ],
+    "grantsQuestId": "cull_hunters",
+    "turnInQuestId": "awakening_thirst"
+  },
+  {
+    "dialogueId": "elder_marek_hunters",
+    "speaker": "Elder Marek",
+    "lines": [
+      "Three hunters down, and the camp is quiet.",
+      "They carried a chalice of red glass. Bring it back to me."
+    ],
+    "grantsQuestId": "relic_of_red_moon",
+    "turnInQuestId": "cull_hunters"
+  },
+  {
+    "dialogueId": "lyra_side",
+    "speaker": "Sister Lyra",
+    "lines": [
+      "I should run from you... but my brother did not get a burial.",
+      "Bring his token from Graveyard Hollow. I will pray you stay human a little longer."
+    ],
+    "grantsQuestId": "last_rites",
+    "turnInQuestId": ""
+  },
+  {
+    "dialogueId": "lyra_turnin",
+    "speaker": "Sister Lyra",
+    "lines": [
+      "His token. You brought it back.",
+      "Then he is at rest, and I owe a monster a prayer."
+    ],
+    "grantsQuestId": "",
+    "turnInQuestId": "last_rites"
+  },
+  {
+    "dialogueId": "shrine_echo_relic",
+    "speaker": "Shrine Echo",
+    "lines": [
+      "The chalice is home. The red moon stirs above the grove.",
+      "Keep walking east, {title}. The shrine remembers your oath."
+    ],
+    "grantsQuestId": "whispers_at_shrine",
+    "turnInQuestId": "relic_of_red_moon"
+  },
+  {
+    "dialogueId": "shrine_echo",
+    "speaker": "Shrine Echo",
+    "lines": [
+      "The chalice remembers the oath written in its glass.",
+      "The moon turns red over Chapel Ruins. Huntmaster Varr waits there.",
+      "When the moon turns red, even hunters become prey."
+    ],
+    "grantsQuestId": "the_huntmaster",
+    "turnInQuestId": "whispers_at_shrine"
+  },
+  {
+    "dialogueId": "shrine_echo_turnin",
+    "speaker": "Shrine Echo",
+    "lines": [
+      "Varr is ash, and the moon is quiet.",
+      "Every oath written in blood is remembered, {Title}."
+    ],
+    "grantsQuestId": "",
+    "turnInQuestId": "the_huntmaster"
+  },
+  {
+    "dialogueId": "camp_survivor",
+    "speaker": "Camp Survivor",
+    "lines": [
+      "They came from the chapel ruins at dusk.",
+      "Take anything {Subject} need. Just end them."
+    ],
+    "grantsQuestId": "",
+    "turnInQuestId": ""
+  },
+  {
+    "dialogueId": "chapel_monk",
+    "speaker": "Chapel Monk Echo",
+    "lines": [
+      "This nave once held prayers, now only steel and hunger.",
+      "{Title}, Huntmaster Varr profaned the altar. End his hunt."
+    ],
+    "grantsQuestId": "",
+    "turnInQuestId": ""
+  }
+]

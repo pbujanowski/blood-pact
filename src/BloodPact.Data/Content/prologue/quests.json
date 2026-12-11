@@ -1,0 +1,72 @@
+[
+  {
+    "questId": "awakening_thirst",
+    "title": "Awakening Thirst",
+    "description": "Slay a feral ghoul in Graveyard Hollow (south) and feed.",
+    "objectiveType": "kill",
+    "requiredCount": 1,
+    "targetFaction": "enemy",
+    "targetId": "feral_ghoul",
+    "rewardXp": 40,
+    "autoActivate": true
+  },
+  {
+    "questId": "cull_hunters",
+    "title": "Cull the Hunters",
+    "description": "Slay 3 witch hunters at the Ruined Hunting Camp (west).",
+    "objectiveType": "kill",
+    "requiredCount": 3,
+    "targetFaction": "enemy",
+    "targetId": "witch_hunter",
+    "rewardXp": 120,
+    "prerequisiteQuestId": "awakening_thirst"
+  },
+  {
+    "questId": "relic_of_red_moon",
+    "title": "Relic of the Red Moon",
+    "description": "Recover the moon chalice from the Ruined Hunting Camp (west).",
+    "objectiveType": "fetch",
+    "requiredCount": 1,
+    "targetId": "moon_chalice",
+    "targetX": -24.0,
+    "targetY": 12.0,
+    "targetRadius": 1.5,
+    "rewardXp": 90,
+    "prerequisiteQuestId": "cull_hunters"
+  },
+  {
+    "questId": "whispers_at_shrine",
+    "title": "Whispers at the Shrine",
+    "description": "Reach the Moon Shrine Grove to the east.",
+    "objectiveType": "explore",
+    "requiredCount": 1,
+    "targetX": 48,
+    "targetY": 16,
+    "targetRadius": 2.5,
+    "rewardXp": 80,
+    "prerequisiteQuestId": "relic_of_red_moon"
+  },
+  {
+    "questId": "the_huntmaster",
+    "title": "The Huntmaster",
+    "description": "Slay Huntmaster Varr in the Chapel Ruins (north-east).",
+    "objectiveType": "kill",
+    "requiredCount": 1,
+    "targetFaction": "enemy",
+    "targetId": "huntmaster_varr",
+    "rewardXp": 220,
+    "prerequisiteQuestId": "whispers_at_shrine"
+  },
+  {
+    "questId": "last_rites",
+    "title": "Last Rites",
+    "description": "Find the burial token in Graveyard Hollow (south) and return it to Sister Lyra.",
+    "objectiveType": "fetch",
+    "requiredCount": 1,
+    "targetId": "burial_token",
+    "targetX": 7.5,
+    "targetY": 12.5,
+    "targetRadius": 1.5,
+    "rewardXp": 60
+  }
+]
