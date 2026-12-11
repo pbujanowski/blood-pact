@@ -52,7 +52,8 @@ public sealed class PlayerSavePersistenceTests
                 CloakColors: [0x261B29FF, 0x5A1A24FF],
                 HairStyleKeys: ["hair_none", "hair_long", "hair_hood"],
                 CloakStyleKeys: ["cloak_tattered", "cloak_noble", "cloak_mantle"]),
-            RandomGothicNames: ["Alaric", "Carmilla", "Vespera"]);
+            MaleNames: ["Alaric", "Corvin", "Dorian"],
+            FemaleNames: ["Carmilla", "Vespera", "Lenore"]);
     }
 
     [Fact]

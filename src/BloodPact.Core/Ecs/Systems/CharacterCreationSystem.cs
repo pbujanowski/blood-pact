@@ -76,7 +76,8 @@ public sealed class CharacterCreationSystem
         {
             Name = string.Empty,
             BloodlineIndex = 0,
-            FlawIndex = NoFlawIndex
+            FlawIndex = NoFlawIndex,
+            Gender = CharacterGender.Male
         };
     }
 
@@ -208,7 +209,30 @@ public sealed class CharacterCreationSystem
 
     public void RandomizeName(ref CharacterIdentityComponent identity)
     {
-        identity.Name = _config.RandomGothicNames[_random.Next(_config.RandomGothicNames.Count)];
+        var names = GetNamesForGender(identity.Gender);
+        identity.Name = names[_random.Next(names.Count)];
+    }
+
+    public void SetGender(ref CharacterIdentityComponent identity, CharacterGender gender)
+    {
+        identity.Gender = gender;
+    }
+
+    public void ToggleGender(ref CharacterIdentityComponent identity, int direction)
+    {
+        if (direction == 0)
+        {
+            return;
+        }
+
+        identity.Gender = identity.Gender == CharacterGender.Male
+            ? CharacterGender.Female
+            : CharacterGender.Male;
+    }
+
+    public IReadOnlyList<string> GetNamesForGender(CharacterGender gender)
+    {
+        return gender == CharacterGender.Female ? _config.FemaleNames : _config.MaleNames;
     }
 
     public void Randomize(
@@ -217,6 +241,13 @@ public sealed class CharacterCreationSystem
     {
         RandomizeAppearance(ref appearance);
         RandomizeName(ref identity);
+    }
+
+    public void RandomizeAll(
+        ref CharacterAppearanceComponent appearance,
+        ref CharacterIdentityComponent identity)
+    {
+        Randomize(ref appearance, ref identity);
     }
 
     /// <summary>Normalizes a typed name and marks the builder name validity.</summary>
@@ -366,7 +397,8 @@ public sealed class CharacterCreationSystem
         {
             Name = normalizedName,
             BloodlineIndex = identity.BloodlineIndex,
-            FlawIndex = identity.FlawIndex
+            FlawIndex = identity.FlawIndex,
+            Gender = identity.Gender
         });
         SetOrAdd(gameplayWorld, playerEntity, appearance);
     }

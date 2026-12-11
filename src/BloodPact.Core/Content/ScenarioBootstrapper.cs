@@ -179,7 +179,7 @@ public static class ScenarioBootstrapper
 
     private static void CreateEnemy(ArchWorld world, EnemySpawnDefinition enemy)
     {
-        world.Create(
+        var entity = world.Create(
             new PositionComponent { Value = enemy.Position },
             new VelocityComponent(),
             new CircleColliderComponent { Radius = 0.35f },
@@ -223,6 +223,26 @@ public static class ScenarioBootstrapper
                 AttackRange = enemy.AttackRange,
                 PatrolForward = true
             });
+
+        if (IsHumanoidArchetype(enemy.Archetype))
+        {
+            world.Add(entity, new CharacterIdentityComponent
+            {
+                Name = HumanizeArchetype(enemy.Archetype),
+                BloodlineIndex = 0,
+                FlawIndex = -1,
+                Gender = enemy.Gender
+            });
+            world.Add(entity, new CharacterAppearanceComponent
+            {
+                SkinColorIndex = 0,
+                HairStyleIndex = 1,
+                HairColorIndex = 0,
+                EyeColorIndex = 0,
+                CloakStyleIndex = 0,
+                CloakColorIndex = 0
+            });
+        }
     }
 
     private static void CreateNpc(ArchWorld world, NpcSpawnDefinition npc)
@@ -246,7 +266,57 @@ public static class ScenarioBootstrapper
                 Name = npc.Name,
                 InteractRadius = npc.InteractRadius,
                 GrantsQuestId = npc.GrantsQuestId
+            },
+            new CharacterIdentityComponent
+            {
+                Name = npc.Name,
+                BloodlineIndex = 0,
+                FlawIndex = -1,
+                Gender = npc.Gender
+            },
+            new CharacterAppearanceComponent
+            {
+                SkinColorIndex = 0,
+                HairStyleIndex = 1,
+                HairColorIndex = 0,
+                EyeColorIndex = 0,
+                CloakStyleIndex = 0,
+                CloakColorIndex = 0
             });
+    }
+
+    private static bool IsHumanoidArchetype(string? archetype)
+    {
+        return archetype is not null &&
+            (archetype.Contains("hunter", StringComparison.OrdinalIgnoreCase) ||
+             archetype.Contains("huntmaster", StringComparison.OrdinalIgnoreCase) ||
+             archetype.Contains("knight", StringComparison.OrdinalIgnoreCase) ||
+             archetype.Contains("guard", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string HumanizeArchetype(string archetype)
+    {
+        var buffer = new char[archetype.Length];
+        var length = 0;
+        var capitalize = true;
+        foreach (var character in archetype)
+        {
+            if (character is '_' or '-')
+            {
+                if (length > 0 && buffer[length - 1] != ' ')
+                {
+                    buffer[length++] = ' ';
+                }
+
+                capitalize = true;
+                continue;
+            }
+
+            buffer[length++] = capitalize ? char.ToUpperInvariant(character) : character;
+            capitalize = false;
+        }
+
+        return new string(buffer, 0, length);
     }
 }
 

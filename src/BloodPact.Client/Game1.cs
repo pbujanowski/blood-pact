@@ -379,6 +379,7 @@ public sealed class Game1 : Game
             screenBounds,
             _characterCreatorUiSystem.PreviewDirection,
             _characterCreatorUiSystem.Appearance,
+            _characterCreatorUiSystem.Identity.Gender,
             totalSeconds,
             integerScale: 5);
     }

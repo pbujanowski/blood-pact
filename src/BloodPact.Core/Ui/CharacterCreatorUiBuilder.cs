@@ -25,6 +25,8 @@ public static class CharacterCreatorUiBuilder
     public const string ActionFlawNext = "cc.flaw.next";
     public const string ActionRandomizeAppearance = "cc.random.appearance";
     public const string ActionRandomName = "cc.random.name";
+    public const string ActionGenderPrevious = "cc.gender.prev";
+    public const string ActionGenderNext = "cc.gender.next";
     public const string ActionConfirmPact = "cc.confirm";
     public const string ActionBack = "cc.back";
     public const string ActionNameField = "cc.namefield";
@@ -254,7 +256,28 @@ public static class CharacterCreatorUiBuilder
         tabContents[3].Add(randomName);
         tabContents[3].Add(CreateText(world, "[ RANDOM NAME ]", UiAnchor.Center,
             new Vector2(-150f, -30f), new Vector2(300f, 20f), 306, Text, 1.1f, true));
-        LinkVertical(world, nameField, randomName);
+
+        var genderLabelY = 30f;
+        AddRowLabel(world, tabContents[3], "GENDER", genderLabelY);
+        var genderPrevious = CreateButton(world, ActionGenderPrevious, UiAnchor.Center,
+            new Vector2(RowPreviousX, genderLabelY), new Vector2(44f, 28f), 305);
+        var genderValue = CreateText(world, "MALE", UiAnchor.Center,
+            new Vector2(-176f, genderLabelY), new Vector2(150f, 22f), 306, Accent, 1.4f, true);
+        var genderNext = CreateButton(world, ActionGenderNext, UiAnchor.Center,
+            new Vector2(RowNextX, genderLabelY), new Vector2(44f, 28f), 305);
+        tabContents[3].Add(genderPrevious);
+        tabContents[3].Add(genderValue);
+        tabContents[3].Add(genderNext);
+        tabContents[3].Add(CreateText(world, "<", UiAnchor.Center,
+            new Vector2(RowPreviousX, genderLabelY), new Vector2(44f, 20f), 306, Text, 1.2f, true));
+        tabContents[3].Add(CreateText(world, ">", UiAnchor.Center,
+            new Vector2(RowNextX, genderLabelY), new Vector2(44f, 20f), 306, Text, 1.2f, true));
+
+        LinkHorizontal(world, genderPrevious, genderNext);
+        LinkVertical(world, nameField, genderPrevious);
+        LinkVertical(world, nameField, genderNext);
+        LinkVertical(world, genderPrevious, randomName);
+        LinkVertical(world, genderNext, randomName);
 
         // --- Right panel: preview, summary, actions -------------------------------
         var previewAnchor = CreatePanel(world, isRoot: false, new UiTransformComponent
@@ -348,7 +371,10 @@ public static class CharacterCreatorUiBuilder
             previewPrevious,
             previewNext,
             previewPreviousLabel,
-            previewNextLabel);
+            previewNextLabel,
+            genderValue,
+            genderPrevious,
+            genderNext);
     }
 
     public static string GetTabActionId(int tabIndex) => $"{ActionTabPrefix}{tabIndex}";
@@ -567,7 +593,10 @@ public readonly record struct CharacterCreatorUi(
     Entity PreviewPreviousButton,
     Entity PreviewNextButton,
     Entity PreviewPreviousLabel,
-    Entity PreviewNextLabel);
+    Entity PreviewNextLabel,
+    Entity GenderValue,
+    Entity GenderPreviousButton,
+    Entity GenderNextButton);
 
 public readonly record struct CharacterCreatorTabUi(
     int Index,

@@ -55,6 +55,7 @@ public sealed class LayeredCharacterRenderer : IDisposable
         SpriteBatch spriteBatch,
         in AnimationComponent animation,
         in CharacterAppearanceComponent appearance,
+        CharacterGender gender,
         Vector2 groundAnchor,
         float scale,
         float worldDepth,
@@ -71,19 +72,21 @@ public sealed class LayeredCharacterRenderer : IDisposable
         var hairColor = Multiply(GetColor(_hairColors, appearance.HairColorIndex), tint);
         var eyeColor = Multiply(GetColor(_eyeColors, appearance.EyeColorIndex), tint);
         var cloakColor = Multiply(GetColor(_cloakColors, appearance.CloakColorIndex), tint);
-        var hairSheet = _textures.GetHairSheet(GetKey(_hairStyleKeys, appearance.HairStyleIndex));
-        var cloakSheet = _textures.GetCloakSheet(GetKey(_cloakStyleKeys, appearance.CloakStyleIndex));
+        var hairSheet = _textures.GetHairSheet(gender, GetKey(_hairStyleKeys, appearance.HairStyleIndex));
+        var cloakSheet = _textures.GetCloakSheet(gender, GetKey(_cloakStyleKeys, appearance.CloakStyleIndex));
+        var bodySheet = _textures.GetBodySheet(gender);
+        var eyesSheet = _textures.GetEyesSheet(gender);
 
         // Back-facing actors draw the cloak over the hair so the cape reads as a single
         // silhouette; front-facing actors let the hair fall over the collar instead.
         var backFacing = IsBackFacing(animation.Direction);
         var layer = 0;
 
-        DrawLayer(spriteBatch, _textures.BodySheet, groundAnchor, source, skinColor, scale, origin, worldDepth, layer++);
+        DrawLayer(spriteBatch, bodySheet, groundAnchor, source, skinColor, scale, origin, worldDepth, layer++);
 
         if (!backFacing)
         {
-            DrawLayer(spriteBatch, _textures.EyesSheet, groundAnchor, source, eyeColor, scale, origin, worldDepth, layer++);
+            DrawLayer(spriteBatch, eyesSheet, groundAnchor, source, eyeColor, scale, origin, worldDepth, layer++);
             if (cloakSheet is not null)
             {
                 DrawLayer(spriteBatch, cloakSheet, groundAnchor, source, cloakColor, scale, origin, worldDepth, layer++);
@@ -116,6 +119,7 @@ public sealed class LayeredCharacterRenderer : IDisposable
         Rectangle bounds,
         Direction8 direction,
         in CharacterAppearanceComponent appearance,
+        CharacterGender gender,
         float totalSeconds,
         int integerScale)
     {
@@ -138,7 +142,7 @@ public sealed class LayeredCharacterRenderer : IDisposable
             bounds.Y + bounds.Height * 0.82f);
 
         _previewBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
-        Draw(_previewBatch, animation, appearance, anchor, scale, 0f, Color.White);
+        Draw(_previewBatch, animation, appearance, gender, anchor, scale, 0f, Color.White);
         _previewBatch.End();
     }
 

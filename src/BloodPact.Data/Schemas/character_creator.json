@@ -116,26 +116,32 @@
       "cloak_mantle"
     ]
   },
-  "randomGothicNames": [
+  "maleNames": [
     "Alaric",
+    "Malakor",
+    "Draven",
+    "Lucian",
+    "Kaelen",
+    "Vladislav",
+    "Razvan",
+    "Corvin",
+    "Dorian",
+    "Silas",
+    "Ambrose",
+    "Vladimir"
+  ],
+  "femaleNames": [
     "Carmilla",
     "Vespera",
-    "Malakor",
     "Seraphina",
-    "Draven",
     "Morrigan",
-    "Lucian",
     "Lilith",
-    "Kaelen",
     "Isolde",
-    "Vladislav",
     "Nyx",
     "Thalia",
-    "Razvan",
     "Ophelia",
-    "Corvin",
     "Selene",
-    "Dorian",
-    "Elspeth"
+    "Elspeth",
+    "Lenore"
   ]
 }

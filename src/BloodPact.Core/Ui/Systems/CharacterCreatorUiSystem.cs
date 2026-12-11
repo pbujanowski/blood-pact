@@ -440,6 +440,15 @@ public sealed class CharacterCreatorUiSystem
             return;
         }
 
+        if (actionId is CharacterCreatorUiBuilder.ActionGenderPrevious or CharacterCreatorUiBuilder.ActionGenderNext)
+        {
+            _creation.ToggleGender(
+                ref _identity,
+                actionId == CharacterCreatorUiBuilder.ActionGenderNext ? 1 : -1);
+            _labelsDirty = true;
+            return;
+        }
+
         if (actionId is CharacterCreatorUiBuilder.ActionPreviewDirectionPrevious
             or CharacterCreatorUiBuilder.ActionPreviewDirectionNext)
         {
@@ -543,6 +552,9 @@ public sealed class CharacterCreatorUiSystem
         SetText(uiWorld, _ui.NameFieldText, _labelBuilder);
         SetTextColor(uiWorld, _ui.NameFieldText, _builder.IsNameValid ? AccentColor : InvalidColor);
 
+        SetText(uiWorld, _ui.GenderValue,
+            _identity.Gender == CharacterGender.Female ? "FEMALE" : "MALE");
+
         BuildSummary();
         SetText(uiWorld, _ui.SummaryText, _labelBuilder);
 
@@ -555,6 +567,8 @@ public sealed class CharacterCreatorUiSystem
     {
         _labelBuilder.Clear();
         _labelBuilder.Append("NAME: ").Append(_identity.Name ?? string.Empty).Append('\n');
+        _labelBuilder.Append("GENDER: ")
+            .Append(_identity.Gender == CharacterGender.Female ? "FEMALE" : "MALE").Append('\n');
         _labelBuilder.Append("BLOODLINE: ").Append(_bloodlineNames[_identity.BloodlineIndex]).Append('\n');
         _labelBuilder.Append("FLAW: ").Append(_flawNames[_identity.FlawIndex + 1]).Append('\n');
         _labelBuilder.Append("STR ").Append(_builder.BaseStrength)

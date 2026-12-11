@@ -45,4 +45,5 @@ public sealed record CharacterCreatorConfig(
     IReadOnlyList<BloodlineDefinition> Bloodlines,
     IReadOnlyList<DarkFlawDefinition> DarkFlaws,
     AppearanceOptions AppearanceOptions,
-    IReadOnlyList<string> RandomGothicNames);
+    IReadOnlyList<string> MaleNames,
+    IReadOnlyList<string> FemaleNames);

@@ -214,6 +214,7 @@ public static class ScenarioJsonLoader
     {
         public string? Id { get; set; }
         public string? Archetype { get; set; }
+        public string? Gender { get; set; }
         public Faction Faction { get; set; } = Faction.Enemy;
         public float X { get; set; }
         public float Y { get; set; }
@@ -252,7 +253,8 @@ public static class ScenarioJsonLoader
             return new EnemySpawnDefinition(
                 Id.Trim(), (Archetype ?? "unknown").Trim(), Faction, new Vector2(X, Y), new Vector2(PatrolOffsetX, PatrolOffsetY),
                 MaxHealth, MeleeDamage, MeleeRange, MeleeHalfAngleRadians, MeleeCooldownSeconds, MeleeWindupSeconds, MeleeActiveSeconds, MeleeRecoverySeconds,
-                StaggerHealthThresholdFraction, StaggerDurationSeconds, XpReward, PatrolSpeed, ChaseSpeed, AggroRange, LeashRange, AttackRange);
+                StaggerHealthThresholdFraction, StaggerDurationSeconds, XpReward, PatrolSpeed, ChaseSpeed, AggroRange, LeashRange, AttackRange,
+                ResolveGender(Gender, Id));
         }
     }
 
@@ -262,6 +264,7 @@ public static class ScenarioJsonLoader
         public string? Name { get; set; }
         public string? DialogueId { get; set; }
         public string? GrantsQuestId { get; set; }
+        public string? Gender { get; set; }
         public float X { get; set; }
         public float Y { get; set; }
         public float InteractRadius { get; set; } = 2f;
@@ -272,7 +275,8 @@ public static class ScenarioJsonLoader
             if (string.IsNullOrWhiteSpace(Name)) throw new InvalidDataException($"NPC '{Id}' name must not be empty.");
             if (string.IsNullOrWhiteSpace(DialogueId)) throw new InvalidDataException($"NPC '{Id}' dialogue id must not be empty.");
             if (!Finite(X) || !Finite(Y) || !Positive(InteractRadius)) throw new InvalidDataException($"NPC '{Id}' has invalid position/radius.");
-            return new NpcSpawnDefinition(Id.Trim(), Name.Trim(), DialogueId.Trim(), GrantsQuestId?.Trim() ?? string.Empty, new Vector2(X, Y), InteractRadius);
+            return new NpcSpawnDefinition(Id.Trim(), Name.Trim(), DialogueId.Trim(), GrantsQuestId?.Trim() ?? string.Empty, new Vector2(X, Y), InteractRadius,
+                ResolveGender(Gender, Id));
         }
     }
 
@@ -410,4 +414,28 @@ public static class ScenarioJsonLoader
 
     private static bool Finite(float value) => float.IsFinite(value);
     private static bool Positive(float value) => float.IsFinite(value) && value > 0f;
+
+    /// <summary>Parses an optional gender string, falling back to a deterministic id-based choice.</summary>
+    private static CharacterGender ResolveGender(string? raw, string id)
+    {
+        if (!string.IsNullOrWhiteSpace(raw))
+        {
+            var value = raw.Trim();
+            if (string.Equals(value, nameof(CharacterGender.Male), StringComparison.OrdinalIgnoreCase))
+                return CharacterGender.Male;
+            if (string.Equals(value, nameof(CharacterGender.Female), StringComparison.OrdinalIgnoreCase))
+                return CharacterGender.Female;
+            throw new InvalidDataException($"Spawn '{id}' has unknown gender '{value}'.");
+        }
+
+        // FNV-1a keeps the fallback stable across runs and platforms.
+        var hash = 2166136261u;
+        foreach (var character in id)
+        {
+            hash ^= character;
+            hash *= 16777619u;
+        }
+
+        return (hash & 1u) == 0u ? CharacterGender.Male : CharacterGender.Female;
+    }
 }

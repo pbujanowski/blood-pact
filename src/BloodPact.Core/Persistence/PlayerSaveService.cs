@@ -78,7 +78,8 @@ public sealed class PlayerSaveService
             blood.Current,
             blood.Max,
             blood.DecayRate,
-            unlockedPowers);
+            unlockedPowers,
+            identity.Gender);
 
         return new WorldSaveDto(
             CurrentSaveVersion,
@@ -110,7 +111,8 @@ public sealed class PlayerSaveService
         {
             Name = normalizedName,
             BloodlineIndex = player.BloodlineIndex,
-            FlawIndex = player.FlawIndex
+            FlawIndex = player.FlawIndex,
+            Gender = player.Gender == CharacterGender.Female ? CharacterGender.Female : CharacterGender.Male
         });
 
         var options = _config.AppearanceOptions;

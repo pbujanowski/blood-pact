@@ -1,7 +1,7 @@
 # Master Execution Checklist — Blood Pact (A0–G6)
 
 ## Track A: Gender, Procedural Assets & Prologue Pack
-- [ ] **TASK A0:** Character Gender, Distinct Male/Female Silhouettes & Pronouns (`docs/tasks/TASK_A0_CHARACTER_GENDER.md`)
+- [x] **TASK A0:** Character Gender, Distinct Male/Female Silhouettes & Pronouns (`docs/tasks/TASK_A0_CHARACTER_GENDER.md`)
 - [ ] **TASK A1:** Asset Manifests & Validation (`docs/tasks/TASK_A1_ASSET_MANIFESTS.md`)
 - [ ] **TASK A2:** Procedural Gothic Tileset & Prop Atlas Generator (`docs/tasks/TASK_A2_ENVIRONMENT_ATLAS.md`)
 - [ ] **TASK A3:** Procedural Enemy & Pickup Spritesheets (`docs/tasks/TASK_A3_ENTITY_SPRITES.md`)

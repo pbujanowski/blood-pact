@@ -83,7 +83,8 @@ public sealed class CharacterCreationConfigTests
         Assert.Equal(2, config.DarkFlaws[0].BonusPoints);
         Assert.Single(config.AppearanceOptions.SkinTones);
         Assert.Equal(2, config.AppearanceOptions.HairStyleKeys.Count);
-        Assert.Equal(2, config.RandomGothicNames.Count);
+        Assert.Equal(2, config.MaleNames.Count);
+        Assert.Equal(2, config.FemaleNames.Count);
     }
 
     [Fact]
@@ -166,7 +167,10 @@ public sealed class CharacterCreationConfigTests
         Assert.Equal(10, config.MaxStartingAttribute);
         Assert.Equal(3, config.Bloodlines.Count);
         Assert.Equal(3, config.DarkFlaws.Count);
-        Assert.Equal(20, config.RandomGothicNames.Count);
+        Assert.Equal(12, config.MaleNames.Count);
+        Assert.Equal(12, config.FemaleNames.Count);
+        Assert.All(config.MaleNames, name => Assert.False(string.IsNullOrWhiteSpace(name)));
+        Assert.All(config.FemaleNames, name => Assert.False(string.IsNullOrWhiteSpace(name)));
         Assert.NotEmpty(config.AppearanceOptions.SkinTones);
         Assert.NotEmpty(config.AppearanceOptions.HairColors);
         Assert.NotEmpty(config.AppearanceOptions.EyeColors);

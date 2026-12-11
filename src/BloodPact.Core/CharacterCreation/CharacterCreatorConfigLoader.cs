@@ -39,6 +39,8 @@ public static class CharacterCreatorConfigLoader
         public List<BloodlineDto>? Bloodlines { get; set; }
         public List<DarkFlawDto>? DarkFlaws { get; set; }
         public AppearanceOptionsDto? AppearanceOptions { get; set; }
+        public List<string>? MaleNames { get; set; }
+        public List<string>? FemaleNames { get; set; }
         public List<string>? RandomGothicNames { get; set; }
 
         public CharacterCreatorConfig ToConfig()
@@ -51,7 +53,15 @@ public static class CharacterCreatorConfigLoader
             var bloodlines = BuildBloodlines(Bloodlines);
             var flaws = BuildDarkFlaws(DarkFlaws);
             var appearance = (AppearanceOptions ?? throw new InvalidDataException("AppearanceOptions must be provided.")).ToOptions();
-            var names = BuildNames(RandomGothicNames);
+            var maleNames = TryBuildNames(MaleNames, "MaleNames");
+            var femaleNames = TryBuildNames(FemaleNames, "FemaleNames");
+            if (maleNames is null || femaleNames is null)
+            {
+                // Legacy configs only declare a combined list; reuse it for both genders.
+                var legacy = BuildNames(RandomGothicNames);
+                maleNames ??= legacy;
+                femaleNames ??= legacy;
+            }
 
             return new CharacterCreatorConfig(
                 BaseUnspentPoints,
@@ -59,7 +69,8 @@ public static class CharacterCreatorConfigLoader
                 bloodlines,
                 flaws,
                 appearance,
-                names);
+                maleNames,
+                femaleNames);
         }
 
         private static IReadOnlyList<BloodlineDefinition> BuildBloodlines(List<BloodlineDto>? source)
@@ -130,7 +141,7 @@ public static class CharacterCreatorConfigLoader
         private static IReadOnlyList<string> BuildNames(List<string>? source)
         {
             if (source is null || source.Count == 0)
-                throw new InvalidDataException("RandomGothicNames must contain at least one name.");
+                throw new InvalidDataException("MaleNames and FemaleNames must each contain at least one name.");
 
             var result = new string[source.Count];
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -138,10 +149,31 @@ public static class CharacterCreatorConfigLoader
             {
                 var name = source[i];
                 if (string.IsNullOrWhiteSpace(name))
-                    throw new InvalidDataException($"RandomGothicNames entry at index {i} must not be empty.");
+                    throw new InvalidDataException($"Gender name entry at index {i} must not be empty.");
                 name = name.Trim();
                 if (!seen.Add(name))
-                    throw new InvalidDataException($"Duplicate random gothic name '{name}'.");
+                    throw new InvalidDataException($"Duplicate gothic name '{name}'.");
+                result[i] = name;
+            }
+
+            return result;
+        }
+
+        private static IReadOnlyList<string>? TryBuildNames(List<string>? source, string label)
+        {
+            if (source is null || source.Count == 0)
+                return null;
+
+            var result = new string[source.Count];
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < source.Count; i++)
+            {
+                var name = source[i];
+                if (string.IsNullOrWhiteSpace(name))
+                    throw new InvalidDataException($"{label} entry at index {i} must not be empty.");
+                name = name.Trim();
+                if (!seen.Add(name))
+                    throw new InvalidDataException($"Duplicate {label} gothic name '{name}'.");
                 result[i] = name;
             }
 

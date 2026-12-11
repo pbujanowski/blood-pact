@@ -232,6 +232,9 @@ public sealed class TopDownMapRenderer : IDisposable
         }
 
         var hasAppearance = world.Has<CharacterAppearanceComponent>(entity);
+        var gender = world.Has<CharacterIdentityComponent>(entity)
+            ? world.Get<CharacterIdentityComponent>(entity).Gender
+            : CharacterGender.Male;
 
         _renderQueue.Add(new RenderProxy
         {
@@ -241,6 +244,7 @@ public sealed class TopDownMapRenderer : IDisposable
             Animation = animation,
             HasAppearance = hasAppearance,
             Appearance = hasAppearance ? world.Get<CharacterAppearanceComponent>(entity) : default,
+            Gender = gender,
             Health = health.Current,
             MaxHealth = health.Max,
             IsDashing = isDashing,
@@ -356,6 +360,7 @@ public sealed class TopDownMapRenderer : IDisposable
                 _spriteBatch,
                 actor.Animation,
                 actor.Appearance,
+                actor.Gender,
                 groundAnchor,
                 ActorSpriteScale,
                 actor.Depth,
@@ -515,6 +520,7 @@ public sealed class TopDownMapRenderer : IDisposable
         public AnimationComponent Animation;
         public bool HasAppearance;
         public CharacterAppearanceComponent Appearance;
+        public CharacterGender Gender;
         public float Health;
         public float MaxHealth;
         public bool IsDashing;

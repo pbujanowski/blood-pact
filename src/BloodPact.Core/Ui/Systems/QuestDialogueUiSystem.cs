@@ -1,6 +1,7 @@
 using System.Threading;
 using Arch.Core;
 using BloodPact.Core.Ecs.Components;
+using BloodPact.Core.Quests;
 using BloodPact.Core.Ui.Components;
 using ArchWorld = Arch.Core.World;
 using EcsWorld = Arch.Core.World;
@@ -20,6 +21,7 @@ public sealed class QuestDialogueUiSystem
     private readonly QuestLogUi _questLog;
     private readonly DialogueUi _dialogue;
     private readonly List<string> _questLineBuffer = new(3);
+    private readonly DialogueTextFormatter _formatter = new();
 
     public QuestDialogueUiSystem(QuestLogUi questLog, DialogueUi dialogue)
     {
@@ -145,7 +147,10 @@ public sealed class QuestDialogueUiSystem
         }
 
         SetText(uiWorld, _dialogue.Speaker, session.Speaker ?? "NPC");
-        SetText(uiWorld, _dialogue.Line, session.Line ?? string.Empty);
+        var gender = gameplayWorld.Has<CharacterIdentityComponent>(player)
+            ? gameplayWorld.Get<CharacterIdentityComponent>(player).Gender
+            : CharacterGender.Male;
+        SetText(uiWorld, _dialogue.Line, _formatter.Format(session.Line, gender));
     }
 
     private static void SetText(ArchWorld world, Entity entity, string value)

@@ -44,7 +44,8 @@ public sealed record EnemySpawnDefinition(
     float ChaseSpeed,
     float AggroRange,
     float LeashRange,
-    float AttackRange);
+    float AttackRange,
+    CharacterGender Gender = CharacterGender.Male);
 
 public sealed record NpcSpawnDefinition(
     string Id,
@@ -52,7 +53,8 @@ public sealed record NpcSpawnDefinition(
     string DialogueId,
     string GrantsQuestId,
     Vector2 Position,
-    float InteractRadius);
+    float InteractRadius,
+    CharacterGender Gender = CharacterGender.Male);
 
 public sealed record PickupDefinition(
     string Id,

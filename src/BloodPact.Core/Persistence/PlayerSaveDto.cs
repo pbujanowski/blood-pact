@@ -1,5 +1,7 @@
 namespace BloodPact.Core.Persistence;
 
+using BloodPact.Core.Ecs.Components;
+
 public sealed record PlayerSaveDto(
     string Name,
     int BloodlineIndex,
@@ -9,7 +11,8 @@ public sealed record PlayerSaveDto(
     float CurrentBlood,
     float MaxBlood,
     float BloodDecayRate,
-    uint UnlockedPowerFlags);
+    uint UnlockedPowerFlags,
+    CharacterGender Gender = CharacterGender.Male);
 
 public sealed record CharacterAppearanceSaveDto(
     int SkinColorIndex,
