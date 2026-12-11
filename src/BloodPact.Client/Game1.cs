@@ -67,6 +67,7 @@ public sealed class Game1 : Game
     private ProceduralEnvironmentAtlas? _environmentAtlas;
     private UiRenderer? _uiRenderer;
     private ProceduralCharacterTextures? _characterTextures;
+    private ProceduralEntityTextures? _entityTextures;
     private LayeredCharacterRenderer? _layeredCharacterRenderer;
     private CharacterCreatorConfig? _creatorConfig;
     private JsonWorldSaveStore? _worldSaveStore;
@@ -135,7 +136,12 @@ public sealed class Game1 : Game
         var manifest = AssetManifestLoader.Load(
             Path.Combine(AppContext.BaseDirectory, "Content", "assets_manifest.json"));
         _environmentAtlas = new ProceduralEnvironmentAtlas(GraphicsDevice, manifest);
-        _mapRenderer = new TopDownMapRenderer(GraphicsDevice, _layeredCharacterRenderer, _environmentAtlas);
+        _entityTextures = new ProceduralEntityTextures(GraphicsDevice);
+        _mapRenderer = new TopDownMapRenderer(
+            GraphicsDevice,
+            _layeredCharacterRenderer,
+            _environmentAtlas,
+            _entityTextures);
         _uiRenderer = new UiRenderer(GraphicsDevice);
         base.LoadContent();
     }
@@ -670,6 +676,7 @@ public sealed class Game1 : Game
         _layeredCharacterRenderer?.Dispose();
         _characterTextures?.Dispose();
         _mapRenderer?.Dispose();
+        _entityTextures?.Dispose();
         _environmentAtlas?.Dispose();
         _inputService.DetachFromWindow();
         base.UnloadContent();

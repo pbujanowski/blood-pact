@@ -71,6 +71,7 @@ public static class ScenarioBootstrapper
         {
             entities.Create(
                 new PositionComponent { Value = pickup.Position },
+                new SpriteComponent { TextureKey = EntityTextureKeys.ForPickupItem(pickup.ItemId) },
                 new QuestItemPickupComponent { ItemId = pickup.ItemId, Collected = false });
         }
 
@@ -183,6 +184,7 @@ public static class ScenarioBootstrapper
             new PositionComponent { Value = enemy.Position },
             new VelocityComponent(),
             new CircleColliderComponent { Radius = 0.35f },
+            new SpriteComponent { TextureKey = EntityTextureKeys.ForEnemyArchetype(enemy.Archetype) },
             new AnimationComponent { State = AnimationState.Idle, Direction = Direction8.South },
             new AnimationClipComponent
             {

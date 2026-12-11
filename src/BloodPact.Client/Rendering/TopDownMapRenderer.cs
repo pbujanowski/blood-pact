@@ -33,6 +33,7 @@ public sealed class TopDownMapRenderer : IDisposable
 
     private readonly SpriteBatch _spriteBatch;
     private readonly ProceduralEnvironmentAtlas _environmentAtlas;
+    private readonly ProceduralEntityTextures _entityTextures;
     private readonly CharacterSpriteAtlas _playerAtlas;
     private readonly CharacterSpriteAtlas _enemyAtlas;
     private readonly LayeredCharacterRenderer _layeredCharacterRenderer;
@@ -44,11 +45,13 @@ public sealed class TopDownMapRenderer : IDisposable
     public TopDownMapRenderer(
         GraphicsDevice graphicsDevice,
         LayeredCharacterRenderer layeredCharacterRenderer,
-        ProceduralEnvironmentAtlas environmentAtlas)
+        ProceduralEnvironmentAtlas environmentAtlas,
+        ProceduralEntityTextures entityTextures)
     {
         ArgumentNullException.ThrowIfNull(graphicsDevice);
         _layeredCharacterRenderer = layeredCharacterRenderer ?? throw new ArgumentNullException(nameof(layeredCharacterRenderer));
         _environmentAtlas = environmentAtlas ?? throw new ArgumentNullException(nameof(environmentAtlas));
+        _entityTextures = entityTextures ?? throw new ArgumentNullException(nameof(entityTextures));
 
         _spriteBatch = new SpriteBatch(graphicsDevice);
         _playerAtlas = CharacterSpriteAtlas.CreateProcedural(graphicsDevice, isEnemy: false);
@@ -114,7 +117,7 @@ public sealed class TopDownMapRenderer : IDisposable
             }
             else if (item.IsPickup)
             {
-                DrawPickup(item.Position);
+                DrawPickup(item);
             }
             else
             {
@@ -157,9 +160,16 @@ public sealed class TopDownMapRenderer : IDisposable
         }
 
         var position = world.Get<PositionComponent>(entity).Value;
+        EntitySpriteSheet? sheet = null;
+        var hasSprite = world.Has<SpriteComponent>(entity) &&
+                        _entityTextures.TryGetSheet(world.Get<SpriteComponent>(entity).TextureKey, out sheet);
+
         _renderQueue.Add(new RenderProxy
         {
             IsPickup = true,
+            HasSprite = hasSprite,
+            SpriteTexture = hasSprite ? sheet!.Texture : null,
+            SpriteSource = hasSprite ? sheet!.SourceRectangle : default,
             Position = position,
             Depth = TopDownMath.GetDepth(position) - 0.05f
         });
@@ -177,6 +187,9 @@ public sealed class TopDownMapRenderer : IDisposable
         var position = world.Get<PositionComponent>(entity).Value;
         var faction = world.Get<FactionComponent>(entity).Value;
         var animation = world.Get<AnimationComponent>(entity);
+        EntitySpriteSheet? sheet = null;
+        var hasSprite = world.Has<SpriteComponent>(entity) &&
+                        _entityTextures.TryGetSheet(world.Get<SpriteComponent>(entity).TextureKey, out sheet);
         var isDashing = world.Has<DashComponent>(entity) &&
                         world.Get<DashComponent>(entity).RemainingSeconds > 0f;
         var isStaggered = world.Has<StaggerComponent>(entity) &&
@@ -209,6 +222,9 @@ public sealed class TopDownMapRenderer : IDisposable
         {
             IsObstacle = false,
             IsEnemy = faction == Faction.Enemy,
+            HasSprite = hasSprite,
+            SpriteTexture = hasSprite ? sheet!.Texture : null,
+            SpriteSource = hasSprite ? sheet!.GetSourceRectangle(animation) : default,
             Position = position,
             Animation = animation,
             HasAppearance = hasAppearance,
@@ -280,9 +296,25 @@ public sealed class TopDownMapRenderer : IDisposable
         }
     }
 
-    private void DrawPickup(NumericsVector2 worldPosition)
+    private void DrawPickup(RenderProxy pickup)
     {
-        var center = TopDownMath.WorldToScreen(worldPosition, TileSize) + TileSize * 0.5f;
+        var center = TopDownMath.WorldToScreen(pickup.Position, TileSize) + TileSize * 0.5f;
+
+        if (pickup.HasSprite && pickup.SpriteTexture is not null)
+        {
+            _spriteBatch.Draw(
+                pickup.SpriteTexture,
+                center,
+                pickup.SpriteSource,
+                Color.White,
+                0f,
+                new Vector2(pickup.SpriteSource.Width * 0.5f, pickup.SpriteSource.Height - 1f),
+                ActorSpriteScale,
+                SpriteEffects.None,
+                0f);
+            return;
+        }
+
         var bounds = new Rectangle((int)MathF.Round(center.X - 6f), (int)MathF.Round(center.Y - 10f), 12, 16);
         _spriteBatch.Draw(_solidTexture, bounds, new Color(110, 30, 38));
         _spriteBatch.Draw(_solidTexture, new Rectangle(bounds.X + 2, bounds.Y + 2, 8, 10), new Color(180, 60, 72));
@@ -317,7 +349,20 @@ public sealed class TopDownMapRenderer : IDisposable
             tint = new Color(255, (byte)(120 * pulse), (byte)(120 * pulse));
         }
 
-        if (actor.HasAppearance)
+        if (actor.HasSprite && actor.SpriteTexture is not null)
+        {
+            _spriteBatch.Draw(
+                actor.SpriteTexture,
+                groundAnchor,
+                actor.SpriteSource,
+                tint,
+                0f,
+                new Vector2(actor.SpriteSource.Width * 0.5f, actor.SpriteSource.Height - 1f),
+                ActorSpriteScale,
+                SpriteEffects.None,
+                0f);
+        }
+        else if (actor.HasAppearance)
         {
             _layeredCharacterRenderer.Draw(
                 _spriteBatch,
@@ -429,6 +474,9 @@ public sealed class TopDownMapRenderer : IDisposable
         public bool IsObstacle;
         public bool IsPickup;
         public bool IsEnemy;
+        public bool HasSprite;
+        public Texture2D? SpriteTexture;
+        public Rectangle SpriteSource;
         public NumericsVector2 Position;
         public NumericsVector2 HalfExtents;
         public AnimationComponent Animation;

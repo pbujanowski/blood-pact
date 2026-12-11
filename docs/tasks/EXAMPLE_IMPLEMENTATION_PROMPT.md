@@ -1,4 +1,4 @@
-Read `AGENTS.md` and `tasks/TASK_A2_ASSET_ENVIRONMENT_ATLAS.md`.
+Read `AGENTS.md` and `tasks/TASK_A3_ENTITY_SPRITES.md`.
 Execute all requirements strictly following the context-file limits in the task spec.
 After `dotnet test BloodPact.sln --nologo -v q` passes with 0 errors, mark the corresponding item as `[x]` in `tasks/MASTER_ROADMAP_CHECKLIST.md`.
 End your response ONLY with the test summary and a git commit message.
