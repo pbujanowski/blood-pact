@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Threading;
 using Arch.Core;
+using BloodPact.Core.Audio;
 using BloodPact.Core.Ecs.Components;
 using ArchWorld = Arch.Core.World;
 
@@ -9,6 +10,7 @@ namespace BloodPact.Core.Ecs.Systems;
 public sealed class EnemyAiSystem
 {
     private const float PatrolArrivalRadius = 0.1f;
+    private const float BarkCooldownSeconds = 6f;
 
     private readonly QueryDescription _targetQuery =
         new QueryDescription().WithAll<PositionComponent, HealthComponent, FactionComponent>();
@@ -24,6 +26,7 @@ public sealed class EnemyAiSystem
     private readonly ForEach _processAi;
     private ArchWorld? _world;
     private MoonPhaseModifiers _moonModifiers;
+    private float _elapsedSeconds;
     private int _updateInProgress;
 
     public EnemyAiSystem()
@@ -31,6 +34,8 @@ public sealed class EnemyAiSystem
         _collectTarget = CollectTarget;
         _processAi = ProcessAi;
     }
+
+    public AudioEventBuffer? AudioEvents { get; set; }
 
     public void Update(ArchWorld world, float elapsedSeconds)
     {
@@ -50,6 +55,7 @@ public sealed class EnemyAiSystem
         }
 
         _world = world;
+        _elapsedSeconds = elapsedSeconds;
         _moonModifiers = MoonCycleSystem.GetActiveModifiers(world);
 
         try
@@ -95,6 +101,7 @@ public sealed class EnemyAiSystem
 
         ValidateHealth(health);
         ValidateAi(ai);
+        ai.BarkCooldownRemaining = MathF.Max(0f, ai.BarkCooldownRemaining - _elapsedSeconds);
         if (!IsFinite(position) || !Enum.IsDefined(faction))
         {
             throw new InvalidDataException("AI entity position and faction must be valid.");
@@ -128,6 +135,7 @@ public sealed class EnemyAiSystem
         var aggroScale = faction == Faction.Enemy ? _moonModifiers.EnemyAggroMultiplier : 1f;
         var baseLeashRange = ai.LeashRange > 0f ? ai.LeashRange : ai.AggroRange;
         var isAlerted = ai.State == AiState.Chase || ai.State == AiState.Attack;
+        var wasAlerted = isAlerted;
         var detectionRange = (isAlerted ? baseLeashRange : ai.AggroRange) * aggroScale;
 
         if (TryFindNearestHostile(entity, position, faction, out var targetPosition, out var distanceSquared))
@@ -139,6 +147,7 @@ public sealed class EnemyAiSystem
             {
                 ai.State = AiState.Attack;
                 velocity.Value = Vector2.Zero;
+                EmitAggroBarkIfNeeded(world, entity, ref ai, wasAlerted);
                 RequestAttack(world, entity, targetPosition - position);
                 return;
             }
@@ -146,6 +155,7 @@ public sealed class EnemyAiSystem
             if (distanceSquared <= detectionRangeSquared)
             {
                 ai.State = AiState.Chase;
+                EmitAggroBarkIfNeeded(world, entity, ref ai, wasAlerted);
                 ClearAttackRequest(world, entity);
                 var toTarget = targetPosition - position;
                 velocity.Value = toTarget.LengthSquared() > 0.0001f
@@ -246,6 +256,25 @@ public sealed class EnemyAiSystem
         }
     }
 
+    private void EmitAggroBarkIfNeeded(ArchWorld world, Entity entity, ref AiStateComponent ai, bool wasAlerted)
+    {
+        if (wasAlerted || ai.BarkCooldownRemaining > 0f || AudioEvents is null)
+        {
+            return;
+        }
+
+        var key = SfxKey.GhoulGrowl;
+        if (world.Has<QuestKillTargetComponent>(entity) &&
+            world.Get<QuestKillTargetComponent>(entity).Archetype is { } archetype &&
+            archetype.Contains("hunter", StringComparison.OrdinalIgnoreCase))
+        {
+            key = SfxKey.HunterShout;
+        }
+
+        AudioEvents.Enqueue(key);
+        ai.BarkCooldownRemaining = BarkCooldownSeconds;
+    }
+
     private static void ClearAttackRequest(ArchWorld world, Entity entity)
     {
         if (world.Has<MeleeAttackRequestComponent>(entity))
@@ -286,6 +315,8 @@ public sealed class EnemyAiSystem
             ai.AggroRange < 0f ||
             ai.LeashRange < 0f ||
             ai.AttackRange < 0f ||
+            !float.IsFinite(ai.BarkCooldownRemaining) ||
+            ai.BarkCooldownRemaining < 0f ||
             ai.AttackRange > ai.AggroRange ||
             (ai.LeashRange > 0f && ai.LeashRange < ai.AggroRange))
         {

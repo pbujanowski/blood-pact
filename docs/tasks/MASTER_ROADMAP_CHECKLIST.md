@@ -7,7 +7,7 @@
 - [x] **TASK A3:** Procedural Enemy & Pickup Spritesheets (`docs/tasks/TASK_A3_ENTITY_SPRITES.md`)
 - [x] **TASK A4:** Core Audio Event Ring-Buffer & DSP Synthesizer (`docs/tasks/TASK_A4_AUDIO_SYNTHESIZER.md`)
 - [x] **TASK A5:** Expanded Ashes of Vesper Data Pack (`docs/tasks/TASK_A5_PROLOGUE_DATA_PACK.md`)
-- [ ] **TASK A6:** Full Runtime Integration & Wiring (`docs/tasks/TASK_A6_FULL_INTEGRATION.md`)
+- [x] **TASK A6:** Full Runtime Integration & Wiring (`docs/tasks/TASK_A6_FULL_INTEGRATION.md`)
 - [ ] **TASK A7:** Gender-Aware Vocal Pitch, Enemy Bark Cues & 4x Character Creator Preview (`docs/tasks/TASK_A7_VOICE_PITCH_AND_CREATOR_POLISH.md`)
 - [x] **TASK A8:** 32x32 HD Pixel-Art Resolution Upgrade, High-Contrast Gothic Palette & Detail Polish (`docs/tasks/TASK_A8_PALETTE_AND_HD_PIXEL_ART_UPGRADE.md`)
 - [ ] **TASK A9:** Camera Pixel-Snapping, Entity Visibility Fix & Dynamic Building Roof Cutaway (`docs/tasks/TASK_A9_PIXEL_SNAP_AND_BUILDING_ROOFS.md`)

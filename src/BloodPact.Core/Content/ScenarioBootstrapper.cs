@@ -32,11 +32,14 @@ public static class ScenarioBootstrapper
 
         foreach (var prop in scenario.Props)
         {
+            var propEntity = entities.Create(
+                new PositionComponent { Value = prop.Position },
+                new SpriteComponent { TextureKey = prop.Kind },
+                new PropComponent { Kind = prop.Kind });
+
             if (prop.BlocksMovement)
             {
-                entities.Create(
-                    new PositionComponent { Value = prop.Position },
-                    new AabbColliderComponent { HalfExtents = prop.HalfExtents });
+                entities.Add(propEntity, new AabbColliderComponent { HalfExtents = prop.HalfExtents });
             }
         }
 

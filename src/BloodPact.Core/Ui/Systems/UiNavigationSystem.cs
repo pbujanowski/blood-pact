@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Threading;
 using Arch.Core;
+using BloodPact.Core.Audio;
 using BloodPact.Core.Input;
 using BloodPact.Core.Ui.Components;
 using ArchWorld = Arch.Core.World;
@@ -25,6 +26,8 @@ public sealed class UiNavigationSystem
     private Vector2 _previousPointerPosition;
     private bool _hasPreviousPointer;
     private int _updateInProgress;
+
+    public AudioEventBuffer? AudioEvents { get; set; }
 
     public UiNavigationSystem()
     {
@@ -60,6 +63,7 @@ public sealed class UiNavigationSystem
 
             var primaryPressed = (input.PressedActions & GameAction.PrimaryAttack) != 0;
             var primaryHeld = (input.HeldActions & GameAction.PrimaryAttack) != 0;
+            var clickEmitted = false;
 
             var activeFocus = FindCurrentFocus();
             var hovered = FindTopmostHoveredFocusable(input.PointerPosition);
@@ -68,7 +72,13 @@ public sealed class UiNavigationSystem
                 activeFocus = hovered.Value;
             }
 
+            var focusBeforeNavigation = activeFocus;
             activeFocus = ApplyDirectionalNavigation(world, activeFocus, input.PressedActions);
+            if (activeFocus.HasValue && activeFocus != focusBeforeNavigation)
+            {
+                // Focus moved to another control (tab/directional switch).
+                clickEmitted = true;
+            }
 
             world.Query(in _focusableQuery, _clearFocus);
             if (activeFocus.HasValue && IsEligibleFocusable(world, activeFocus.Value))
@@ -76,7 +86,10 @@ public sealed class UiNavigationSystem
                 world.Get<UiFocusableComponent>(activeFocus.Value).IsFocused = true;
             }
 
-            ApplyPointerButtonState(world, input.PointerPosition, primaryPressed, primaryHeld);
+            if (ApplyPointerButtonState(world, input.PointerPosition, primaryPressed, primaryHeld))
+            {
+                clickEmitted = true;
+            }
 
             if (activeFocus.HasValue &&
                 world.IsAlive(activeFocus.Value) &&
@@ -88,6 +101,7 @@ public sealed class UiNavigationSystem
                     if ((input.PressedActions & GameAction.UiConfirm) != 0)
                     {
                         focusedButton.WasClicked = true;
+                        clickEmitted = true;
                     }
 
                     if ((input.HeldActions & GameAction.UiConfirm) != 0)
@@ -95,6 +109,11 @@ public sealed class UiNavigationSystem
                         focusedButton.IsPressed = true;
                     }
                 }
+            }
+
+            if (clickEmitted)
+            {
+                AudioEvents?.Enqueue(SfxKey.UiClick);
             }
         }
         finally
@@ -203,7 +222,7 @@ public sealed class UiNavigationSystem
             : currentFocus;
     }
 
-    private void ApplyPointerButtonState(
+    private bool ApplyPointerButtonState(
         ArchWorld world,
         Vector2 pointerPosition,
         bool primaryPressed,
@@ -211,7 +230,7 @@ public sealed class UiNavigationSystem
     {
         if (!primaryPressed && !primaryHeld)
         {
-            return;
+            return false;
         }
 
         _pointerPosition = pointerPosition;
@@ -221,7 +240,7 @@ public sealed class UiNavigationSystem
 
         if (!_hoveredButton.HasValue)
         {
-            return;
+            return false;
         }
 
         ref var activeButton = ref world.Get<UiButtonComponent>(_hoveredButton.Value);
@@ -234,6 +253,8 @@ public sealed class UiNavigationSystem
         {
             activeButton.IsPressed = true;
         }
+
+        return primaryPressed && activeButton.IsEnabled;
     }
 
     private void FindHoveredButton(Entity entity)

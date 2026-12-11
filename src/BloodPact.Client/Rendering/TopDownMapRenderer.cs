@@ -27,12 +27,15 @@ public sealed class TopDownMapRenderer : IDisposable
         new QueryDescription().WithAll<PositionComponent, HealthComponent, FactionComponent, AnimationComponent>();
     private readonly QueryDescription _pickupQuery =
         new QueryDescription().WithAll<PositionComponent, QuestItemPickupComponent>();
+    private readonly QueryDescription _propQuery =
+        new QueryDescription().WithAll<PositionComponent, PropComponent>();
     private readonly List<RenderProxy> _renderQueue = new();
     private WorldMapDefinition? _worldMap;
     private readonly Comparison<RenderProxy> _depthComparison = (left, right) => left.Depth.CompareTo(right.Depth);
     private readonly ForEach _collectObstacle;
     private readonly ForEach _collectActor;
     private readonly ForEach _collectPickup;
+    private readonly ForEach _collectProp;
 
     private readonly SpriteBatch _spriteBatch;
     private readonly ProceduralEnvironmentAtlas _environmentAtlas;
@@ -68,6 +71,7 @@ public sealed class TopDownMapRenderer : IDisposable
         _collectObstacle = CollectObstacle;
         _collectActor = CollectActor;
         _collectPickup = CollectPickup;
+        _collectProp = CollectProp;
     }
 
     public void SetWorldMap(WorldMapDefinition? worldMap)
@@ -101,6 +105,7 @@ public sealed class TopDownMapRenderer : IDisposable
         try
         {
             world.Query(in _obstacleQuery, _collectObstacle);
+            world.Query(in _propQuery, _collectProp);
             world.Query(in _pickupQuery, _collectPickup);
             world.Query(in _actorQuery, _collectActor);
         }
@@ -122,7 +127,11 @@ public sealed class TopDownMapRenderer : IDisposable
 
         foreach (var item in _renderQueue)
         {
-            if (item.IsObstacle)
+            if (item.IsProp)
+            {
+                DrawProp(item);
+            }
+            else if (item.IsObstacle)
             {
                 DrawObstacle(item.Position, item.HalfExtents);
             }
@@ -206,6 +215,11 @@ public sealed class TopDownMapRenderer : IDisposable
     private void CollectObstacle(Entity entity)
     {
         var world = _activeWorld!;
+        if (world.Has<PropComponent>(entity))
+        {
+            return;
+        }
+
         var position = world.Get<PositionComponent>(entity).Value;
         var halfExtents = world.Get<AabbColliderComponent>(entity).HalfExtents;
         _renderQueue.Add(new RenderProxy
@@ -214,6 +228,29 @@ public sealed class TopDownMapRenderer : IDisposable
             Position = position,
             HalfExtents = halfExtents,
             Depth = TopDownMath.GetDepth(position + new NumericsVector2(0f, halfExtents.Y))
+        });
+    }
+
+    private void CollectProp(Entity entity)
+    {
+        var world = _activeWorld!;
+        var position = world.Get<PositionComponent>(entity).Value;
+        var kind = world.Get<PropComponent>(entity).Kind;
+        var hasSprite = false;
+        Rectangle source = default;
+        if (!string.IsNullOrWhiteSpace(kind))
+        {
+            hasSprite = _environmentAtlas.TryGetSource(kind, out source);
+        }
+
+        _renderQueue.Add(new RenderProxy
+        {
+            IsProp = true,
+            HasPropSprite = hasSprite,
+            PropTexture = hasSprite ? _environmentAtlas.Texture : null,
+            PropSource = source,
+            Position = position,
+            Depth = TopDownMath.GetDepth(position) + 0.01f
         });
     }
 
@@ -395,6 +432,32 @@ public sealed class TopDownMapRenderer : IDisposable
             Multiply(new Color(220, 180, 190), _atmosphereTint));
     }
 
+    private void DrawProp(RenderProxy prop)
+    {
+        var basePoint = TopDownMath.WorldToScreen(prop.Position, TileSize) +
+            new NumericsVector2(TilePixels * 0.5f, TilePixels);
+        var anchor = new Vector2(MathF.Round(basePoint.X), MathF.Round(basePoint.Y));
+        DrawContactShadow(new Vector2(anchor.X, anchor.Y - 2f));
+
+        if (prop.HasPropSprite && prop.PropTexture is not null)
+        {
+            _spriteBatch.Draw(
+                prop.PropTexture,
+                anchor,
+                prop.PropSource,
+                _atmosphereTint,
+                0f,
+                new Vector2(prop.PropSource.Width * 0.5f, prop.PropSource.Height - 1f),
+                1f,
+                SpriteEffects.None,
+                0f);
+            return;
+        }
+
+        var bounds = new Rectangle((int)anchor.X - 12, (int)anchor.Y - 24, 24, 24);
+        _spriteBatch.Draw(_solidTexture, bounds, Multiply(new Color(64, 60, 74), _atmosphereTint));
+    }
+
     private void DrawObstacle(NumericsVector2 worldPosition, NumericsVector2 halfExtents)
     {
         var center = TopDownMath.WorldToScreen(worldPosition, TileSize) + TileSize * 0.5f;
@@ -566,7 +629,11 @@ public sealed class TopDownMapRenderer : IDisposable
     private struct RenderProxy
     {
         public bool IsObstacle;
+        public bool IsProp;
         public bool IsPickup;
+        public bool HasPropSprite;
+        public Texture2D? PropTexture;
+        public Rectangle PropSource;
         public bool IsEnemy;
         public bool HasSprite;
         public Texture2D? SpriteTexture;

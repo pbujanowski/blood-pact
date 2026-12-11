@@ -13,4 +13,5 @@ public struct AiStateComponent
     public float LeashRange;
     public float AttackRange;
     public bool PatrolForward;
+    public float BarkCooldownRemaining;
 }

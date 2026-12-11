@@ -52,6 +52,7 @@ public sealed class Game1 : Game
     private readonly ExperienceSystem _experienceSystem = new();
     private readonly ProgressionSystem _progressionSystem = new();
     private readonly QuestSystem _questSystem = new();
+    private readonly PickupSystem _pickupSystem = new();
     private DialogueSystem? _dialogueSystem;
     private readonly UiLayoutSystem _uiLayoutSystem = new();
     private readonly UiNavigationSystem _uiNavigationSystem = new();
@@ -125,6 +126,7 @@ public sealed class Game1 : Game
         _worldSaveStore = new JsonWorldSaveStore(savePath, saveService);
 
         _inputService.AttachToWindow(Window);
+        BindAudioEvents();
 
         base.Initialize();
     }
@@ -239,6 +241,14 @@ public sealed class Game1 : Game
         if (!gameplayPaused)
         {
             _moonCycleSystem.Update(world, elapsedSeconds);
+            if (_moonCycleSystem.HasActivePhase)
+            {
+                _audioBank?.SetBgmTrack(
+                    _moonCycleSystem.LastPhase == MoonPhase.BloodMoon
+                        ? BgmTrack.BloodMoon
+                        : BgmTrack.VesperNight);
+            }
+
             _bloodPoolSystem.Update(world, elapsedSeconds);
             _bloodFrenzySystem.Update(world, elapsedSeconds);
             _enemyAiSystem.Update(world, elapsedSeconds);
@@ -282,6 +292,7 @@ public sealed class Game1 : Game
             _staggerSystem.Update(world, elapsedSeconds);
             _experienceSystem.Update(world, MoonCycleSystem.GetActiveModifiers(world).XpGainMultiplier);
             _questSystem.Update(world, _player);
+            _pickupSystem.Update(world, _player);
             _progressionSystem.Update(world);
         }
         else
@@ -435,6 +446,7 @@ public sealed class Game1 : Game
         _worldMap = scenario.World;
         _mapRenderer?.SetWorldMap(scenario.World);
         BindAudioEvents();
+        _audioBank?.SetBgmTrack(BgmTrack.VesperNight);
 
         _characterCreatorUiSystem?.TryApplyCompletedBuild(_gameplayWorld.Entities, _player);
         _characterCreatorUiSystem?.RefreshVisibility(_uiWorld.Entities);
@@ -453,6 +465,7 @@ public sealed class Game1 : Game
         _dialogueSystem = null;
         _worldMap = null;
         _mapRenderer?.SetWorldMap(null);
+        _audioBank?.SetBgmTrack(BgmTrack.VesperNight);
         _player = default;
         _hasSession = false;
         SetHudVisible(false);
@@ -483,6 +496,9 @@ public sealed class Game1 : Game
         _feedSystem.AudioEvents = _gameplayWorld.AudioEvents;
         _bloodFrenzySystem.AudioEvents = _gameplayWorld.AudioEvents;
         _questSystem.AudioEvents = _gameplayWorld.AudioEvents;
+        _enemyAiSystem.AudioEvents = _gameplayWorld.AudioEvents;
+        _pickupSystem.AudioEvents = _gameplayWorld.AudioEvents;
+        _uiNavigationSystem.AudioEvents = _gameplayWorld.AudioEvents;
     }
 
     private void ApplySettings(GameSettings settings, bool applyWindowMode)

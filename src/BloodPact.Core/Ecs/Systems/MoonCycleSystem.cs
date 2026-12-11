@@ -22,6 +22,10 @@ public sealed class MoonCycleSystem
     private float _elapsedSeconds;
     private int _updateInProgress;
 
+    public bool HasActivePhase { get; private set; }
+
+    public MoonPhase LastPhase { get; private set; }
+
     public MoonCycleSystem()
     {
         _advanceMoon = AdvanceMoon;
@@ -115,6 +119,8 @@ public sealed class MoonCycleSystem
         }
 
         cycle.ElapsedInPhaseSeconds = (float)(totalElapsed % duration);
+        LastPhase = cycle.Phase;
+        HasActivePhase = true;
     }
 
     private static void ValidateCycle(MoonCycleComponent cycle)

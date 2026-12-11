@@ -4,6 +4,13 @@ using Microsoft.Xna.Framework.Audio;
 
 namespace BloodPact.Client.Audio;
 
+/// <summary>Looping procedural background tracks driven by the moon cycle.</summary>
+public enum BgmTrack : byte
+{
+    VesperNight = 0,
+    BloodMoon = 1
+}
+
 /// <summary>
 /// Builds every audio asset in memory as deterministic 16-bit PCM and owns the
 /// reusable playback voices used by the game loop. No data is loaded from disk.
@@ -18,13 +25,16 @@ public sealed class ProceduralAudioBank : IDisposable
     private readonly SoundEffect[] _effects = new SoundEffect[SfxKeyCount];
     private readonly SoundEffectInstance[][] _voices = new SoundEffectInstance[SfxKeyCount][];
     private readonly int[] _nextVoice = new int[SfxKeyCount];
-    private readonly SoundEffect _musicEffect;
-    private readonly SoundEffectInstance _musicInstance;
+    private const int BgmTrackCount = 2;
+    private readonly SoundEffect[] _musicEffects = new SoundEffect[BgmTrackCount];
+    private readonly SoundEffectInstance[] _musicInstances = new SoundEffectInstance[BgmTrackCount];
 
     private float _masterGain = 0.8f;
     private float _sfxGain = 0.8f;
     private float _musicGain = 0.7f;
     private bool _disposed;
+
+    public BgmTrack ActiveBgm { get; private set; } = BgmTrack.VesperNight;
 
     public ProceduralAudioBank()
     {
@@ -46,14 +56,43 @@ public sealed class ProceduralAudioBank : IDisposable
             _voices[key] = voices;
         }
 
-        _musicEffect = new SoundEffect(
-            CreateAmbientMusicPcm(),
-            SampleRate,
-            AudioChannels.Stereo);
-        _musicInstance = _musicEffect.CreateInstance();
-        _musicInstance.IsLooped = true;
-        _musicInstance.Volume = _musicGain;
-        _musicInstance.Play();
+        for (var track = 0; track < BgmTrackCount; track++)
+        {
+            var effect = new SoundEffect(
+                CreateAmbientMusicPcm((BgmTrack)track),
+                SampleRate,
+                AudioChannels.Stereo);
+            _musicEffects[track] = effect;
+
+            var instance = effect.CreateInstance();
+            instance.IsLooped = true;
+            instance.Volume = _musicGain;
+            _musicInstances[track] = instance;
+        }
+
+        _musicInstances[(int)ActiveBgm].Play();
+    }
+
+    /// <summary>
+    /// Switches the looping background track. The call is a no-op when the track
+    /// is already active, so it can be issued every frame without allocations.
+    /// </summary>
+    public void SetBgmTrack(BgmTrack track)
+    {
+        if (_disposed || track == ActiveBgm || (byte)track >= BgmTrackCount)
+        {
+            return;
+        }
+
+        _musicInstances[(int)ActiveBgm].Stop();
+        ActiveBgm = track;
+
+        var next = _musicInstances[(int)track];
+        next.Volume = _musicGain;
+        if (_musicGain > 0f)
+        {
+            next.Play();
+        }
     }
 
     public void PlaySfx(SfxKey key)
@@ -95,14 +134,18 @@ public sealed class ProceduralAudioBank : IDisposable
             }
         }
 
-        _musicInstance.Volume = _musicGain;
-        if (_musicGain <= 0f)
+        for (var track = 0; track < _musicInstances.Length; track++)
         {
-            _musicInstance.Pause();
-        }
-        else if (_musicInstance.State == SoundState.Paused)
-        {
-            _musicInstance.Resume();
+            var instance = _musicInstances[track];
+            instance.Volume = _musicGain;
+            if (_musicGain <= 0f)
+            {
+                instance.Pause();
+            }
+            else if (track == (int)ActiveBgm && instance.State == SoundState.Paused)
+            {
+                instance.Resume();
+            }
         }
     }
 
@@ -114,8 +157,11 @@ public sealed class ProceduralAudioBank : IDisposable
         }
 
         _disposed = true;
-        _musicInstance.Dispose();
-        _musicEffect.Dispose();
+        for (var track = 0; track < BgmTrackCount; track++)
+        {
+            _musicInstances[track].Dispose();
+            _musicEffects[track].Dispose();
+        }
 
         for (var key = 0; key < _voices.Length; key++)
         {
@@ -210,19 +256,25 @@ public sealed class ProceduralAudioBank : IDisposable
         return sample;
     }
 
-    private static byte[] CreateAmbientMusicPcm()
+    private static byte[] CreateAmbientMusicPcm(BgmTrack track)
     {
+        var bloodMoon = track == BgmTrack.BloodMoon;
         var samplesPerChannel = SampleRate * LoopSeconds;
         var pcm = new byte[samplesPerChannel * 2 * sizeof(short)];
-        var leftNoise = CreateSeamlessNoise(samplesPerChannel, seed: 0xA511E9B3u);
-        var rightNoise = CreateSeamlessNoise(samplesPerChannel, seed: 0x63D83595u);
+        var leftNoise = CreateSeamlessNoise(
+            samplesPerChannel,
+            seed: bloodMoon ? 0x7B1D4C2Fu : 0xA511E9B3u);
+        var rightNoise = CreateSeamlessNoise(
+            samplesPerChannel,
+            seed: bloodMoon ? 0x2C9F63A7u : 0x63D83595u);
 
-        var d2 = LoopFrequency(73.42f, samplesPerChannel);
-        var a2 = LoopFrequency(110f, samplesPerChannel);
-        var d3 = LoopFrequency(146.83f, samplesPerChannel);
-        var f3 = LoopFrequency(174.61f, samplesPerChannel);
-        var a3 = LoopFrequency(220f, samplesPerChannel);
-        var lfo = LoopFrequency(0.1875f, samplesPerChannel);
+        var d2 = LoopFrequency(bloodMoon ? 69.3f : 73.42f, samplesPerChannel);
+        var a2 = LoopFrequency(bloodMoon ? 103.83f : 110f, samplesPerChannel);
+        var d3 = LoopFrequency(bloodMoon ? 138.59f : 146.83f, samplesPerChannel);
+        var f3 = LoopFrequency(bloodMoon ? 164.81f : 174.61f, samplesPerChannel);
+        var a3 = LoopFrequency(bloodMoon ? 207.65f : 220f, samplesPerChannel);
+        var lfo = LoopFrequency(bloodMoon ? 0.375f : 0.1875f, samplesPerChannel);
+        var pulse = bloodMoon ? LoopFrequency(1.5f, samplesPerChannel) : 0f;
 
         for (var i = 0; i < samplesPerChannel; i++)
         {
@@ -240,6 +292,13 @@ public sealed class ProceduralAudioBank : IDisposable
                 MathF.Sin(2f * MathF.PI * a3 * time + 1.1f) * 0.07f +
                 MathF.Sin(2f * MathF.PI * f3 * time + 1.9f) * 0.08f +
                 MathF.Sin(2f * MathF.PI * a2 * time + 2.6f) * 0.09f;
+
+            if (bloodMoon)
+            {
+                var throb = 0.75f + 0.25f * MathF.Sin(2f * MathF.PI * pulse * time);
+                organLeft *= throb;
+                organRight *= throb;
+            }
 
             var left = Math.Clamp(organLeft * swell + leftNoise[i] * 0.11f, -0.95f, 0.95f);
             var right = Math.Clamp(organRight * swell + rightNoise[i] * 0.11f, -0.95f, 0.95f);
