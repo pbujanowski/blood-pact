@@ -17,19 +17,6 @@ public sealed class TopDownMapRenderer : IDisposable
     private const float ActorSpriteScale = 2f;
 
     private static readonly NumericsVector2 TileSize = new(TilePixels, TilePixels);
-    private static readonly Color[] GrassPalette =
-    [
-        new Color(58, 69, 43),
-        new Color(65, 75, 47),
-        new Color(53, 65, 42),
-        new Color(69, 76, 48)
-    ];
-    private static readonly Color[] PathPalette =
-    [
-        new Color(91, 67, 53),
-        new Color(101, 74, 56),
-        new Color(83, 63, 53)
-    ];
 
     private readonly QueryDescription _obstacleQuery =
         new QueryDescription().WithAll<PositionComponent, AabbColliderComponent>();
@@ -45,8 +32,7 @@ public sealed class TopDownMapRenderer : IDisposable
     private readonly ForEach _collectPickup;
 
     private readonly SpriteBatch _spriteBatch;
-    private readonly Texture2D[] _grassTextures;
-    private readonly Texture2D[] _pathTextures;
+    private readonly ProceduralEnvironmentAtlas _environmentAtlas;
     private readonly CharacterSpriteAtlas _playerAtlas;
     private readonly CharacterSpriteAtlas _enemyAtlas;
     private readonly LayeredCharacterRenderer _layeredCharacterRenderer;
@@ -55,23 +41,16 @@ public sealed class TopDownMapRenderer : IDisposable
     private ArchWorld? _activeWorld;
     private float _elapsedTotalSeconds;
 
-    public TopDownMapRenderer(GraphicsDevice graphicsDevice, LayeredCharacterRenderer layeredCharacterRenderer)
+    public TopDownMapRenderer(
+        GraphicsDevice graphicsDevice,
+        LayeredCharacterRenderer layeredCharacterRenderer,
+        ProceduralEnvironmentAtlas environmentAtlas)
     {
         ArgumentNullException.ThrowIfNull(graphicsDevice);
         _layeredCharacterRenderer = layeredCharacterRenderer ?? throw new ArgumentNullException(nameof(layeredCharacterRenderer));
+        _environmentAtlas = environmentAtlas ?? throw new ArgumentNullException(nameof(environmentAtlas));
 
         _spriteBatch = new SpriteBatch(graphicsDevice);
-        _grassTextures =
-        [
-            CreateSurfaceTexture(graphicsDevice, seed: 1, isPath: false),
-            CreateSurfaceTexture(graphicsDevice, seed: 2, isPath: false),
-            CreateSurfaceTexture(graphicsDevice, seed: 3, isPath: false)
-        ];
-        _pathTextures =
-        [
-            CreateSurfaceTexture(graphicsDevice, seed: 4, isPath: true),
-            CreateSurfaceTexture(graphicsDevice, seed: 5, isPath: true)
-        ];
         _playerAtlas = CharacterSpriteAtlas.CreateProcedural(graphicsDevice, isEnemy: false);
         _enemyAtlas = CharacterSpriteAtlas.CreateProcedural(graphicsDevice, isEnemy: true);
         _solidTexture = new Texture2D(graphicsDevice, 1, 1);
@@ -151,16 +130,6 @@ public sealed class TopDownMapRenderer : IDisposable
         _solidTexture.Dispose();
         _enemyAtlas.Dispose();
         _playerAtlas.Dispose();
-        foreach (var texture in _grassTextures)
-        {
-            texture.Dispose();
-        }
-
-        foreach (var texture in _pathTextures)
-        {
-            texture.Dispose();
-        }
-
         _spriteBatch.Dispose();
     }
 
@@ -281,19 +250,13 @@ public sealed class TopDownMapRenderer : IDisposable
                         continue;
                     }
 
-                    var isWall = tileId == TileCatalog.Wall;
-                    var isPath = tileId == TileCatalog.Path;
-                    var isStone = tileId == TileCatalog.StoneFloor || tileId == TileCatalog.ChapelFloor;
-                    var palette = isStone ? PathPalette : (isPath ? PathPalette : GrassPalette);
-                    var textureSet = isStone || isWall ? _pathTextures : (isPath ? _pathTextures : _grassTextures);
-                    var variationIndex = Math.Abs(tileX * 7 + tileY * 11) % palette.Length;
-                    var color = isStone ? new Color(96, 92, 102) : palette[variationIndex];
-                    if (tileId == TileCatalog.GraveSoil) color = new Color(78, 58, 52);
-                    if (tileId == TileCatalog.ChapelFloor) color = new Color(90, 84, 96);
-                    if (isWall) color = new Color(30, 27, 36);
-                    var texture = textureSet[Math.Abs(tileX * 3 + tileY * 5) % textureSet.Length];
+                    var source = _environmentAtlas.GetTileSource(tileId);
                     var screenPosition = TopDownMath.WorldToScreen(new NumericsVector2(tileX, tileY), TileSize);
-                    _spriteBatch.Draw(texture, new Rectangle((int)screenPosition.X, (int)screenPosition.Y, TilePixels, TilePixels), color);
+                    _spriteBatch.Draw(
+                        _environmentAtlas.Texture,
+                        new Rectangle((int)screenPosition.X, (int)screenPosition.Y, TilePixels, TilePixels),
+                        source,
+                        Color.White);
                 }
             }
             return;
@@ -304,15 +267,15 @@ public sealed class TopDownMapRenderer : IDisposable
         {
             for (var tileX = 0; tileX < mapSize; tileX++)
             {
-                var isPath = IsPathTile(tileX, tileY);
-                var palette = isPath ? PathPalette : GrassPalette;
-                var textureSet = isPath ? _pathTextures : _grassTextures;
-                var variationIndex = (tileX * 7 + tileY * 11) % palette.Length;
-                var color = palette[variationIndex];
-                var texture = textureSet[(tileX * 3 + tileY * 5) % textureSet.Length];
+                var tileId = IsPathTile(tileX, tileY) ? TileCatalog.Path : TileCatalog.Grass;
+                var source = _environmentAtlas.GetTileSource(tileId);
                 var worldPosition = new NumericsVector2(tileX, tileY);
                 var screenPosition = TopDownMath.WorldToScreen(worldPosition, TileSize);
-                _spriteBatch.Draw(texture, new Rectangle((int)screenPosition.X, (int)screenPosition.Y, TilePixels, TilePixels), color);
+                _spriteBatch.Draw(
+                    _environmentAtlas.Texture,
+                    new Rectangle((int)screenPosition.X, (int)screenPosition.Y, TilePixels, TilePixels),
+                    source,
+                    Color.White);
             }
         }
     }
@@ -459,55 +422,6 @@ public sealed class TopDownMapRenderer : IDisposable
         var verticalPath = tileY < mapSize / 2 && Math.Abs(tileX - mapSize / 2) <= 1;
         var horizontalPath = tileX >= mapSize / 2 && Math.Abs(tileY - mapSize / 2) <= 1;
         return verticalPath || horizontalPath;
-    }
-
-    private static Texture2D CreateSurfaceTexture(GraphicsDevice graphicsDevice, int seed, bool isPath)
-    {
-        const int textureSize = 16;
-        var texture = new Texture2D(graphicsDevice, textureSize, textureSize);
-        var pixels = new Color[textureSize * textureSize];
-
-        for (var y = 0; y < textureSize; y++)
-        {
-            for (var x = 0; x < textureSize; x++)
-            {
-                var pattern = (x * 17 + y * 31 + seed * 13) % 37;
-                var color = isPath
-                    ? GetPathPixelColor(x, y, pattern)
-                    : GetGrassPixelColor(pattern);
-                pixels[y * textureSize + x] = color;
-            }
-        }
-
-        texture.SetData(pixels);
-        return texture;
-    }
-
-    private static Color GetGrassPixelColor(int pattern)
-    {
-        return pattern switch
-        {
-            0 or 1 => new Color(185, 204, 157),
-            2 or 3 or 4 => new Color(220, 224, 185),
-            5 => new Color(155, 181, 133),
-            _ => Color.White
-        };
-    }
-
-    private static Color GetPathPixelColor(int x, int y, int pattern)
-    {
-        var rowOffset = (y / 8 % 2) * 4;
-        if (y % 8 == 0 || (x + rowOffset) % 8 == 0)
-        {
-            return new Color(166, 157, 139);
-        }
-
-        return pattern switch
-        {
-            0 or 1 => new Color(208, 190, 161),
-            2 or 3 => new Color(226, 205, 174),
-            _ => Color.White
-        };
     }
 
     private struct RenderProxy

@@ -32,4 +32,7 @@
     <ProjectReference Include="..\BloodPact.Core\BloodPact.Core.csproj" />
     <ProjectReference Include="..\BloodPact.Data\BloodPact.Data.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\BloodPact.Data\Content\assets_manifest.json" Link="Content\assets_manifest.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

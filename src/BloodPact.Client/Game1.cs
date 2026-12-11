@@ -64,6 +64,7 @@ public sealed class Game1 : Game
     private bool _hasSession;
     private WorldMapDefinition? _worldMap;
     private TopDownMapRenderer? _mapRenderer;
+    private ProceduralEnvironmentAtlas? _environmentAtlas;
     private UiRenderer? _uiRenderer;
     private ProceduralCharacterTextures? _characterTextures;
     private LayeredCharacterRenderer? _layeredCharacterRenderer;
@@ -131,7 +132,10 @@ public sealed class Game1 : Game
             _characterTextures,
             _creatorConfig?.AppearanceOptions
                 ?? throw new InvalidOperationException("Character creator configuration was not loaded."));
-        _mapRenderer = new TopDownMapRenderer(GraphicsDevice, _layeredCharacterRenderer);
+        var manifest = AssetManifestLoader.Load(
+            Path.Combine(AppContext.BaseDirectory, "Content", "assets_manifest.json"));
+        _environmentAtlas = new ProceduralEnvironmentAtlas(GraphicsDevice, manifest);
+        _mapRenderer = new TopDownMapRenderer(GraphicsDevice, _layeredCharacterRenderer, _environmentAtlas);
         _uiRenderer = new UiRenderer(GraphicsDevice);
         base.LoadContent();
     }
@@ -666,6 +670,7 @@ public sealed class Game1 : Game
         _layeredCharacterRenderer?.Dispose();
         _characterTextures?.Dispose();
         _mapRenderer?.Dispose();
+        _environmentAtlas?.Dispose();
         _inputService.DetachFromWindow();
         base.UnloadContent();
     }

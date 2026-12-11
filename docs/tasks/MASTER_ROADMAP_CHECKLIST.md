@@ -3,7 +3,7 @@
 ## Track A: Gender, Procedural Assets & Prologue Pack
 - [x] **TASK A0:** Character Gender, Distinct Male/Female Silhouettes & Pronouns (`docs/tasks/TASK_A0_CHARACTER_GENDER.md`)
 - [x] **TASK A1:** Asset Manifests & Validation (`docs/tasks/TASK_A1_ASSET_MANIFESTS.md`)
-- [ ] **TASK A2:** Procedural Gothic Tileset & Prop Atlas Generator (`docs/tasks/TASK_A2_ENVIRONMENT_ATLAS.md`)
+- [x] **TASK A2:** Procedural Gothic Tileset & Prop Atlas Generator (`docs/tasks/TASK_A2_ENVIRONMENT_ATLAS.md`)
 - [ ] **TASK A3:** Procedural Enemy & Pickup Spritesheets (`docs/tasks/TASK_A3_ENTITY_SPRITES.md`)
 - [ ] **TASK A4:** Core Audio Event Ring-Buffer & DSP Synthesizer (`docs/tasks/TASK_A4_AUDIO_SYNTHESIZER.md`)
 - [ ] **TASK A5:** Expanded Ashes of Vesper Data Pack (`docs/tasks/TASK_A5_PROLOGUE_DATA_PACK.md`)
