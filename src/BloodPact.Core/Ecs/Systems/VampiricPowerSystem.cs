@@ -214,7 +214,8 @@ public sealed class VampiricPowerSystem
         Faction faction,
         in AttributesComponent attributes)
     {
-        var damage = BloodLanceDamageBase + attributes.BloodPotency * BloodLanceDamagePerPotency;
+        var damage = (BloodLanceDamageBase + attributes.BloodPotency * BloodLanceDamagePerPotency) *
+            GetStealthDamageMultiplier(world, caster, faction);
         var lifetime = BloodLanceLifetimeSeconds + attributes.Occultism * BloodLanceLifetimePerOccultism;
         var spawn = Clamp(position + _aimDirection * BloodLanceSpawnOffsetTiles);
 
@@ -426,6 +427,26 @@ public sealed class VampiricPowerSystem
     private static bool IsOvertPower(VampiricPowerId power)
     {
         return power is VampiricPowerId.BloodLance or VampiricPowerId.BeastHowl;
+    }
+
+    /// <summary>
+    /// Concealed players open with a boosted power strike; lit or non-player
+    /// casters deal baseline damage.
+    /// </summary>
+    private static float GetStealthDamageMultiplier(ArchWorld world, Entity caster, Faction faction)
+    {
+        if (faction != Faction.Player || !world.Has<ShadowStealthComponent>(caster))
+        {
+            return 1f;
+        }
+
+        var stealth = world.Get<ShadowStealthComponent>(caster);
+        if (!float.IsFinite(stealth.StealthDamageMultiplier) || stealth.StealthDamageMultiplier < 1f)
+        {
+            throw new InvalidDataException("Shadow stealth damage multiplier must be finite and at least 1.");
+        }
+
+        return stealth.IsInShadows ? stealth.StealthDamageMultiplier : 1f;
     }
 
     private static float GetEventMagnitude(VampiricPowerId power, in AttributesComponent attributes)

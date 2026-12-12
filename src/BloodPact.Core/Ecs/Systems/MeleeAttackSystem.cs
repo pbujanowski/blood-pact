@@ -304,6 +304,20 @@ public sealed class MeleeAttackSystem
             }
         }
 
+        if (world.Has<ShadowStealthComponent>(entity))
+        {
+            var stealth = world.Get<ShadowStealthComponent>(entity);
+            if (!float.IsFinite(stealth.StealthDamageMultiplier) || stealth.StealthDamageMultiplier < 1f)
+            {
+                throw new InvalidDataException("Shadow stealth damage multiplier must be finite and at least 1.");
+            }
+
+            if (stealth.IsInShadows)
+            {
+                multiplier *= stealth.StealthDamageMultiplier;
+            }
+        }
+
         return multiplier;
     }
 

@@ -78,6 +78,16 @@ public sealed class EnemyAiSystem
         var health = world.Get<HealthComponent>(entity);
         var faction = world.Get<FactionComponent>(entity).Value;
 
+        var aggroRadiusMultiplier = 1f;
+        if (world.Has<ShadowStealthComponent>(entity))
+        {
+            aggroRadiusMultiplier = world.Get<ShadowStealthComponent>(entity).AggroRadiusMultiplier;
+            if (!float.IsFinite(aggroRadiusMultiplier) || aggroRadiusMultiplier <= 0f)
+            {
+                throw new InvalidDataException("Shadow stealth aggro radius multiplier must be finite and positive.");
+            }
+        }
+
         ValidateHealth(health);
         if (!IsFinite(position) || !Enum.IsDefined(faction))
         {
@@ -86,7 +96,7 @@ public sealed class EnemyAiSystem
 
         if (health.Current > 0f && faction != Faction.Neutral)
         {
-            _targets.Add(new AiTarget(entity, position, faction));
+            _targets.Add(new AiTarget(entity, position, faction, aggroRadiusMultiplier));
         }
     }
 
@@ -151,7 +161,13 @@ public sealed class EnemyAiSystem
                 ClearAttackRequest(world, entity);
 
                 var fleeFrom = ai.HomePosition;
-                if (TryFindNearestHostile(entity, position, faction, out var hostilePosition, out _))
+                if (TryFindNearestHostile(
+                        entity,
+                        position,
+                        faction,
+                        out var hostilePosition,
+                        out _,
+                        out _))
                 {
                     fleeFrom = hostilePosition;
                 }
@@ -168,10 +184,20 @@ public sealed class EnemyAiSystem
         var wasAlerted = isAlerted;
         var detectionRange = (isAlerted ? baseLeashRange : ai.AggroRange) * aggroScale;
 
-        if (TryFindNearestHostile(entity, position, faction, out var targetPosition, out var distanceSquared))
+        if (TryFindNearestHostile(
+                entity,
+                position,
+                faction,
+                out var targetPosition,
+                out var distanceSquared,
+                out var targetAggroMultiplier))
         {
+            // Concealed players are only spotted once they cross the shrunken
+            // shadow detection radius; alerted enemies keep their full leash.
+            var stealthScale = isAlerted ? 1f : targetAggroMultiplier;
+            var effectiveDetectionRange = detectionRange * stealthScale;
             var attackRangeSquared = (double)ai.AttackRange * ai.AttackRange;
-            var detectionRangeSquared = (double)detectionRange * detectionRange;
+            var detectionRangeSquared = (double)effectiveDetectionRange * effectiveDetectionRange;
 
             if (ai.AttackRange > 0f && distanceSquared <= attackRangeSquared)
             {
@@ -204,10 +230,12 @@ public sealed class EnemyAiSystem
         Vector2 selfPosition,
         Faction selfFaction,
         out Vector2 nearestPosition,
-        out double nearestDistanceSquared)
+        out double nearestDistanceSquared,
+        out float nearestAggroRadiusMultiplier)
     {
         nearestPosition = default;
         nearestDistanceSquared = double.PositiveInfinity;
+        nearestAggroRadiusMultiplier = 1f;
 
         if (selfFaction == Faction.Neutral)
         {
@@ -229,6 +257,7 @@ public sealed class EnemyAiSystem
             {
                 nearestDistanceSquared = distanceSquared;
                 nearestPosition = target.Position;
+                nearestAggroRadiusMultiplier = target.AggroRadiusMultiplier;
                 found = true;
             }
         }
@@ -367,5 +396,9 @@ public sealed class EnemyAiSystem
         return float.IsFinite(value.X) && float.IsFinite(value.Y);
     }
 
-    private readonly record struct AiTarget(Entity Entity, Vector2 Position, Faction Faction);
+    private readonly record struct AiTarget(
+        Entity Entity,
+        Vector2 Position,
+        Faction Faction,
+        float AggroRadiusMultiplier);
 }

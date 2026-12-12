@@ -41,6 +41,7 @@ public sealed class Game1 : Game
     private readonly BloodPoolSystem _bloodPoolSystem = new();
     private readonly BloodFrenzySystem _bloodFrenzySystem = new();
     private readonly EnemyAiSystem _enemyAiSystem = new();
+    private readonly ShadowStealthSystem _shadowStealthSystem = new();
     private readonly DashSystem _dashSystem = new();
     private readonly AnimationSystem _animationSystem = new();
     private readonly AnimationStateSystem _animationStateSystem = new();
@@ -72,6 +73,7 @@ public sealed class Game1 : Game
     private bool _hasSession;
     private WorldMapDefinition? _worldMap;
     private TopDownMapRenderer? _mapRenderer;
+    private NocturnalLightingRenderer? _lightingRenderer;
     private ProceduralEnvironmentAtlas? _environmentAtlas;
     private UiRenderer? _uiRenderer;
     private ProceduralCharacterTextures? _characterTextures;
@@ -155,6 +157,7 @@ public sealed class Game1 : Game
             _environmentAtlas,
             _entityTextures);
         _uiRenderer = new UiRenderer(GraphicsDevice);
+        _lightingRenderer = new NocturnalLightingRenderer(GraphicsDevice);
         _audioBank = new ProceduralAudioBank();
         _audioBank.ApplySettings(_audioSettings);
         base.LoadContent();
@@ -291,6 +294,8 @@ public sealed class Game1 : Game
             var playerPosition = ClampToMapBounds(world.Get<PositionComponent>(_player).Value);
             world.Set(_player, new PositionComponent { Value = playerPosition });
 
+            _shadowStealthSystem.Update(world);
+
             UpdateCamera(playerPosition, input, elapsedSeconds);
             _roofVisibilitySystem.Update(world, playerPosition, elapsedSeconds);
 
@@ -381,6 +386,14 @@ public sealed class Game1 : Game
             _mapRenderer?.Draw(
                 _camera,
                 _gameplayWorld.Entities,
+                GraphicsDevice.Viewport,
+                (float)gameTime.TotalGameTime.TotalSeconds);
+
+            _lightingRenderer?.Draw(
+                _camera,
+                _gameplayWorld.Entities,
+                _player,
+                _moonCycleSystem.HasActivePhase ? _moonCycleSystem.LastPhase : MoonPhase.Waxing,
                 GraphicsDevice.Viewport,
                 (float)gameTime.TotalGameTime.TotalSeconds);
         }
@@ -731,6 +744,7 @@ public sealed class Game1 : Game
         SaveActivePlayer();
 
         _uiRenderer?.Dispose();
+        _lightingRenderer?.Dispose();
         _audioBank?.Dispose();
         _layeredCharacterRenderer?.Dispose();
         _characterTextures?.Dispose();

@@ -307,7 +307,14 @@ public sealed class SuspicionSystem
                 FacialDetailIndex = 5,
                 AccessoryIndex = 5
             },
-            new AmbushHunterComponent { IsElite = true });
+            new AmbushHunterComponent { IsElite = true },
+            new LightSourceComponent
+            {
+                Radius = 2.6f,
+                Intensity = 0.5f,
+                ColorRgba = 0xFFA63BFFu,
+                IsActive = true
+            });
 
         _ambushHunterCount++;
     }

@@ -9,6 +9,18 @@ namespace BloodPact.Core.Content;
 
 public static class ScenarioBootstrapper
 {
+    private const string WitchHunterArchetype = "witch_hunter";
+    private const string BrazierPropKind = "prop_brazier_lit";
+    private const string BloodAltarPropKind = "prop_blood_altar";
+    private const float BrazierLightRadius = 3.4f;
+    private const float BrazierLightIntensity = 0.55f;
+    private const float BloodAltarLightRadius = 2.8f;
+    private const float BloodAltarLightIntensity = 0.45f;
+    private const float TorchLightRadius = 2.6f;
+    private const float TorchLightIntensity = 0.5f;
+    private const uint WarmAmberRgba = 0xFFA63BFFu;
+    private const uint CrimsonRgba = 0xC71C30FFu;
+
     public static BootstrapResult CreateSession(ScenarioDefinition scenario)
     {
         ArgumentNullException.ThrowIfNull(scenario);
@@ -36,6 +48,11 @@ public static class ScenarioBootstrapper
                 new PositionComponent { Value = prop.Position },
                 new SpriteComponent { TextureKey = prop.Kind },
                 new PropComponent { Kind = prop.Kind });
+
+            if (TryGetPropLight(prop.Kind, out var propLight))
+            {
+                entities.Add(propEntity, propLight);
+            }
 
             if (prop.BlocksMovement)
             {
@@ -211,6 +228,13 @@ public static class ScenarioBootstrapper
             AlertTier = 0
         });
 
+        world.Add(entity, new ShadowStealthComponent
+        {
+            IsInShadows = false,
+            StealthDamageMultiplier = ShadowStealthSystem.ShadowDamageMultiplier,
+            AggroRadiusMultiplier = ShadowStealthSystem.ShadowAggroRadiusMultiplier
+        });
+
         return entity;
     }
 
@@ -270,6 +294,56 @@ public static class ScenarioBootstrapper
                 enemy.Gender));
             world.Add(entity, CreateHumanoidAppearance(enemy.Archetype));
         }
+
+        if (IsWitchHunterArchetype(enemy.Archetype))
+        {
+            world.Add(entity, CreateTorchLight());
+        }
+    }
+
+    private static bool IsWitchHunterArchetype(string? archetype)
+    {
+        return archetype is not null &&
+               archetype.Contains(WitchHunterArchetype, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool TryGetPropLight(string kind, out LightSourceComponent light)
+    {
+        switch (kind)
+        {
+            case BrazierPropKind:
+                light = new LightSourceComponent
+                {
+                    Radius = BrazierLightRadius,
+                    Intensity = BrazierLightIntensity,
+                    ColorRgba = WarmAmberRgba,
+                    IsActive = true
+                };
+                return true;
+            case BloodAltarPropKind:
+                light = new LightSourceComponent
+                {
+                    Radius = BloodAltarLightRadius,
+                    Intensity = BloodAltarLightIntensity,
+                    ColorRgba = CrimsonRgba,
+                    IsActive = true
+                };
+                return true;
+            default:
+                light = default;
+                return false;
+        }
+    }
+
+    private static LightSourceComponent CreateTorchLight()
+    {
+        return new LightSourceComponent
+        {
+            Radius = TorchLightRadius,
+            Intensity = TorchLightIntensity,
+            ColorRgba = WarmAmberRgba,
+            IsActive = true
+        };
     }
 
     private static void CreateNpc(ArchWorld world, NpcSpawnDefinition npc)
