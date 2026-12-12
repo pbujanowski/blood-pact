@@ -83,6 +83,79 @@
     "turnInQuestId": "the_huntmaster"
   },
   {
+    "dialogueId": "elder_marek_intro_aristocrat",
+    "speaker": "Elder Marek",
+    "lines": [
+      "You wake with ash in your lungs, {title} of the old blood.",
+      "Your sire taught you courtly thirst. The ghoul in Graveyard Hollow will teach you the rest.",
+      "Feed with grace, my lord, and remember your name."
+    ],
+    "grantsQuestId": "awakening_thirst",
+    "turnInQuestId": "",
+    "requiredBloodlineId": "aristocrat"
+  },
+  {
+    "dialogueId": "elder_marek_intro_feral",
+    "speaker": "Elder Marek",
+    "lines": [
+      "You wake with ash in your lungs, {title}. No manners, no name, only hunger.",
+      "Good. The beast in you will outlive the court that cast you out.",
+      "A ghoul crawls from Graveyard Hollow. Feed, and let it see what hunts it."
+    ],
+    "grantsQuestId": "awakening_thirst",
+    "turnInQuestId": "",
+    "requiredBloodlineId": "feral"
+  },
+  {
+    "dialogueId": "lyra_side_aristocrat_lady",
+    "speaker": "Sister Lyra",
+    "lines": [
+      "A noble lady, out here in the ash. Your kind never buried mine.",
+      "Yet I should run from you... and my brother did not get a burial.",
+      "Bring his token from Graveyard Hollow. I will pray you stay human a little longer."
+    ],
+    "grantsQuestId": "last_rites",
+    "turnInQuestId": "",
+    "requiredBloodlineId": "aristocrat",
+    "requiredGender": "Female"
+  },
+  {
+    "dialogueId": "lyra_side_aristocrat_lord",
+    "speaker": "Sister Lyra",
+    "lines": [
+      "A noble lord. You wear your hunger like a signet ring.",
+      "My brother did not get a burial, and your court never asked why.",
+      "Bring his token from Graveyard Hollow. Then I will judge what you are."
+    ],
+    "grantsQuestId": "last_rites",
+    "turnInQuestId": "",
+    "requiredBloodlineId": "aristocrat",
+    "requiredGender": "Male"
+  },
+  {
+    "dialogueId": "lyra_side_feral",
+    "speaker": "Sister Lyra",
+    "lines": [
+      "Stay back, predator. I can smell the beast on your breath.",
+      "My brother is ash in Graveyard Hollow. You would not understand a grave, but you understand a debt.",
+      "Bring his token, and I will pray the beast never takes the rest of you."
+    ],
+    "grantsQuestId": "last_rites",
+    "turnInQuestId": "",
+    "requiredBloodlineId": "feral"
+  },
+  {
+    "dialogueId": "lyra_turnin_feral",
+    "speaker": "Sister Lyra",
+    "lines": [
+      "His token. You carried it in your teeth like prey, and still you brought it home.",
+      "Then he is at rest. Even the beast owes a prayer."
+    ],
+    "grantsQuestId": "",
+    "turnInQuestId": "last_rites",
+    "requiredBloodlineId": "feral"
+  },
+  {
     "dialogueId": "camp_survivor",
     "speaker": "Camp Survivor",
     "lines": [

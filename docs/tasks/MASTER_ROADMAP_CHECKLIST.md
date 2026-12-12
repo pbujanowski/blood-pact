@@ -27,4 +27,4 @@
 - [x] **TASK G3:** Vampiric Masquerade & Regional Suspicion System (`docs/tasks/TASK_G3_MASQUERADE_SUSPICION_SYSTEM.md`)
 - [x] **TASK G4:** Nocturnal Ambient Lighting, Torch Cones & Shadow Stealth (`docs/tasks/TASK_G4_NOCTURNAL_LIGHTING_AND_STEALTH.md`)
 - [x] **TASK G5:** Combat Game Feel — Hitstop, Directional Screen Shake, Blood Decals & Floating Damage (`docs/tasks/TASK_G5_GAME_FEEL_HITSTOP_AND_BLOOD_DECALS.md`)
-- [ ] **TASK G6:** Bloodline & Gender Reactive Dialogues + Headless Combat Balance Simulator (`docs/tasks/TASK_G6_REACTIVE_DIALOGUE_AND_BALANCE_SIM.md`)
+- [x] **TASK G6:** Bloodline & Gender Reactive Dialogues + Headless Combat Balance Simulator (`docs/tasks/TASK_G6_REACTIVE_DIALOGUE_AND_BALANCE_SIM.md`)

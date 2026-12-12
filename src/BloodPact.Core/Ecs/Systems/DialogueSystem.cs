@@ -13,13 +13,18 @@ public sealed class DialogueSystem
         "They recoil behind a silver charm. \"A hunter! There is a hunter among us!\"";
     private const string FearDialogueId = "suspicion_fear";
 
+    /// <summary>Bloodline ids in the same order as the character creator indices.</summary>
+    private static readonly string[] DefaultBloodlineIds = ["aristocrat", "nightstalker", "feral"];
+
     private readonly IReadOnlyDictionary<string, DialogueDefinition> _dialogues;
+    private readonly string[] _bloodlineIds;
     private readonly QueryDescription _npcQuery =
         new QueryDescription().WithAll<PositionComponent, NpcDialogueComponent>();
 
-    public DialogueSystem(IReadOnlyList<DialogueDefinition> dialogues)
+    public DialogueSystem(IReadOnlyList<DialogueDefinition> dialogues, IReadOnlyList<string>? bloodlineIds = null)
     {
         ArgumentNullException.ThrowIfNull(dialogues);
+        _bloodlineIds = bloodlineIds is { Count: > 0 } ? bloodlineIds.ToArray() : DefaultBloodlineIds;
         var dict = new Dictionary<string, DialogueDefinition>(StringComparer.OrdinalIgnoreCase);
         foreach (var d in dialogues)
         {
@@ -124,6 +129,8 @@ public sealed class DialogueSystem
             return;
         }
 
+        dialogue = ResolvePlayerVariant(world, player, dialogue);
+
         session.IsActive = true;
         session.DialogueId = dialogue.DialogueId;
         session.Speaker = dialogue.Speaker;
@@ -148,5 +155,82 @@ public sealed class DialogueSystem
             session.GrantsQuestId = string.Empty;
             session.TurnInQuestId = string.Empty;
         }
+    }
+
+    /// <summary>
+    /// Replaces the generic node with the most specific identity variant for
+    /// the same speaker and quest slot. A variant that matches both bloodline
+    /// and gender wins over a single-filter variant.
+    /// </summary>
+    private DialogueDefinition ResolvePlayerVariant(
+        ArchWorld world,
+        Entity player,
+        DialogueDefinition fallback)
+    {
+        if (!world.Has<CharacterIdentityComponent>(player))
+        {
+            return fallback;
+        }
+
+        var identity = world.Get<CharacterIdentityComponent>(player);
+        var bloodlineId = ResolveBloodlineId(identity.BloodlineIndex);
+        var best = fallback;
+        var bestScore = 0;
+
+        foreach (var candidate in _dialogues.Values)
+        {
+            if (!candidate.HasIdentityFilter || ReferenceEquals(candidate, fallback))
+            {
+                continue;
+            }
+
+            if (!OccupiesSameSlot(candidate, fallback))
+            {
+                continue;
+            }
+
+            var score = 0;
+            if (candidate.RequiredBloodlineId.Length > 0)
+            {
+                if (!string.Equals(candidate.RequiredBloodlineId, bloodlineId, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                score++;
+            }
+
+            if (candidate.RequiredGender is { } gender)
+            {
+                if (gender != identity.Gender)
+                {
+                    continue;
+                }
+
+                score++;
+            }
+
+            if (score > bestScore)
+            {
+                best = candidate;
+                bestScore = score;
+            }
+        }
+
+        return best;
+    }
+
+    private static bool OccupiesSameSlot(DialogueDefinition candidate, DialogueDefinition fallback)
+    {
+        return string.Equals(candidate.Speaker, fallback.Speaker, StringComparison.OrdinalIgnoreCase) &&
+               string.Equals(candidate.GrantsQuestId, fallback.GrantsQuestId, StringComparison.OrdinalIgnoreCase) &&
+               string.Equals(candidate.TurnInQuestId, fallback.TurnInQuestId, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private string ResolveBloodlineId(int bloodlineIndex)
+    {
+        return bloodlineIndex >= 0 && bloodlineIndex < _bloodlineIds.Length
+            ? _bloodlineIds[bloodlineIndex]
+            : string.Empty;
     }
 }

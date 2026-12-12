@@ -324,6 +324,8 @@ public static class ScenarioJsonLoader
         public List<string>? Lines { get; set; }
         public string? GrantsQuestId { get; set; }
         public string? TurnInQuestId { get; set; }
+        public string? RequiredBloodlineId { get; set; }
+        public string? RequiredGender { get; set; }
 
         public DialogueDefinition ToDefinition()
         {
@@ -331,8 +333,20 @@ public static class ScenarioJsonLoader
             if (string.IsNullOrWhiteSpace(Speaker)) throw new InvalidDataException($"Dialogue '{DialogueId}' must have a speaker.");
             if (Lines is null || Lines.Count == 0 || Lines.Any(string.IsNullOrWhiteSpace))
                 throw new InvalidDataException($"Dialogue '{DialogueId}' must contain at least one non-empty line.");
+            if (!string.IsNullOrWhiteSpace(RequiredGender) &&
+                !string.Equals(RequiredGender.Trim(), nameof(CharacterGender.Male), StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(RequiredGender.Trim(), nameof(CharacterGender.Female), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"Dialogue '{DialogueId}' has unknown required gender '{RequiredGender}'.");
+
+            var gender = string.IsNullOrWhiteSpace(RequiredGender)
+                ? (CharacterGender?)null
+                : string.Equals(RequiredGender.Trim(), nameof(CharacterGender.Male), StringComparison.OrdinalIgnoreCase)
+                    ? CharacterGender.Male
+                    : CharacterGender.Female;
+
             return new DialogueDefinition(DialogueId.Trim(), Speaker.Trim(), Lines.Select(line => line.Trim()).ToArray(),
-                GrantsQuestId?.Trim() ?? string.Empty, TurnInQuestId?.Trim() ?? string.Empty);
+                GrantsQuestId?.Trim() ?? string.Empty, TurnInQuestId?.Trim() ?? string.Empty,
+                RequiredBloodlineId?.Trim().ToLowerInvariant() ?? string.Empty, gender);
         }
     }
 

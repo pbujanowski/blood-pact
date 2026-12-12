@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BloodPact.Core.Ecs.Components;
 
 namespace BloodPact.Core.Quests;
 
@@ -37,6 +38,8 @@ public static class DialogueJsonLoader
         public List<string>? Lines { get; set; }
         public string? GrantsQuestId { get; set; }
         public string? TurnInQuestId { get; set; }
+        public string? RequiredBloodlineId { get; set; }
+        public string? RequiredGender { get; set; }
 
         public DialogueDefinition ToDefinition()
         {
@@ -52,7 +55,30 @@ public static class DialogueJsonLoader
                 Speaker.Trim(),
                 Lines.Select(line => line.Trim()).ToArray(),
                 GrantsQuestId?.Trim() ?? string.Empty,
-                TurnInQuestId?.Trim() ?? string.Empty);
+                TurnInQuestId?.Trim() ?? string.Empty,
+                RequiredBloodlineId?.Trim().ToLowerInvariant() ?? string.Empty,
+                ParseGender(RequiredGender, DialogueId));
+        }
+
+        private static CharacterGender? ParseGender(string? raw, string dialogueId)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return null;
+            }
+
+            var value = raw.Trim();
+            if (string.Equals(value, nameof(CharacterGender.Male), StringComparison.OrdinalIgnoreCase))
+            {
+                return CharacterGender.Male;
+            }
+
+            if (string.Equals(value, nameof(CharacterGender.Female), StringComparison.OrdinalIgnoreCase))
+            {
+                return CharacterGender.Female;
+            }
+
+            throw new InvalidDataException($"Dialogue '{dialogueId}' has unknown required gender '{value}'.");
         }
     }
 }
