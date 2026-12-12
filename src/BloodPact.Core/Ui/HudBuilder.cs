@@ -168,6 +168,62 @@ public static class HudBuilder
             },
             new UiHudElementComponent { Role = HudElementRole.MoonLabel });
 
+        // Top-Left: Masquerade suspicion panel, bar, and tier label
+        world.Create(
+            new UiTransformComponent
+            {
+                Anchor = UiAnchor.TopLeft,
+                Offset = new Vector2(16f, 16f),
+                Size = new Vector2(168f, 46f),
+                ZOrder = 10,
+                IsVisible = true
+            },
+            new UiPanelComponent
+            {
+                BackgroundColor = PanelBg,
+                BorderColor = PanelBorder,
+                BorderThickness = 2f
+            });
+
+        world.Create(
+            new UiTransformComponent
+            {
+                Anchor = UiAnchor.TopLeft,
+                Offset = new Vector2(24f, 20f),
+                Size = new Vector2(152f, 12f),
+                ZOrder = 11,
+                IsVisible = true
+            },
+            new UiBarComponent
+            {
+                FillFraction = 0f,
+                FillColor = new UiColor(86, 148, 122),
+                BackgroundColor = OrbBg,
+                BorderColor = PanelBorder,
+                IsOrb = false,
+                FillFromBottom = false
+            },
+            new UiHudElementComponent { Role = HudElementRole.SuspicionBar });
+
+        world.Create(
+            new UiTransformComponent
+            {
+                Anchor = UiAnchor.TopLeft,
+                Offset = new Vector2(24f, 32f),
+                Size = new Vector2(152f, 16f),
+                ZOrder = 11,
+                IsVisible = true
+            },
+            new UiTextComponent
+            {
+                Text = "HIDDEN",
+                Color = new UiColor(156, 208, 182),
+                Scale = 2f,
+                CenterHorizontally = true,
+                CenterVertically = true
+            },
+            new UiHudElementComponent { Role = HudElementRole.SuspicionLabel });
+
         // Bottom-Center: Action Bar Panel + 3 ability slots
         world.Create(
             new UiTransformComponent

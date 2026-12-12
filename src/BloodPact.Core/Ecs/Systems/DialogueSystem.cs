@@ -7,6 +7,12 @@ namespace BloodPact.Core.Ecs.Systems;
 
 public sealed class DialogueSystem
 {
+    private const string RumorsFearLine =
+        "They avert their eyes. \"Something walks in you. Keep your distance, stranger.\"";
+    private const string HuntedFearLine =
+        "They recoil behind a silver charm. \"A hunter! There is a hunter among us!\"";
+    private const string FearDialogueId = "suspicion_fear";
+
     private readonly IReadOnlyDictionary<string, DialogueDefinition> _dialogues;
     private readonly QueryDescription _npcQuery =
         new QueryDescription().WithAll<PositionComponent, NpcDialogueComponent>();
@@ -128,5 +134,19 @@ public sealed class DialogueSystem
         session.TurnInQuestId = dialogue.TurnInQuestId;
         session.AdvanceRequested = false;
         session.CloseRequested = false;
+
+        var alertTier = world.Has<SuspicionComponent>(player)
+            ? world.Get<SuspicionComponent>(player).AlertTier
+            : 0;
+        var isOptionalChatter = string.IsNullOrWhiteSpace(session.GrantsQuestId) &&
+                                string.IsNullOrWhiteSpace(session.TurnInQuestId);
+        if (alertTier >= 1 && isOptionalChatter)
+        {
+            session.DialogueId = FearDialogueId;
+            session.Line = alertTier >= 2 ? HuntedFearLine : RumorsFearLine;
+            session.LineCount = 1;
+            session.GrantsQuestId = string.Empty;
+            session.TurnInQuestId = string.Empty;
+        }
     }
 }

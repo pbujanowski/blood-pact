@@ -37,6 +37,8 @@ public sealed class FeedSystem
 
     public GameplayEventBuffer? GameplayEvents { get; set; }
 
+    public SuspicionSystem? Suspicion { get; set; }
+
     public void Update(ArchWorld world, float elapsedSeconds)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -173,6 +175,7 @@ public sealed class FeedSystem
             position,
             feed.BloodRestored,
             entity.Id);
+        Suspicion?.ReportFeed(position, entity.Id);
 
         if (AudioEvents is not null)
         {

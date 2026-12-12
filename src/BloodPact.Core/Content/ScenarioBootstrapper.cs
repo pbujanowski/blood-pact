@@ -107,7 +107,7 @@ public static class ScenarioBootstrapper
     private static Entity CreatePlayer(ArchWorld world, System.Numerics.Vector2 position)
     {
         const float playerSpeed = 4f;
-        return world.Create(
+        var entity = world.Create(
             new PositionComponent { Value = position },
             new VelocityComponent(),
             new CircleColliderComponent { Radius = 0.35f },
@@ -202,6 +202,16 @@ public static class ScenarioBootstrapper
             new AttributeAllocationRequestComponent(),
             new PowerUnlockRequestComponent(),
             new DialogueSessionComponent());
+
+        world.Add(entity, new SuspicionComponent
+        {
+            Current = 0f,
+            DecayRatePerSecond = SuspicionSystem.DefaultDecayRatePerSecond,
+            HunterSpawnCooldown = SuspicionSystem.HunterSpawnIntervalSeconds,
+            AlertTier = 0
+        });
+
+        return entity;
     }
 
     private static void CreateEnemy(ArchWorld world, EnemySpawnDefinition enemy)

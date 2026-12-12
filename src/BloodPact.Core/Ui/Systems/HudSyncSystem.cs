@@ -13,6 +13,9 @@ public sealed class HudSyncSystem
     private static readonly UiColor FrenzyBloodColor = new(240, 52, 72);
     private static readonly UiColor ReadyFeedColor = new(220, 48, 84);
     private static readonly UiColor IdleFeedColor = new(120, 32, 54);
+    private static readonly UiColor HiddenSuspicionColor = new(86, 148, 122);
+    private static readonly UiColor RumorsSuspicionColor = new(222, 168, 74);
+    private static readonly UiColor HuntedSuspicionColor = new(214, 42, 58);
 
     private readonly QueryDescription _hudQuery =
         new QueryDescription().WithAll<UiHudElementComponent>();
@@ -42,6 +45,8 @@ public sealed class HudSyncSystem
     private float _dashReadyRatio;
     private float _feedReadyRatio;
     private bool _hasFeedTargetInRange;
+    private float _suspicionRatio;
+    private int _alertTier;
 
     private bool _hasMoonPhase;
     private MoonPhase _moonPhase;
@@ -84,6 +89,8 @@ public sealed class HudSyncSystem
     {
         _hasMoonPhase = MoonCycleSystem.TryGetActivePhase(gameplayWorld, out _moonPhase);
         _hasFeedTargetInRange = false;
+        _suspicionRatio = 0f;
+        _alertTier = 0;
 
         if (!gameplayWorld.IsAlive(player))
         {
@@ -166,6 +173,17 @@ public sealed class HudSyncSystem
 
         _hasFrenzyState = _isFrenzyActive;
         _objectiveText = BuildObjectiveText(gameplayWorld);
+
+        if (gameplayWorld.Has<SuspicionComponent>(player))
+        {
+            var suspicion = gameplayWorld.Get<SuspicionComponent>(player);
+            _suspicionRatio = Math.Clamp(suspicion.Current / SuspicionSystem.MaxSuspicion, 0f, 1f);
+            _alertTier = suspicion.AlertTier is >= 0 and <= 2
+                ? suspicion.AlertTier
+                : suspicion.Current >= SuspicionSystem.HuntedThreshold
+                    ? 2
+                    : suspicion.Current >= SuspicionSystem.RumorsThreshold ? 1 : 0;
+        }
     }
 
     private void CheckStaggeredEnemy(Entity entity)
@@ -299,7 +317,47 @@ public sealed class HudSyncSystem
                     uiWorld.Get<UiTextComponent>(entity).Text = _objectiveText;
                 }
                 break;
+
+            case HudElementRole.SuspicionBar:
+                if (uiWorld.Has<UiBarComponent>(entity))
+                {
+                    ref var suspicionBar = ref uiWorld.Get<UiBarComponent>(entity);
+                    suspicionBar.FillFraction = _suspicionRatio;
+                    suspicionBar.FillColor = GetSuspicionColor(_alertTier);
+                }
+
+                break;
+
+            case HudElementRole.SuspicionLabel:
+                if (uiWorld.Has<UiTextComponent>(entity))
+                {
+                    ref var suspicionText = ref uiWorld.Get<UiTextComponent>(entity);
+                    suspicionText.Text = GetAlertTierLabel(_alertTier);
+                    suspicionText.Color = GetSuspicionColor(_alertTier);
+                }
+
+                break;
         }
+    }
+
+    private static UiColor GetSuspicionColor(int alertTier)
+    {
+        return alertTier switch
+        {
+            2 => HuntedSuspicionColor,
+            1 => RumorsSuspicionColor,
+            _ => HiddenSuspicionColor
+        };
+    }
+
+    private static string GetAlertTierLabel(int alertTier)
+    {
+        return alertTier switch
+        {
+            2 => "HUNTED",
+            1 => "RUMORS",
+            _ => "HIDDEN"
+        };
     }
 
     private static string BuildObjectiveText(ArchWorld gameplayWorld)

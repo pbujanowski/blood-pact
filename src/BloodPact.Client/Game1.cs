@@ -50,6 +50,7 @@ public sealed class Game1 : Game
     private readonly VampiricPowerSystem _vampiricPowerSystem = new();
     private readonly ProjectileSystem _projectileSystem = new();
     private readonly FeedSystem _feedSystem = new();
+    private readonly SuspicionSystem _suspicionSystem = new();
     private readonly DamageSystem _damageSystem = new();
     private readonly StaggerSystem _staggerSystem = new();
     private readonly ExperienceSystem _experienceSystem = new();
@@ -297,6 +298,7 @@ public sealed class Game1 : Game
             _vampiricPowerSystem.Update(world, elapsedSeconds, input);
             _projectileSystem.Update(world, elapsedSeconds);
             _feedSystem.Update(world, elapsedSeconds);
+            _suspicionSystem.Update(world, elapsedSeconds);
             _damageSystem.Update(world);
             _staggerSystem.Update(world, elapsedSeconds);
             _experienceSystem.Update(world, MoonCycleSystem.GetActiveModifiers(world).XpGainMultiplier);
@@ -505,6 +507,10 @@ public sealed class Game1 : Game
         _vampiricPowerSystem.GameplayEvents = _gameplayWorld.GameplayEvents;
         _dashSystem.AudioEvents = _gameplayWorld.AudioEvents;
         _feedSystem.AudioEvents = _gameplayWorld.AudioEvents;
+        _feedSystem.GameplayEvents = _gameplayWorld.GameplayEvents;
+        _feedSystem.Suspicion = _suspicionSystem;
+        _vampiricPowerSystem.Suspicion = _suspicionSystem;
+        _suspicionSystem.GameplayEvents = _gameplayWorld.GameplayEvents;
         _bloodFrenzySystem.AudioEvents = _gameplayWorld.AudioEvents;
         _questSystem.AudioEvents = _gameplayWorld.AudioEvents;
         _enemyAiSystem.AudioEvents = _gameplayWorld.AudioEvents;

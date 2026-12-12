@@ -76,6 +76,8 @@ public sealed class VampiricPowerSystem
 
     public GameplayEventBuffer? GameplayEvents { get; set; }
 
+    public SuspicionSystem? Suspicion { get; set; }
+
     /// <summary>Ticks power cooldowns and executes requested casts.</summary>
     public void Update(ArchWorld world, float elapsedSeconds, in InputFrame input)
     {
@@ -198,6 +200,11 @@ public sealed class VampiricPowerSystem
             position,
             GetEventMagnitude(equipped.ActivePower, attributes),
             entity.Id);
+
+        if (IsOvertPower(equipped.ActivePower))
+        {
+            Suspicion?.ReportOvertPowerCast(position, entity.Id);
+        }
     }
 
     private bool CastBloodLance(
@@ -414,6 +421,11 @@ public sealed class VampiricPowerSystem
             VampiricPowerId.BeastHowl => SfxKey.BeastHowl,
             _ => SfxKey.CrimsonLance
         };
+    }
+
+    private static bool IsOvertPower(VampiricPowerId power)
+    {
+        return power is VampiricPowerId.BloodLance or VampiricPowerId.BeastHowl;
     }
 
     private static float GetEventMagnitude(VampiricPowerId power, in AttributesComponent attributes)

@@ -14,6 +14,8 @@ public enum HudElementRole : byte
     DashLabel,
     FeedSlot,
     FeedLabel,
+    SuspicionBar,
+    SuspicionLabel,
     ObjectiveText
 }
 
