@@ -1,7 +1,9 @@
+using System.Numerics;
 using System.Threading;
 using Arch.Core;
 using BloodPact.Core.Audio;
 using BloodPact.Core.Ecs.Components;
+using BloodPact.Core.Events;
 using ArchWorld = Arch.Core.World;
 
 namespace BloodPact.Core.Ecs.Systems;
@@ -21,6 +23,8 @@ public sealed class BloodFrenzySystem
     }
 
     public AudioEventBuffer? AudioEvents { get; set; }
+
+    public GameplayEventBuffer? GameplayEvents { get; set; }
 
     public void Update(ArchWorld world, float elapsedSeconds)
     {
@@ -86,6 +90,14 @@ public sealed class BloodFrenzySystem
         if (!wasActive && frenzy.IsActive)
         {
             AudioEvents?.Enqueue(SfxKey.BloodFrenzy);
+            var eventPosition = world.Has<PositionComponent>(entity)
+                ? world.Get<PositionComponent>(entity).Value
+                : Vector2.Zero;
+            GameplayEvents?.Enqueue(
+                GameplayEventType.BloodFrenzyTriggered,
+                eventPosition,
+                frenzy.MeleeDamageMultiplier,
+                entity.Id);
         }
 
         if (!frenzy.IsActive || health.Current <= frenzy.MinimumHealth)

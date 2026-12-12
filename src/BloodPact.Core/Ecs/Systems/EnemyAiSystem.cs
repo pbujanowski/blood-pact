@@ -133,6 +133,36 @@ public sealed class EnemyAiSystem
 
         var speedScale = faction == Faction.Enemy ? _moonModifiers.EnemySpeedMultiplier : 1f;
         var aggroScale = faction == Faction.Enemy ? _moonModifiers.EnemyAggroMultiplier : 1f;
+
+        if (world.Has<StatusEffectsComponent>(entity))
+        {
+            var effects = world.Get<StatusEffectsComponent>(entity);
+
+            if (StatusEffectSystem.IsActive(effects, StatusEffectType.Stunned))
+            {
+                velocity.Value = Vector2.Zero;
+                ClearAttackRequest(world, entity);
+                return;
+            }
+
+            if (StatusEffectSystem.IsActive(effects, StatusEffectType.Fear))
+            {
+                ai.State = AiState.Flee;
+                ClearAttackRequest(world, entity);
+
+                var fleeFrom = ai.HomePosition;
+                if (TryFindNearestHostile(entity, position, faction, out var hostilePosition, out _))
+                {
+                    fleeFrom = hostilePosition;
+                }
+
+                var away = position - fleeFrom;
+                velocity.Value = away.LengthSquared() > 0.0001f
+                    ? Vector2.Normalize(away) * (ai.ChaseSpeed * speedScale)
+                    : Vector2.Zero;
+                return;
+            }
+        }
         var baseLeashRange = ai.LeashRange > 0f ? ai.LeashRange : ai.AggroRange;
         var isAlerted = ai.State == AiState.Chase || ai.State == AiState.Attack;
         var wasAlerted = isAlerted;

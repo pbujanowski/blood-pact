@@ -1,6 +1,8 @@
+using System.Numerics;
 using System.Threading;
 using Arch.Core;
 using BloodPact.Core.Ecs.Components;
+using BloodPact.Core.Events;
 using ArchWorld = Arch.Core.World;
 
 namespace BloodPact.Core.Ecs.Systems;
@@ -26,6 +28,8 @@ public sealed class ExperienceSystem
         _grantRewards = GrantRewards;
         _applyExperience = ApplyExperience;
     }
+
+    public GameplayEventBuffer? GameplayEvents { get; set; }
 
     public static float CalculateXpToNextLevel(int level)
     {
@@ -140,6 +144,7 @@ public sealed class ExperienceSystem
 
         var current = (double)experience.CurrentXp + experience.PendingXp;
         experience.PendingXp = 0f;
+        var startingLevel = experience.Level;
         var level = experience.Level;
         var unspentAttributes = world.Has<AttributesComponent>(entity)
             ? world.Get<AttributesComponent>(entity).UnspentPoints
@@ -175,6 +180,18 @@ public sealed class ExperienceSystem
         experience.Level = level;
         experience.CurrentXp = (float)current;
         experience.XpToNextLevel = xpToNext;
+
+        if (level > startingLevel)
+        {
+            var eventPosition = world.Has<PositionComponent>(entity)
+                ? world.Get<PositionComponent>(entity).Value
+                : Vector2.Zero;
+            GameplayEvents?.Enqueue(
+                GameplayEventType.LevelUp,
+                eventPosition,
+                level,
+                entity.Id);
+        }
 
         if (world.Has<AttributesComponent>(entity))
         {

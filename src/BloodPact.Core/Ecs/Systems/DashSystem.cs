@@ -3,6 +3,7 @@ using System.Threading;
 using Arch.Core;
 using BloodPact.Core.Audio;
 using BloodPact.Core.Ecs.Components;
+using BloodPact.Core.Events;
 using ArchWorld = Arch.Core.World;
 
 namespace BloodPact.Core.Ecs.Systems;
@@ -23,6 +24,8 @@ public sealed class DashSystem
     }
 
     public AudioEventBuffer? AudioEvents { get; set; }
+
+    public GameplayEventBuffer? GameplayEvents { get; set; }
 
     public bool Update(ArchWorld world, float elapsedSeconds)
     {
@@ -87,6 +90,11 @@ public sealed class DashSystem
                 dash.CooldownRemaining = dash.CooldownSeconds;
                 invulnerability.RemainingSeconds = dash.InvulnerabilitySeconds;
                 AudioEvents?.Enqueue(SfxKey.MistDash);
+                GameplayEvents?.Enqueue(
+                    GameplayEventType.MistDash,
+                    position.Value,
+                    dash.Speed,
+                    entity.Id);
             }
         }
 

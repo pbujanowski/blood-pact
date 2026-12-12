@@ -3,6 +3,7 @@ using System.Threading;
 using Arch.Core;
 using BloodPact.Core.Audio;
 using BloodPact.Core.Ecs.Components;
+using BloodPact.Core.Events;
 using ArchWorld = Arch.Core.World;
 
 namespace BloodPact.Core.Ecs.Systems;
@@ -33,6 +34,8 @@ public sealed class FeedSystem
     }
 
     public AudioEventBuffer? AudioEvents { get; set; }
+
+    public GameplayEventBuffer? GameplayEvents { get; set; }
 
     public void Update(ArchWorld world, float elapsedSeconds)
     {
@@ -165,6 +168,12 @@ public sealed class FeedSystem
         }
 
         feed.RecoveryRemainingSeconds = feed.RecoverySeconds;
+        GameplayEvents?.Enqueue(
+            GameplayEventType.FeedExecuted,
+            position,
+            feed.BloodRestored,
+            entity.Id);
+
         if (AudioEvents is not null)
         {
             if (world.Has<CharacterIdentityComponent>(entity))

@@ -2,6 +2,7 @@ using System.Threading;
 using Arch.Core;
 using BloodPact.Core.Audio;
 using BloodPact.Core.Ecs.Components;
+using BloodPact.Core.Events;
 using ArchWorld = Arch.Core.World;
 
 namespace BloodPact.Core.Ecs.Systems;
@@ -41,6 +42,8 @@ public sealed class QuestSystem
     }
 
     public AudioEventBuffer? AudioEvents { get; set; }
+
+    public GameplayEventBuffer? GameplayEvents { get; set; }
 
     public void Update(ArchWorld world, Entity player)
     {
@@ -340,6 +343,11 @@ public sealed class QuestSystem
         }
 
         AudioEvents?.Enqueue(SfxKey.QuestComplete);
+        GameplayEvents?.Enqueue(
+            GameplayEventType.QuestCompleted,
+            world.Get<PositionComponent>(_player).Value,
+            quest.RewardXp,
+            entity.Id);
         quest.RewardGranted = true;
         quest.State = QuestState.TurnedIn;
     }

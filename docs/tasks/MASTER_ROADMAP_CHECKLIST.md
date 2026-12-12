@@ -22,7 +22,7 @@
 - [ ] **TASK W5:** Region Preload, Location Discovery & Encounter Polish (`docs/tasks/TASK_W5_STREAMING_AND_DISCOVERY_POLISH.md`)
 
 ## Track G: Game Feel, Vampiric Powers & Engine Polish
-- [ ] **TASK G1:** Unified GameplayEventBuffer & Fixed-Slot StatusEffectSystem (`docs/tasks/TASK_G1_UNIFIED_EVENT_BUS_AND_STATUS_EFFECTS.md`)
+- [x] **TASK G1:** Unified GameplayEventBuffer & Fixed-Slot StatusEffectSystem (`docs/tasks/TASK_G1_UNIFIED_EVENT_BUS_AND_STATUS_EFFECTS.md`)
 - [ ] **TASK G2:** Three Active Bloodline Powers — Blood Lance, Shadow Step & Beast Howl (`docs/tasks/TASK_G2_ACTIVE_VAMPIRIC_POWERS.md`)
 - [ ] **TASK G3:** Vampiric Masquerade & Regional Suspicion System (`docs/tasks/TASK_G3_MASQUERADE_SUSPICION_SYSTEM.md`)
 - [ ] **TASK G4:** Nocturnal Ambient Lighting, Torch Cones & Shadow Stealth (`docs/tasks/TASK_G4_NOCTURNAL_LIGHTING_AND_STEALTH.md`)

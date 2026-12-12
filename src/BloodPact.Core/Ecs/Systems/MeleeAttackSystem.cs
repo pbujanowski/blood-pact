@@ -3,6 +3,7 @@ using System.Threading;
 using Arch.Core;
 using BloodPact.Core.Audio;
 using BloodPact.Core.Ecs.Components;
+using BloodPact.Core.Events;
 using ArchWorld = Arch.Core.World;
 
 namespace BloodPact.Core.Ecs.Systems;
@@ -33,6 +34,8 @@ public sealed class MeleeAttackSystem
     }
 
     public AudioEventBuffer? AudioEvents { get; set; }
+
+    public GameplayEventBuffer? GameplayEvents { get; set; }
 
     public void Update(ArchWorld world, float elapsedSeconds)
     {
@@ -204,6 +207,11 @@ public sealed class MeleeAttackSystem
         attack.Phase = MeleeAttackPhase.Active;
         attack.PhaseRemainingSeconds = attack.ActiveSeconds;
         AudioEvents?.Enqueue(SfxKey.MeleeSlash);
+        GameplayEvents?.Enqueue(
+            GameplayEventType.MeleeSlash,
+            position,
+            attack.Damage * damageMultiplier,
+            entity.Id);
         ApplyStrike(entity, position, faction, attack, attack.ActiveDirection, directionLength: 1d, damageMultiplier);
     }
 
@@ -222,6 +230,7 @@ public sealed class MeleeAttackSystem
         var minimumDotProduct = Math.Cos(attack.HalfAngleRadians);
         var world = GetActiveWorld();
         var damageQueued = false;
+        var totalDamageDealt = 0f;
 
         foreach (var target in _targets)
         {
@@ -260,12 +269,18 @@ public sealed class MeleeAttackSystem
             }
 
             pendingDamage.Amount = (float)totalDamage;
+            totalDamageDealt += attack.Damage * damageMultiplier;
             damageQueued = true;
         }
 
         if (damageQueued)
         {
             AudioEvents?.Enqueue(SfxKey.MeleeHit);
+            GameplayEvents?.Enqueue(
+                GameplayEventType.MeleeHit,
+                attackerPosition,
+                totalDamageDealt,
+                attacker.Id);
         }
     }
 
