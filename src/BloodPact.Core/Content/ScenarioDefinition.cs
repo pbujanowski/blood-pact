@@ -17,8 +17,9 @@ public sealed record ScenarioDefinition(
     IReadOnlyList<PropDefinition> Props,
     IReadOnlyList<QuestDefinition> Quests,
     IReadOnlyList<DialogueDefinition> Dialogues,
-    WorldMapDefinition? World = null,
-    IReadOnlyList<BuildingRoofZoneDefinition>? BuildingRoofZones = null);
+    WorldTileMap? World = null,
+    IReadOnlyList<BuildingRoofZoneDefinition>? BuildingRoofZones = null,
+    string? WorldFilePath = null);
 
 public sealed record BuildingRoofZoneDefinition(
     int BuildingId,

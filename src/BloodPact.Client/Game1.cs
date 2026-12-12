@@ -71,7 +71,7 @@ public sealed class Game1 : Game
 
     private Entity _player;
     private bool _hasSession;
-    private WorldMapDefinition? _worldMap;
+    private WorldTileMap? _worldMap;
     private TopDownMapRenderer? _mapRenderer;
     private NocturnalLightingRenderer? _lightingRenderer;
     private ProceduralEnvironmentAtlas? _environmentAtlas;

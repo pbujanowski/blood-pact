@@ -36,7 +36,7 @@ public sealed class TopDownMapRenderer : IDisposable
     private readonly List<RenderProxy> _renderQueue = new();
     private readonly List<RoofProxy> _roofZones = new();
     private readonly List<ProjectileProxy> _projectiles = new();
-    private WorldMapDefinition? _worldMap;
+    private WorldTileMap? _worldMap;
     private readonly Comparison<RenderProxy> _depthComparison = (left, right) => left.Depth.CompareTo(right.Depth);
     private readonly ForEach _collectObstacle;
     private readonly ForEach _collectActor;
@@ -84,7 +84,7 @@ public sealed class TopDownMapRenderer : IDisposable
         _collectProjectile = CollectProjectile;
     }
 
-    public void SetWorldMap(WorldMapDefinition? worldMap)
+    public void SetWorldMap(WorldTileMap? worldMap)
     {
         _worldMap = worldMap;
     }

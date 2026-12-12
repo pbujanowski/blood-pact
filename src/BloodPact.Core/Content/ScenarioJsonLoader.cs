@@ -37,6 +37,7 @@ public static class ScenarioJsonLoader
         public List<QuestDto>? Quests { get; set; }
         public List<DialogueDto>? Dialogues { get; set; }
         public WorldDto? World { get; set; }
+        public string? WorldFilePath { get; set; }
 
         public ScenarioDefinition ToDefinition()
         {
@@ -53,6 +54,7 @@ public static class ScenarioJsonLoader
             var quests = (Quests ?? []).Select(q => q.ToDefinition()).ToList();
             var dialogues = (Dialogues ?? []).Select(d => d.ToDefinition()).ToList();
             var world = World?.ToDefinition();
+            var worldFilePath = string.IsNullOrWhiteSpace(WorldFilePath) ? null : WorldFilePath.Trim();
 
             EnsureUnique(enemies.Select(e => e.Id), "enemy");
             EnsureUnique(npcs.Select(n => n.Id), "npc");
@@ -118,7 +120,8 @@ public static class ScenarioJsonLoader
                 quests,
                 dialogues,
                 world,
-                buildingRoofZones);
+                buildingRoofZones,
+                worldFilePath);
         }
 
         private static void EnsureInsideWorld(
@@ -136,7 +139,7 @@ public static class ScenarioJsonLoader
         }
 
         private static void EnsureWalkable(
-            WorldMapDefinition world,
+            WorldTileMap world,
             IEnumerable<(Vector2 Position, string Label)> placements)
         {
             foreach (var (position, label) in placements)
@@ -150,7 +153,7 @@ public static class ScenarioJsonLoader
             }
         }
 
-        private static void EnsureWalkable(WorldMapDefinition world, Vector2 position, string label)
+        private static void EnsureWalkable(WorldTileMap world, Vector2 position, string label)
         {
             EnsureWalkable(world, [(position, label)]);
         }
@@ -373,7 +376,7 @@ public static class ScenarioJsonLoader
         public int ChunkHeight { get; set; } = BloodPact.Core.World.ChunkData.Height;
         public List<WorldChunkDto>? Chunks { get; set; }
 
-        public WorldMapDefinition ToDefinition()
+        public WorldTileMap ToDefinition()
         {
             if (ChunkWidth != BloodPact.Core.World.ChunkData.Width || ChunkHeight != BloodPact.Core.World.ChunkData.Height)
                 throw new InvalidDataException($"Only {BloodPact.Core.World.ChunkData.Width}x{BloodPact.Core.World.ChunkData.Height} chunks are supported.");
@@ -386,7 +389,7 @@ public static class ScenarioJsonLoader
                 if (!seen.Add((chunk.X, chunk.Y)))
                     throw new InvalidDataException($"Duplicate world chunk ({chunk.X},{chunk.Y}).");
             }
-            return new WorldMapDefinition(string.IsNullOrWhiteSpace(Name) ? "Unnamed World" : Name.Trim(), ChunkWidth, ChunkHeight, chunks);
+            return new WorldTileMap(string.IsNullOrWhiteSpace(Name) ? "Unnamed World" : Name.Trim(), ChunkWidth, ChunkHeight, chunks);
         }
     }
 

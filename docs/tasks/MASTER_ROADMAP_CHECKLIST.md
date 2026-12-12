@@ -15,7 +15,7 @@
 - [x] **TASK A11:** 32x48 Proportional Human/Vampire Anatomy, Hairstyles & Expanded Character Customization (`docs/tasks/TASK_A11_HUMAN_ANATOMY_AND_EXPANDED_CUSTOMIZATION.md`)
 
 ## Track W: World Expansion (3x2 Vesper Outskirts)
-- [ ] **TASK W1:** World Map Data Model & Loader (`docs/tasks/TASK_W1_WORLD_MAP_MODEL.md`)
+- [x] **TASK W1:** World Map Data Model & Loader (`docs/tasks/TASK_W1_WORLD_MAP_MODEL.md`)
 - [ ] **TASK W2:** Runtime Chunked Map Rendering & Dynamic World Bounds (`docs/tasks/TASK_W2_CHUNKED_MAP_RENDERER.md`)
 - [ ] **TASK W3:** Tile Walkability Metadata & Sliding Tile Collision (`docs/tasks/TASK_W3_TILE_COLLISION.md`)
 - [ ] **TASK W4:** Author Vesper Outskirts 3x2 Chunk World & Props (`docs/tasks/TASK_W4_VESPER_OUTSKIRTS_WORLD_DATA.md`)

@@ -20,7 +20,7 @@ public sealed class CollisionSystem
     private readonly ForEach _resolveMovingCircle;
     private ArchWorld? _world;
     private float _elapsedSeconds;
-    private WorldMapDefinition? _tileMap;
+    private WorldTileMap? _tileMap;
     private Func<int, bool>? _isTileBlocked;
     private int _updateInProgress;
 
@@ -38,7 +38,7 @@ public sealed class CollisionSystem
     public void Update(
         ArchWorld world,
         float elapsedSeconds,
-        WorldMapDefinition? tileMap,
+        WorldTileMap? tileMap,
         Func<int, bool>? isTileBlocked)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -136,7 +136,7 @@ public sealed class CollisionSystem
         Vector2 position,
         float radius,
         Vector2 displacement,
-        WorldMapDefinition map,
+        WorldTileMap map,
         Func<int, bool> isTileBlocked)
     {
         var end = position + displacement;

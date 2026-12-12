@@ -2,7 +2,7 @@ using BloodPact.Core.World;
 
 namespace BloodPact.Core.Content;
 
-public sealed record WorldMapDefinition(
+public sealed record WorldTileMap(
     string Name,
     int ChunkWidth,
     int ChunkHeight,
@@ -49,22 +49,7 @@ public sealed record WorldMapDefinition(
             return false;
         }
 
-        var minChunkX = int.MaxValue;
-        var minChunkY = int.MaxValue;
-        var maxChunkX = int.MinValue;
-        var maxChunkY = int.MinValue;
-        foreach (var chunk in Chunks)
-        {
-            if (chunk.X < minChunkX) minChunkX = chunk.X;
-            if (chunk.Y < minChunkY) minChunkY = chunk.Y;
-            if (chunk.X > maxChunkX) maxChunkX = chunk.X;
-            if (chunk.Y > maxChunkY) maxChunkY = chunk.Y;
-        }
-
-        var minX = minChunkX * ChunkWidth;
-        var minY = minChunkY * ChunkHeight;
-        var maxX = (maxChunkX + 1) * ChunkWidth;
-        var maxY = (maxChunkY + 1) * ChunkHeight;
+        var (minX, minY, maxX, maxY) = GetWorldBounds();
         return worldX >= minX && worldX < maxX && worldY >= minY && worldY < maxY;
     }
 

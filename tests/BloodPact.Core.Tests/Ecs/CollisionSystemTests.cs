@@ -104,7 +104,7 @@ public sealed class CollisionSystemTests
         var positiveChunk = new ChunkData(0, 0, new int[ChunkData.TileCount]);
         var negativeChunkTiles = new int[ChunkData.TileCount];
         negativeChunkTiles[0 * ChunkData.Width + (ChunkData.Width - 1)] = TileCatalog.Wall;
-        var map = new WorldMapDefinition(
+        var map = new WorldTileMap(
             "Negative",
             ChunkData.Width,
             ChunkData.Height,
@@ -147,7 +147,7 @@ public sealed class CollisionSystemTests
             () => new CollisionSystem().Update(world.Entities, 0.1f, map, null));
     }
 
-    private static WorldMapDefinition CreateWorld(params (int X, int Y, int TileId)[] tiles)
+    private static WorldTileMap CreateWorld(params (int X, int Y, int TileId)[] tiles)
     {
         var tileIds = new int[ChunkData.TileCount];
         foreach (var tile in tiles)
@@ -155,6 +155,6 @@ public sealed class CollisionSystemTests
             tileIds[tile.Y * ChunkData.Width + tile.X] = tile.TileId;
         }
 
-        return new WorldMapDefinition("Test", ChunkData.Width, ChunkData.Height, [new ChunkData(0, 0, tileIds)]);
+        return new WorldTileMap("Test", ChunkData.Width, ChunkData.Height, [new ChunkData(0, 0, tileIds)]);
     }
 }
