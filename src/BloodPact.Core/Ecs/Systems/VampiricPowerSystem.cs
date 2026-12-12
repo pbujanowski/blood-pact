@@ -195,8 +195,11 @@ public sealed class VampiricPowerSystem
         power.CooldownRemaining = GetEffectiveCooldown(equipped, attributes.Occultism);
 
         AudioEvents?.Enqueue(GetSfxKey(equipped.ActivePower));
+        var eventType = equipped.ActivePower == VampiricPowerId.BeastHowl
+            ? GameplayEventType.BeastHowl
+            : GameplayEventType.PowerCast;
         GameplayEvents?.Enqueue(
-            GameplayEventType.PowerCast,
+            eventType,
             position,
             GetEventMagnitude(equipped.ActivePower, attributes),
             entity.Id);

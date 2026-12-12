@@ -14,5 +14,6 @@ public enum GameplayEventType : byte
     QuestCompleted = 6,
     LevelUp = 7,
     LocationDiscovered = 8,
-    SuspicionIncreased = 9
+    SuspicionIncreased = 9,
+    BeastHowl = 10
 }

@@ -59,7 +59,21 @@ public sealed class PixelBitmapFont : IDisposable
         float scale = 1f)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
-        if (string.IsNullOrEmpty(text))
+        DrawString(spriteBatch, text.AsSpan(), position, color, scale);
+    }
+
+    /// <summary>
+    /// Allocation-free glyph draw used by the pre-formatted combat text buffers.
+    /// </summary>
+    public void DrawString(
+        SpriteBatch spriteBatch,
+        ReadOnlySpan<char> text,
+        Vector2 position,
+        Color color,
+        float scale = 1f)
+    {
+        ArgumentNullException.ThrowIfNull(spriteBatch);
+        if (text.IsEmpty)
         {
             return;
         }
@@ -69,8 +83,9 @@ public sealed class PixelBitmapFont : IDisposable
         var cursorY = (int)MathF.Round(position.Y);
         var startX = cursorX;
 
-        foreach (var ch in text)
+        for (var index = 0; index < text.Length; index++)
         {
+            var ch = text[index];
             if (ch == '\n')
             {
                 cursorX = startX;

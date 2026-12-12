@@ -89,6 +89,12 @@ public sealed class TopDownMapRenderer : IDisposable
         _worldMap = worldMap;
     }
 
+    /// <summary>
+    /// Ground blood decals and droplets drawn directly above the floor tiles but
+    /// below every depth-sorted actor and prop.
+    /// </summary>
+    public BloodEffectsRenderer? BloodEffects { get; set; }
+
     public (float MinX, float MinY, float MaxX, float MaxY) GetWorldBounds()
     {
         return _worldMap?.GetWorldBounds() ?? (0f, 0f, ChunkData.Width, ChunkData.Height);
@@ -140,6 +146,7 @@ public sealed class TopDownMapRenderer : IDisposable
             SamplerState.PointClamp,
             transformMatrix: transform);
         DrawGroundTiles(camera, viewport);
+        BloodEffects?.Draw(_spriteBatch);
         _spriteBatch.End();
 
         // Pass 2: props, obstacles, pickups, player, NPCs and enemies, sorted by

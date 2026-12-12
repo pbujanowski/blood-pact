@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\BloodPact.Client\BloodPact.Client.csproj" />
     <ProjectReference Include="..\..\src\BloodPact.Core\BloodPact.Core.csproj" />
     <ProjectReference Include="..\..\src\BloodPact.Data\BloodPact.Data.csproj" />
   </ItemGroup>

@@ -15,6 +15,9 @@ public sealed class FollowCamera
 
     public Vector2 Position { get; private set; }
 
+    /// <summary>Deterministic screen-space shake offset applied on top of the view.</summary>
+    public Vector2 ScreenOffset { get; set; }
+
     public void SnapTo(Vector2 position)
     {
         Position = position;
@@ -45,8 +48,10 @@ public sealed class FollowCamera
         // Snap the world-space camera target, then round the final screen-space
         // translation so PointClamp sampling never lands on a sub-pixel offset.
         var pixelAlignedPosition = new Vector2(MathF.Round(Position.X), MathF.Round(Position.Y));
-        var translationX = MathF.Round(viewport.Width * 0.5f - pixelAlignedPosition.X * _zoom);
-        var translationY = MathF.Round(viewport.Height * 0.5f - pixelAlignedPosition.Y * _zoom);
+        var translationX = MathF.Round(viewport.Width * 0.5f - pixelAlignedPosition.X * _zoom) +
+                           MathF.Round(ScreenOffset.X);
+        var translationY = MathF.Round(viewport.Height * 0.5f - pixelAlignedPosition.Y * _zoom) +
+                           MathF.Round(ScreenOffset.Y);
         return Matrix.CreateScale(_zoom, _zoom, 1f) *
                Matrix.CreateTranslation(translationX, translationY, 0f);
     }

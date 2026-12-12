@@ -79,6 +79,9 @@ public sealed class Game1 : Game
     private ProceduralCharacterTextures? _characterTextures;
     private ProceduralEntityTextures? _entityTextures;
     private LayeredCharacterRenderer? _layeredCharacterRenderer;
+    private BloodEffectsRenderer? _bloodEffects;
+    private FloatingCombatTextRenderer? _combatText;
+    private CameraFeedbackController? _cameraFeedback;
     private CharacterCreatorConfig? _creatorConfig;
     private JsonWorldSaveStore? _worldSaveStore;
     private ProceduralAudioBank? _audioBank;
@@ -156,6 +159,10 @@ public sealed class Game1 : Game
             _layeredCharacterRenderer,
             _environmentAtlas,
             _entityTextures);
+        _bloodEffects = new BloodEffectsRenderer(GraphicsDevice);
+        _combatText = new FloatingCombatTextRenderer(GraphicsDevice);
+        _cameraFeedback = new CameraFeedbackController(_bloodEffects, _combatText);
+        _mapRenderer.BloodEffects = _bloodEffects;
         _uiRenderer = new UiRenderer(GraphicsDevice);
         _lightingRenderer = new NocturnalLightingRenderer(GraphicsDevice);
         _audioBank = new ProceduralAudioBank();
@@ -246,7 +253,7 @@ public sealed class Game1 : Game
             dialogueActive = IsDialogueActive(world);
         }
 
-        var gameplayPaused = menuOpen || dialogueActive;
+        var gameplayPaused = menuOpen || dialogueActive || (_cameraFeedback?.IsSimulationFrozen ?? false);
         if (!gameplayPaused)
         {
             _moonCycleSystem.Update(world, elapsedSeconds);
@@ -318,6 +325,8 @@ public sealed class Game1 : Game
             _progressionSystem.Update(world);
         }
 
+        UpdateCombatFeedback(elapsedSeconds);
+
         _hudSyncSystem.Update(_uiWorld.Entities, world, _player);
         if (!dialogueActive)
         {
@@ -348,6 +357,26 @@ public sealed class Game1 : Game
         var playerPosition = ClampToMapBounds(world.Get<PositionComponent>(_player).Value);
         UpdateCamera(playerPosition, input, elapsedSeconds);
         _hudSyncSystem.Update(_uiWorld.Entities, world, _player);
+    }
+
+    private void UpdateCombatFeedback(float elapsedSeconds)
+    {
+        if (_cameraFeedback is null)
+        {
+            return;
+        }
+
+        var world = _gameplayWorld.Entities;
+        if (world.IsAlive(_player) && world.Has<PositionComponent>(_player))
+        {
+            _cameraFeedback.SetFocus(world.Get<PositionComponent>(_player).Value);
+        }
+
+        _cameraFeedback.Consume(_gameplayWorld.GameplayEvents);
+        _cameraFeedback.Update(elapsedSeconds);
+        _camera.ScreenOffset = _cameraFeedback.ScreenOffset;
+        _bloodEffects?.Update(elapsedSeconds);
+        _combatText?.Update(elapsedSeconds);
     }
 
     private void UpdateCamera(NumericsVector2 playerPosition, InputFrame input, float elapsedSeconds)
@@ -388,6 +417,8 @@ public sealed class Game1 : Game
                 _gameplayWorld.Entities,
                 GraphicsDevice.Viewport,
                 (float)gameTime.TotalGameTime.TotalSeconds);
+
+            _combatText?.Draw(_camera, GraphicsDevice.Viewport);
 
             _lightingRenderer?.Draw(
                 _camera,
@@ -476,6 +507,11 @@ public sealed class Game1 : Game
         _characterCreatorUiSystem?.RefreshVisibility(_uiWorld.Entities);
 
         var playerPosition = _gameplayWorld.Entities.Get<PositionComponent>(_player).Value;
+        _bloodEffects?.Clear();
+        _combatText?.Clear();
+        _cameraFeedback?.Reset();
+        _camera.ScreenOffset = Vector2.Zero;
+
         var initialScreenPosition = TopDownMath.WorldToScreen(playerPosition, TileSize) + TileSize * 0.5f;
         _camera.SnapTo(new Vector2(initialScreenPosition.X, initialScreenPosition.Y));
         _camera.SetZoom(1.5f);
@@ -744,6 +780,8 @@ public sealed class Game1 : Game
         SaveActivePlayer();
 
         _uiRenderer?.Dispose();
+        _combatText?.Dispose();
+        _bloodEffects?.Dispose();
         _lightingRenderer?.Dispose();
         _audioBank?.Dispose();
         _layeredCharacterRenderer?.Dispose();
