@@ -23,7 +23,7 @@
 
 ## Track G: Game Feel, Vampiric Powers & Engine Polish
 - [x] **TASK G1:** Unified GameplayEventBuffer & Fixed-Slot StatusEffectSystem (`docs/tasks/TASK_G1_UNIFIED_EVENT_BUS_AND_STATUS_EFFECTS.md`)
-- [ ] **TASK G2:** Three Active Bloodline Powers — Blood Lance, Shadow Step & Beast Howl (`docs/tasks/TASK_G2_ACTIVE_VAMPIRIC_POWERS.md`)
+- [x] **TASK G2:** Three Active Bloodline Powers — Blood Lance, Shadow Step & Beast Howl (`docs/tasks/TASK_G2_ACTIVE_VAMPIRIC_POWERS.md`)
 - [ ] **TASK G3:** Vampiric Masquerade & Regional Suspicion System (`docs/tasks/TASK_G3_MASQUERADE_SUSPICION_SYSTEM.md`)
 - [ ] **TASK G4:** Nocturnal Ambient Lighting, Torch Cones & Shadow Stealth (`docs/tasks/TASK_G4_NOCTURNAL_LIGHTING_AND_STEALTH.md`)
 - [ ] **TASK G5:** Combat Game Feel — Hitstop, Directional Screen Shake, Blood Decals & Floating Damage (`docs/tasks/TASK_G5_GAME_FEEL_HITSTOP_AND_BLOOD_DECALS.md`)

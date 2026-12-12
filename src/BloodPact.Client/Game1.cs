@@ -47,6 +47,8 @@ public sealed class Game1 : Game
     private readonly CollisionSystem _collisionSystem = new();
     private readonly MovementSystem _movementSystem = new();
     private readonly MeleeAttackSystem _meleeAttackSystem = new();
+    private readonly VampiricPowerSystem _vampiricPowerSystem = new();
+    private readonly ProjectileSystem _projectileSystem = new();
     private readonly FeedSystem _feedSystem = new();
     private readonly DamageSystem _damageSystem = new();
     private readonly StaggerSystem _staggerSystem = new();
@@ -292,6 +294,8 @@ public sealed class Game1 : Game
             _roofVisibilitySystem.Update(world, playerPosition, elapsedSeconds);
 
             _meleeAttackSystem.Update(world, elapsedSeconds);
+            _vampiricPowerSystem.Update(world, elapsedSeconds, input);
+            _projectileSystem.Update(world, elapsedSeconds);
             _feedSystem.Update(world, elapsedSeconds);
             _damageSystem.Update(world);
             _staggerSystem.Update(world, elapsedSeconds);
@@ -497,6 +501,8 @@ public sealed class Game1 : Game
     private void BindAudioEvents()
     {
         _meleeAttackSystem.AudioEvents = _gameplayWorld.AudioEvents;
+        _vampiricPowerSystem.AudioEvents = _gameplayWorld.AudioEvents;
+        _vampiricPowerSystem.GameplayEvents = _gameplayWorld.GameplayEvents;
         _dashSystem.AudioEvents = _gameplayWorld.AudioEvents;
         _feedSystem.AudioEvents = _gameplayWorld.AudioEvents;
         _bloodFrenzySystem.AudioEvents = _gameplayWorld.AudioEvents;

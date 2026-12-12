@@ -145,6 +145,13 @@ public static class ScenarioBootstrapper
             },
             new HealthComponent { Current = 100f, Max = 100f },
             new BloodPoolComponent { Current = 80f, Max = 100f, DecayRate = 0.75f },
+            new EquippedPowerComponent
+            {
+                ActivePower = VampiricPowerId.BloodLance,
+                CooldownRemaining = 0f,
+                BaseCooldown = 6f,
+                BloodCost = 20f
+            },
             new BloodFrenzyComponent
             {
                 MeleeDamageMultiplier = 1.35f,

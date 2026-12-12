@@ -31,8 +31,11 @@ public sealed class TopDownMapRenderer : IDisposable
         new QueryDescription().WithAll<PositionComponent, PropComponent>();
     private readonly QueryDescription _roofQuery =
         new QueryDescription().WithAll<BuildingRoofZoneComponent>();
+    private readonly QueryDescription _projectileQuery =
+        new QueryDescription().WithAll<PositionComponent, ProjectileComponent>();
     private readonly List<RenderProxy> _renderQueue = new();
     private readonly List<RoofProxy> _roofZones = new();
+    private readonly List<ProjectileProxy> _projectiles = new();
     private WorldMapDefinition? _worldMap;
     private readonly Comparison<RenderProxy> _depthComparison = (left, right) => left.Depth.CompareTo(right.Depth);
     private readonly ForEach _collectObstacle;
@@ -40,6 +43,7 @@ public sealed class TopDownMapRenderer : IDisposable
     private readonly ForEach _collectPickup;
     private readonly ForEach _collectProp;
     private readonly ForEach _collectRoof;
+    private readonly ForEach _collectProjectile;
 
     private readonly SpriteBatch _spriteBatch;
     private readonly ProceduralEnvironmentAtlas _environmentAtlas;
@@ -77,6 +81,7 @@ public sealed class TopDownMapRenderer : IDisposable
         _collectPickup = CollectPickup;
         _collectProp = CollectProp;
         _collectRoof = CollectRoof;
+        _collectProjectile = CollectProjectile;
     }
 
     public void SetWorldMap(WorldMapDefinition? worldMap)
@@ -102,6 +107,7 @@ public sealed class TopDownMapRenderer : IDisposable
         _activeWorld = world;
         _renderQueue.Clear();
         _roofZones.Clear();
+        _projectiles.Clear();
 
         _atmosphereTint = MoonCycleSystem.TryGetActivePhase(world, out var moonPhase) &&
                           moonPhase == MoonPhase.BloodMoon
@@ -115,6 +121,7 @@ public sealed class TopDownMapRenderer : IDisposable
             world.Query(in _pickupQuery, _collectPickup);
             world.Query(in _actorQuery, _collectActor);
             world.Query(in _roofQuery, _collectRoof);
+            world.Query(in _projectileQuery, _collectProjectile);
         }
         finally
         {
@@ -162,6 +169,7 @@ public sealed class TopDownMapRenderer : IDisposable
             }
         }
 
+        DrawProjectiles();
         _spriteBatch.End();
 
         // Pass 3: building roof overlay, after every standing entity.
@@ -376,6 +384,61 @@ public sealed class TopDownMapRenderer : IDisposable
             UsesSilverWeapon = hasSprite && IsSilverWeaponKey(sheet?.TextureKey),
             Depth = NormalizeDepth(position.Y)
         });
+    }
+
+    private void CollectProjectile(Entity entity)
+    {
+        var world = _activeWorld!;
+        var projectile = world.Get<ProjectileComponent>(entity);
+        var direction = projectile.Direction;
+        var lengthSquared = direction.X * direction.X + direction.Y * direction.Y;
+        if (lengthSquared > 0.0001f)
+        {
+            var length = MathF.Sqrt(lengthSquared);
+            direction = new NumericsVector2(direction.X / length, direction.Y / length);
+        }
+        else
+        {
+            direction = NumericsVector2.UnitX;
+        }
+
+        _projectiles.Add(new ProjectileProxy
+        {
+            Position = world.Get<PositionComponent>(entity).Value,
+            Direction = direction,
+            IsCrimson = projectile.OwnerFaction == (int)Faction.Player
+        });
+    }
+
+    private void DrawProjectiles()
+    {
+        foreach (var projectile in _projectiles)
+        {
+            var center = TopDownMath.WorldToScreen(projectile.Position, TileSize) + TileSize * 0.5f;
+            var pixelX = (int)MathF.Round(center.X);
+            var pixelY = (int)MathF.Round(center.Y);
+
+            var glowColor = projectile.IsCrimson
+                ? Multiply(new Color(196, 26, 54, 128), _atmosphereTint)
+                : Multiply(new Color(96, 44, 168, 128), _atmosphereTint);
+            var coreColor = projectile.IsCrimson
+                ? new Color(255, 96, 116)
+                : new Color(196, 138, 255);
+            var trailColor = projectile.IsCrimson
+                ? new Color(150, 18, 44)
+                : new Color(72, 30, 132);
+
+            _spriteBatch.Draw(_solidTexture, new Rectangle(pixelX - 4, pixelY - 4, 8, 8), glowColor);
+            _spriteBatch.Draw(
+                _solidTexture,
+                new Rectangle(
+                    pixelX - (int)MathF.Round(projectile.Direction.X * 7f) - 1,
+                    pixelY - (int)MathF.Round(projectile.Direction.Y * 7f) - 1,
+                    2,
+                    2),
+                trailColor);
+            _spriteBatch.Draw(_solidTexture, new Rectangle(pixelX - 2, pixelY - 2, 4, 4), coreColor);
+        }
     }
 
     private void CollectRoof(Entity entity)
@@ -766,6 +829,13 @@ public sealed class TopDownMapRenderer : IDisposable
         public float MaxX;
         public float MaxY;
         public float Alpha;
+    }
+
+    private struct ProjectileProxy
+    {
+        public NumericsVector2 Position;
+        public NumericsVector2 Direction;
+        public bool IsCrimson;
     }
 
     private struct RenderProxy
